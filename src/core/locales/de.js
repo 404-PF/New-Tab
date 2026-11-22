@@ -232,6 +232,8 @@ window.i18n.__registerLocale('de', {
   gameStatsLoadError: 'Spielstatistiken konnten nicht gelesen werden.',
   gameSavesLoadError: 'Gespeicherter Spielfortschritt konnte nicht gelesen werden.',
   gameSavesSaveError: 'Spielfortschritte konnten nicht gespeichert werden. Dein letzter Spielstand wurde nicht gespeichert.',
+  gameStatsLoadError: 'Spielstatistiken konnten nicht gelesen werden.',
+  gameSavesLoadError: 'Gespeicherter Spielfortschritt konnte nicht gelesen werden.',
   appsSettingsDesc: 'App-Symbole anpassen',
   iconStyle: 'Symbolstil',
   iconStyleDesc: 'Wähle Form und Aussehen deiner App-Symbole',
