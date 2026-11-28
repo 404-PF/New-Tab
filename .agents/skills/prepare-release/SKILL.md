@@ -16,95 +16,103 @@ Bumps `manifest.json` + `package.json` to the version provided by the user, and 
 - If user provided arg, use it. Else ask: `What version? (e.g. 1.2.0)`
 - Strip leading `v`, validate shape `^(0|[1-9]\d*)(\.(0|[1-9]\d*)){0,3}$` — one to four dot-separated integers (Chrome manifest `version` range), no leading zeros unless the component is exactly `0`, no prerelease suffix. Then verify each component is `0`–`65535` and reject all-zero versions (e.g. `0`, `0.0.0`). For prerelease display text like `-beta.1`, set `version_name` in `manifest.json` separately — `src/core/version.js` displays `version_name` when present.
 
-  ```bash
-  VERSION="${VERSION#v}"
-  if ! printf '%s' "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,3}$'; then
-    echo "Invalid version: $VERSION" >&2; exit 1
-  fi
-  IFS='.' read -ra PARTS <<< "$VERSION"
-  for n in "${PARTS[@]}"; do
-    if [ "${#n}" -gt 5 ] || { [ "${#n}" -eq 5 ] && [ "$n" -gt 65535 ]; }; then echo "Component $n exceeds 65535" >&2; exit 1; fi
-  done
-  ALL_ZERO=1
-  for n in "${PARTS[@]}"; do
-    if [ "$n" != "0" ]; then ALL_ZERO=0; break; fi
-  done
-  if [ "$ALL_ZERO" = 1 ]; then
-    echo "Version $VERSION is not allowed (all zero)" >&2; exit 1
-  fi
+  ```powershell
+  $Version = $Version -replace '^v', ''
+  if ($Version -notmatch '^(0|[1-9]\d*)(\.(0|[1-9]\d*)){0,3}$') { throw "Invalid version: $Version" }
+  $parts = $Version.Split('.')
+  foreach ($n in $parts) { if ([int64]$n -gt 65535) { throw "Component $n exceeds 65535" } }
+  if (($parts | Where-Object { $_ -ne '0' }).Count -eq 0) { throw "Version $Version is not allowed (all zero)" }
   ```
 
-Ensure you are on a release branch (`release/*`) before making any version changes. If you are currently on `main`, create and switch to a new release branch (e.g. `release/$VERSION`):
+Ensure you are on a release branch (`release/*`) before making any version changes. If you are currently on `main`, create and switch to a new release branch (e.g. `release/$Version`):
 
-```bash
-CURRENT_BRANCH="$(git branch --show-current)"
-if [ "$CURRENT_BRANCH" = "main" ]; then
-  if [ -n "$(git status --porcelain)" ]; then
-    echo "Uncommitted changes present — commit or stash them before creating the release branch" >&2
-    exit 1
-  fi
-  if ! git checkout -b "release/$VERSION"; then
-    echo "Unable to create release/$VERSION" >&2
-    exit 1
-  fi
-elif ! printf '%s' "$CURRENT_BRANCH" | grep -Eq '^release/'; then
-  echo "Release must be prepared on a release/* branch (current branch: $CURRENT_BRANCH)" >&2
-  exit 1
-fi
+```powershell
+$branch = git branch --show-current
+if ($branch -eq 'main') {
+  if (git status --porcelain) { throw 'Uncommitted changes present — commit or stash them before creating the release branch' }
+  git checkout -b "release/$Version"
+  if ($LASTEXITCODE -ne 0) { throw "Unable to create release/$Version" }
+} elseif ($branch -notmatch '^release/') {
+  throw "Release must be prepared on a release/* branch (current branch: $branch)"
+}
 ```
+
+Commands in this skill are PowerShell (Windows). On bash/Git Bash, use the equivalent commands.
 
 ### 2. Bump In-App Version
 
 Update all version files — must stay in sync, show diff, confirm:
 
-- `manifest.json` `"version": "$VERSION"`
-- `package.json` `"version": "$VERSION"`
-- `package-lock.json` `"version": "$VERSION"` (run `npm install --package-lock-only` if needed to sync lockfile)
+- `manifest.json` `"version": "$Version"`
+- `package.json` `"version": "$Version"`
+- `package-lock.json`: set **both** version fields to `$Version` — the top-level `"version"` and `packages[""].version`. Edit them by hand; only run `npm install --package-lock-only` as a fallback if the hand edit doesn't work.
 
 ### 3. Update What's New
 
-Before committing, add a `RELEASE_NOTES` entry in `src/features/release-notes.js` for `$VERSION`.
+Pick highlights from the commits since the last release:
 
-- The key must exactly match `$VERSION` (no leading `v`)
+```powershell
+$tag = git describe --tags --abbrev=0
+git log "$tag..HEAD" --oneline
+```
+
+Most commits are usually refactors or maintenance. Select only user-visible `feat`/`fix` commits.
+
+Add a `RELEASE_NOTES` entry in `src/features/release-notes.js` for `$Version`:
+
+- The key must exactly match `$Version` (no leading `v`)
 - Add 3–8 concise, user-facing highlights from the release
 - Keep each highlight short enough for the modal
 - Do not add fixes or internal maintenance details unless they are meaningful to users
 - Keep the newest release entry at the top of `RELEASE_NOTES`
 
-Show the diff and verify the new version key is present:
+Each highlight is a translation key (for example `releaseNotes056AppShortcuts`), so every key also needs:
 
-```bash
-grep -nF "'$VERSION':" src/features/release-notes.js || { echo "Missing RELEASE_NOTES entry for $VERSION" >&2; exit 1; }
+- An English string in the `en` block of `src/core/languages.js`, next to the other `releaseNotes*` keys
+- A translation in every `src/core/locales/<code>.js` (currently `de`, `es`, `fr`, `ja`, `ko`, `pt`, `ru`, `zh`)
+- Non-English translations must differ from the English text. `tests/languages.test.js` enforces this.
+
+Verify the version key is present:
+
+```powershell
+if (-not (Select-String -Path src/features/release-notes.js -SimpleMatch "'${Version}':" -Quiet)) { throw "Missing RELEASE_NOTES entry for $Version" }
 ```
 
 The release workflow also validates this entry before packaging.
 
-### 4. Commit
+### 4. Validate
+
+Install dependencies (a fresh worktree has no `node_modules`), then run lint and the release-related tests:
+
+```powershell
+npm ci --ignore-scripts
+npm run lint
+npx vitest run tests/release-notes.test.js tests/languages.test.js
+```
+
+Fix any failures before committing.
+
+### 5. Commit
 
 Verify only intended files will be committed:
 
-```bash
+```powershell
 # fail if there are already staged changes — avoids including unrelated work
-if [ -n "$(git diff --cached --name-only)" ]; then
-  echo "Unexpected staged changes — stash or commit them first" >&2
-  git diff --cached --name-only >&2
-  exit 1
-fi
+if (git diff --cached --name-only) { git diff --cached --name-only; throw 'Unexpected staged changes — stash or commit them first' }
 git status --porcelain
-git add manifest.json package.json package-lock.json src/features/release-notes.js
-git diff --cached --name-only  # should list only version/release-note files
-# verify only release files are staged
-for f in $(git diff --cached --name-only); do
-  case "$f" in manifest.json|package.json|package-lock.json|src/features/release-notes.js) ;;
-    *) echo "Unexpected staged file: $f" >&2; exit 1;;
-  esac
-done
-git commit -m "chore: release v$VERSION" manifest.json package.json package-lock.json src/features/release-notes.js
+git add -- manifest.json package.json package-lock.json src/features/release-notes.js src/core/languages.js src/core/locales
+$allowed = '^(manifest\.json|package\.json|package-lock\.json|src/features/release-notes\.js|src/core/languages\.js|src/core/locales/[a-z-]+\.js)$'
+$unexpected = git diff --cached --name-only | Where-Object { $_ -notmatch $allowed }
+if ($unexpected) { throw "Unexpected staged files: $($unexpected -join ', ')" }
+git diff --cached --name-only  # should list only release files
+git commit -m "chore: release v$Version"
 ```
 
 ## Checklist
 
 - [ ] On a valid release branch (`release/*`)
 - [ ] Version from user, valid semver
-- [ ] manifest.json + package.json + package-lock.json synced
+- [ ] manifest.json + package.json + package-lock.json (both version fields) synced
 - [ ] src/features/release-notes.js contains the matching version entry
+- [ ] Every new release-note key has an English string and translations in all locales
+- [ ] `npm run lint` and `npx vitest run tests/release-notes.test.js tests/languages.test.js` pass
