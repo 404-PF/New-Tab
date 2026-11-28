@@ -451,7 +451,8 @@ describe('service worker todo reminders', () => {
       expect(parseDueDate('2026-03-08', '03:30').getHours()).toBe(3);
       expect(parseDueDate('2026-03-08', '01:30').getHours()).toBe(1);
     } finally {
-      process.env.TZ = originalTZ;
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
     }
   });
 });

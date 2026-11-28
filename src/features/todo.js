@@ -3752,6 +3752,12 @@ function validateTodoData(data) {
     if (item.dueTime !== null && item.dueTime !== undefined) {
       if (!DUE_TIME_PATTERN.test(item.dueTime)) return false;
       if (!item.dueDate) return false;
+      // Mirror parseDueDate in the service worker: reject wall-clock times
+      // skipped by a DST spring-forward (e.g. 02:30), which the engine shifts.
+      const [dueYear, dueMonth, dueDay] = item.dueDate.split('-').map(Number);
+      const [dueHours, dueMinutes] = item.dueTime.split(':').map(Number);
+      const dueDateTime = new Date(dueYear, dueMonth - 1, dueDay, dueHours, dueMinutes);
+      if (dueDateTime.getHours() !== dueHours || dueDateTime.getMinutes() !== dueMinutes) return false;
     }
     if (item.createdAt !== undefined && item.createdAt !== null && typeof item.createdAt !== 'string') return false;
     if (item.completedAt !== undefined && item.completedAt !== null && typeof item.completedAt !== 'string') return false;

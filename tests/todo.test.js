@@ -960,6 +960,19 @@ describe('Todo validateTodoData', () => {
     expect(validateTodoData(null)).toBe(false);
   });
 
+  it('rejects a dueTime skipped by a DST spring-forward (issue #1523)', () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      const base = { id: 'a', text: 'x', completed: false, dueDate: '2026-03-08' };
+      expect(validateTodoData({ todos: [{ ...base, dueTime: '02:30' }] })).toBe(false);
+      expect(validateTodoData({ todos: [{ ...base, dueTime: '03:30' }] })).toBe(true);
+    } finally {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    }
+  });
+
   it('rejects non-object', () => {
     expect(validateTodoData('string')).toBe(false);
   });
