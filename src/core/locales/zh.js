@@ -411,7 +411,7 @@ window.i18n.__registerLocale('zh', {
   releaseNotes060BackgroundSync: '背景：自定义背景的更改会同步到所有已打开的新标签页窗口',
   releaseNotes060EyeCareSleep: '护眼提醒：电脑休眠和时钟跳变不再计入活动时间',
   releaseNotes060TodoDaylightSaving: '待办：提醒不会再被安排在夏令时切换时跳过的时间点',
-  releaseNotes060ImportStreak: '数据：导入统计数据时保留更长的最长连续记录',
+  releaseNotes060ImportStreak: '数据：合并统计数据时保留更长的最长连续记录',
   releaseNotes060WeatherTimeout: '天气：请求会超时，不再让小组件一直停留在加载状态',
   releaseNotes055SystemTheme: '新增系统主题，自动跟随设备的浅色或深色模式',
   releaseNotes055TodoSortOrder: '待办清单支持选择排序方式：手动、截止日期、优先级、创建时间和 A-Z',

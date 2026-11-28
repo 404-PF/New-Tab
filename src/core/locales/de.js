@@ -370,7 +370,7 @@ window.i18n.__registerLocale('de', {
   releaseNotes060BackgroundSync: 'Hintergründe: Änderungen an eigenen Hintergründen werden in allen offenen Tab-Fenstern synchronisiert',
   releaseNotes060EyeCareSleep: 'Augenschutz-Erinnerung: Ruhezeiten des Computers und Zeitsprünge zählen nicht mehr als aktive Zeit',
   releaseNotes060TodoDaylightSaving: 'Todo: Erinnerungen werden nie auf eine Zeit gelegt, die durch die Sommerzeitumstellung übersprungen wird',
-  releaseNotes060ImportStreak: 'Daten: Beim Importieren von Statistiken bleibt die höhere Rekordserie erhalten',
+  releaseNotes060ImportStreak: 'Daten: Beim Zusammenführen von Statistiken bleibt die höhere Rekordserie erhalten',
   releaseNotes060WeatherTimeout: 'Wetter: Anfragen laufen nach einer Zeitgrenze ab, statt das Widget dauerhaft laden zu lassen',
   releaseNotes055SystemTheme: 'Design „System“ hinzugefügt, das dem Hell- oder Dunkelmodus des Geräts folgt',
   releaseNotes055TodoSortOrder: 'Die Todo-Liste bietet jetzt wählbare Sortierungen: Manuell, Fälligkeitsdatum, Priorität, Erstellt und A-Z',

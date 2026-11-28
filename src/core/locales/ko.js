@@ -383,7 +383,7 @@ window.i18n.__registerLocale('ko', {
   releaseNotes060BackgroundSync: '배경: 사용자 지정 배경의 변경 사항이 열려 있는 모든 새 탭에 동기화됩니다',
   releaseNotes060EyeCareSleep: '눈 휴식 알림: 절전 모드나 시계 변경 시간이 활동 시간으로 계산되지 않습니다',
   releaseNotes060TodoDaylightSaving: '할 일: 서머타임으로 건너뛴 시간에는 알림이 설정되지 않습니다',
-  releaseNotes060ImportStreak: '데이터: 통계를 가져올 때 더 긴 최장 연속 기록이 유지됩니다',
+  releaseNotes060ImportStreak: '데이터: 통계를 병합할 때 더 긴 최장 연속 기록이 유지됩니다',
   releaseNotes060WeatherTimeout: '날씨: 요청이 시간 초과되어 위젯이 계속 로딩 상태에 머무르지 않습니다',
   releaseNotes055SystemTheme: '기기의 밝은 모드와 어두운 모드를 따르는 시스템 테마가 추가되었습니다',
   releaseNotes055TodoSortOrder: '할 일 목록에서 정렬 순서를 선택할 수 있습니다: 수동, 마감일, 우선순위, 생성일, A-Z',

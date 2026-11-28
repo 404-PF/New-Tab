@@ -370,7 +370,7 @@ window.i18n.__registerLocale('es', {
   releaseNotes060BackgroundSync: 'Fondos: los cambios en tus fondos personalizados se sincronizan en todas las pestañas abiertas',
   releaseNotes060EyeCareSleep: 'Recordatorio de descanso visual: el tiempo en reposo o los saltos de reloj ya no cuentan como tiempo activo',
   releaseNotes060TodoDaylightSaving: 'Tareas: los recordatorios nunca se programan en una hora omitida por el cambio de horario de verano',
-  releaseNotes060ImportStreak: 'Datos: al importar estadísticas se conserva tu racha más larga',
+  releaseNotes060ImportStreak: 'Datos: al fusionar estadísticas se conserva tu racha más larga',
   releaseNotes060WeatherTimeout: 'Clima: las solicitudes caducan en lugar de dejar el widget cargando',
   releaseNotes055SystemTheme: 'Se añadió el tema Sistema, que sigue el modo claro u oscuro del dispositivo',
   releaseNotes055TodoSortOrder: 'La lista de Tareas ahora permite elegir el orden: Manual, Fecha de vencimiento, Prioridad, Creado y A-Z',

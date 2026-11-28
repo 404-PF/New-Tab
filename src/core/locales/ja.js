@@ -383,7 +383,7 @@ window.i18n.__registerLocale('ja', {
   releaseNotes060BackgroundSync: '背景：カスタム背景の変更を、開いているすべての新しいタブに同期するようにしました',
   releaseNotes060EyeCareSleep: '目の休憩リマインダー：スリープ中や時計の飛びをアクティブ時間に数えないようにしました',
   releaseNotes060TodoDaylightSaving: 'Todo：夏時間の切り替えで存在しない時刻にリマインダーが設定されないようにしました',
-  releaseNotes060ImportStreak: 'データ：統計をインポートしても、より長い最長連続記録が保持されるようにしました',
+  releaseNotes060ImportStreak: 'データ：統計をマージしても、より長い最長連続記録が保持されるようにしました',
   releaseNotes060WeatherTimeout: '天気：リクエストがタイムアウトし、ウィジェットが読み込み中のまま止まらないようにしました',
   releaseNotes055SystemTheme: 'デバイスのライト/ダークモードに追従する「システム」テーマを追加',
   releaseNotes055TodoSortOrder: 'Todo リストの並び順を選択できるように：手動、期限日、優先度、作成日、A-Z',

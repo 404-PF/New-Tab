@@ -370,7 +370,7 @@ window.i18n.__registerLocale('pt', {
   releaseNotes060BackgroundSync: 'Fundos: alterações nos seus fundos personalizados são sincronizadas em todas as abas abertas',
   releaseNotes060EyeCareSleep: 'Lembrete para os olhos: suspensão do computador e saltos do relógio não contam mais como tempo ativo',
   releaseNotes060TodoDaylightSaving: 'Tarefas: lembretes nunca são agendados para um horário pulado pelo horário de verão',
-  releaseNotes060ImportStreak: 'Dados: importar estatísticas mantém sua maior sequência',
+  releaseNotes060ImportStreak: 'Dados: mesclar estatísticas mantém sua maior sequência',
   releaseNotes060WeatherTimeout: 'Clima: as solicitações expiram em vez de deixar o widget carregando indefinidamente',
   releaseNotes055SystemTheme: 'Adicionado o tema Sistema, que segue o modo claro ou escuro do dispositivo',
   releaseNotes055TodoSortOrder: 'A lista Todo agora tem ordenações selecionáveis: Manual, Data de vencimento, Prioridade, Criado e A-Z',
