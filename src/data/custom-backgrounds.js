@@ -176,18 +176,38 @@
     });
   }
 
+  // Listeners are stored so a re-injected copy of this module can detach the
+  // previous instance's listeners instead of stacking duplicates.
   function subscribeToMetadataChanges() {
-    const onRevisionChange = function () {
-      refreshCachedList().catch(function () { /* Next read retries. */ });
-    };
-    window.addEventListener('storage', function (event) {
-      if (event.key === METADATA_REVISION_KEY) onRevisionChange();
-    });
-    if (typeof window.chrome?.storage?.onChanged?.addListener === 'function') {
-      window.chrome.storage.onChanged.addListener(function (changes, areaName) {
-        if (areaName === 'local' && changes[METADATA_REVISION_KEY]) onRevisionChange();
-      });
+    if (typeof window.__customBackgroundsMetadataUnsubscribe === 'function') {
+      window.__customBackgroundsMetadataUnsubscribe();
     }
+
+    // Invalidate first so the read cannot reuse a snapshot that started before
+    // another window's commit. renderCustomBackgrounds() also refreshes the
+    // settings thumbnails that a remote delete would otherwise leave stale.
+    const onRevisionChange = function () {
+      invalidateMetadataCache();
+      renderCustomBackgrounds().catch(function () { /* Next read retries. */ });
+    };
+    const onStorage = function (event) {
+      if (event.key === METADATA_REVISION_KEY) onRevisionChange();
+    };
+    const chromeOnChanged = window.chrome?.storage?.onChanged;
+    const onChromeChanged = function (changes, areaName) {
+      if (areaName === 'local' && changes[METADATA_REVISION_KEY]) onRevisionChange();
+    };
+    const hasChromeListener = typeof chromeOnChanged?.addListener === 'function';
+
+    window.addEventListener('storage', onStorage);
+    if (hasChromeListener) chromeOnChanged.addListener(onChromeChanged);
+
+    window.__customBackgroundsMetadataUnsubscribe = function () {
+      window.removeEventListener('storage', onStorage);
+      if (hasChromeListener && typeof chromeOnChanged.removeListener === 'function') {
+        chromeOnChanged.removeListener(onChromeChanged);
+      }
+    };
   }
 
   function showBackgroundError(key, fallback, error) {

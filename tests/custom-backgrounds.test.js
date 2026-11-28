@@ -309,9 +309,9 @@ describe('custom backgrounds metadata cache', () => {
       // Another window deletes the image; this window only sees the revision bump.
       harness.metaRecords.splice(0, 1);
       window.dispatchEvent(new StorageEvent('storage', { key: 'customBackgroundsRevision', newValue: 'x' }));
-      await new Promise((resolve) => setTimeout(resolve, 10));
-
-      expect(window._customBackgrounds.getCachedList().map((bg) => bg.id)).toEqual(['custom_video_1']);
+      await vi.waitFor(() => {
+        expect(window._customBackgrounds.getCachedList().map((bg) => bg.id)).toEqual(['custom_video_1']);
+      });
     } finally {
       harness.restore();
     }
