@@ -231,6 +231,33 @@
     return locks.request(LEADERSHIP_LOCK_NAME, callback);
   }
 
+  // Runs `mutate(persisted)` under the leadership lock only if the timer is still
+  // the same epoch and active, and no other live tab owns the lease.
+  async function runLeaderMutation(mutate) {
+    if (!state.active) return false;
+    const epoch = _stateEpoch;
+
+    const changed = await withLeadershipLock(async function () {
+      if (epoch !== _stateEpoch || !state.active) return false;
+      const persisted = await loadTimerStateAsync();
+      if (epoch !== _stateEpoch || !state.active) return false;
+      if (!persisted?.active) {
+        return false;
+      }
+
+      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
+        persisted.ownerLeaseExpiresAt > Date.now();
+      if (leaseIsActive) {
+        applyTimerState(persisted);
+        return false;
+      }
+
+      return mutate(persisted);
+    });
+
+    return changed === true;
+  }
+
   function updateFocusButtons() {
     const i18n = window.i18n;
     document.querySelectorAll('.todo-focus-btn').forEach(function (focusBtn) {
@@ -632,24 +659,7 @@
   }
 
   async function togglePause() {
-    if (!state.active) return false;
-    const epoch = _stateEpoch;
-
-    const changed = await withLeadershipLock(async function () {
-      if (epoch !== _stateEpoch || !state.active) return false;
-      const persisted = await loadTimerStateAsync();
-      if (epoch !== _stateEpoch || !state.active) return false;
-      if (!persisted?.active) {
-        return false;
-      }
-
-      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
-        persisted.ownerLeaseExpiresAt > Date.now();
-      if (leaseIsActive) {
-        applyTimerState(persisted);
-        return false;
-      }
-
+    return runLeaderMutation(async function (persisted) {
       state = persisted;
       if (state.paused) {
         state.paused = false;
@@ -680,29 +690,10 @@
       updateWidget();
       return true;
     });
-
-    return changed === true;
   }
 
   async function skipPhase() {
-    if (!state.active) return false;
-    const epoch = _stateEpoch;
-
-    const changed = await withLeadershipLock(async function () {
-      if (epoch !== _stateEpoch || !state.active) return false;
-      const persisted = await loadTimerStateAsync();
-      if (epoch !== _stateEpoch || !state.active) return false;
-      if (!persisted?.active) {
-        return false;
-      }
-
-      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
-        persisted.ownerLeaseExpiresAt > Date.now();
-      if (leaseIsActive) {
-        applyTimerState(persisted);
-        return false;
-      }
-
+    return runLeaderMutation(async function (persisted) {
       const wasPaused = persisted.paused;
       state = persisted;
       _isLeader = true;
@@ -721,8 +712,6 @@
       startInterval();
       return true;
     });
-
-    return changed === true;
   }
 
   function startInterval() {
@@ -950,24 +939,7 @@
   }
 
   async function resetCurrentPhase() {
-    if (!state.active) return false;
-    const epoch = _stateEpoch;
-
-    const changed = await withLeadershipLock(async function () {
-      if (epoch !== _stateEpoch || !state.active) return false;
-      const persisted = await loadTimerStateAsync();
-      if (epoch !== _stateEpoch || !state.active) return false;
-      if (!persisted?.active) {
-        return false;
-      }
-
-      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
-        persisted.ownerLeaseExpiresAt > Date.now();
-      if (leaseIsActive) {
-        applyTimerState(persisted);
-        return false;
-      }
-
+    return runLeaderMutation(async function (persisted) {
       state = persisted;
       _isLeader = true;
       stopCoordinationInterval();
@@ -983,8 +955,6 @@
       startInterval();
       return true;
     });
-
-    return changed === true;
   }
 
   function initPomodoro() {
