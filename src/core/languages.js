@@ -496,7 +496,7 @@ const translations = {
     releaseNotes060BackgroundSync: 'Backgrounds: custom background changes sync across open new-tab windows',
     releaseNotes060EyeCareSleep: 'Eye-care reminder: sleep and wall-clock gaps no longer count as active time',
     releaseNotes060TodoDaylightSaving: 'Todo: reminders are never scheduled for a time skipped by daylight saving',
-    releaseNotes060ImportStreak: 'Data: importing stats keeps your higher longest streak',
+    releaseNotes060ImportStreak: 'Data: merging stats keeps your higher longest streak',
     releaseNotes060WeatherTimeout: 'Weather: requests time out instead of leaving the widget stuck loading',
     releaseNotes055SystemTheme: 'Added a System theme that follows your device\'s light or dark mode',
     releaseNotes055TodoSortOrder: 'The Todo list now has selectable sort orders: manual, due date, priority, created, and A-Z',
