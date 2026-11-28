@@ -441,6 +441,19 @@ describe('service worker todo reminders', () => {
     const data = await chrome.storage.local.get('todoReminderNotified');
     expect(data.todoReminderNotified['timed_2026-08-11_23:00']).toBeGreaterThan(0);
   });
+
+  it('rejects a dueTime skipped by a DST spring-forward (issue #1523)', () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      // 2026-03-08 in New York: 02:00 jumps straight to 03:00.
+      expect(parseDueDate('2026-03-08', '02:30')).toBeNull();
+      expect(parseDueDate('2026-03-08', '03:30').getHours()).toBe(3);
+      expect(parseDueDate('2026-03-08', '01:30').getHours()).toBe(1);
+    } finally {
+      process.env.TZ = originalTZ;
+    }
+  });
 });
 
 describe('service worker toolbar action (issue #944)', () => {
