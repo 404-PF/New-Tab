@@ -13,6 +13,12 @@
     return getFolders().find(f => f.id === id);
   }
 
+  // Built-in status comes from trusted built-in IDs, not the stored className,
+  // which imported custom records may carry as 'default-app'.
+  function isBuiltInApp(app) {
+    return (window.defaultApps || []).some(d => d.id === app.id);
+  }
+
   function getFolderAppData(folder) {
     if (!folder || !Array.isArray(folder.apps)) return [];
     const customApps = window.AppGridState.getCustomApps();
@@ -40,7 +46,7 @@
       const offsetY = i * 3;
       const size = count === 1 ? '100%' : '70%';
       const zIndex = 3 - i;
-      const builtInClass = app.className === 'default-app' ? ' default-app-icon' : '';
+      const builtInClass = isBuiltInApp(app) ? ' default-app-icon' : '';
       return `<img src="${escapeHtml(safeIconUrl || '')}" alt="" class="folder-preview-icon${builtInClass}" data-app-icon style="position:absolute;top:${offsetY}px;left:${offsetX}px;width:${size};height:${size};object-fit:contain;border-radius:4px;z-index:${zIndex}">`;
     }).join('');
 
@@ -153,7 +159,7 @@
         ? window.getSafeCustomAppUrl(app.url)
         : '#';
       a.href = safeAppUrl;
-      a.className = 'app-icon ' + (app.className || 'custom-app');
+      a.className = 'app-icon ' + (isBuiltInApp(app) ? 'default-app' : 'custom-app');
       a.id = 'popup-' + app.id;
       a.draggable = true;
       a.title = displayName;
