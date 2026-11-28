@@ -368,7 +368,7 @@ window.i18n.__registerLocale('fr', {
   releaseNotes059AiTruncatedAnswers: 'IA : une réponse interrompue par une coupure de connexion n\'est plus enregistrée comme complète',
   releaseNotes060SyncDeletes: 'Synchronisation : les éléments supprimés dans une fenêtre ne réapparaissent plus depuis une autre',
   releaseNotes060BackgroundSync: 'Arrière-plans : les changements de vos arrière-plans personnalisés sont synchronisés dans tous les onglets ouverts',
-  releaseNotes060EyeCareSleep: 'Rappel oculaire : la veille de l\'ordinateur et les sauts d\'horloge ne comptent plus comme temps actif',
+  releaseNotes060EyeCareSleep: 'Pause visuelle : la veille de l\'ordinateur et les sauts d\'horloge ne comptent plus comme temps actif',
   releaseNotes060TodoDaylightSaving: 'Todo : les rappels ne sont jamais programmés à une heure sautée par le passage à l\'heure d\'été',
   releaseNotes060ImportStreak: 'Données : l\'importation des statistiques conserve votre plus longue série',
   releaseNotes060WeatherTimeout: 'Météo : les requêtes expirent au lieu de laisser le widget bloqué en chargement',
