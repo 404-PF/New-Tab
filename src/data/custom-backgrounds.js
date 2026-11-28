@@ -7,6 +7,7 @@
   // Metadata mirror (id/title/type/thumb, no blobs) so listing and the
   // rotation cache never deserialize full media records.
   const META_STORE_NAME = 'customBackgroundsMeta';
+  const METADATA_REVISION_KEY = 'customBackgroundsRevision';
 
   let db = null;
   let blobUrlCache = {};
@@ -142,12 +143,26 @@
     }, 'Failed to read custom background from IndexedDB:');
   }
 
+  // IndexedDB writes do not reach other open windows, so bump a localStorage
+  // revision key (bridged across windows) after each committed mutation.
+  // Other windows listen for it and refresh their metadata cache.
+  function announceMetadataChange() {
+    try {
+      localStorage.setItem(METADATA_REVISION_KEY, Date.now() + ':' + Math.random());
+    } catch (err) {
+      console.warn('Failed to announce custom background change:', err);
+    }
+  }
+
   function saveCustomBackground(bg) {
     invalidateMetadataCache();
     return runTransaction([STORE_NAME, META_STORE_NAME], 'readwrite', function (tx) {
       tx.objectStore(STORE_NAME).put(bg);
       return tx.objectStore(META_STORE_NAME).put(toMetadataRecord(bg));
-    }, 'Failed to save custom background to IndexedDB:');
+    }, 'Failed to save custom background to IndexedDB:').then(function (result) {
+      announceMetadataChange();
+      return result;
+    });
   }
 
   function deleteCustomBackground(id) {
@@ -155,7 +170,24 @@
     return runTransaction([STORE_NAME, META_STORE_NAME], 'readwrite', function (tx) {
       tx.objectStore(STORE_NAME).delete(id);
       return tx.objectStore(META_STORE_NAME).delete(id);
-    }, 'Failed to delete custom background from IndexedDB:');
+    }, 'Failed to delete custom background from IndexedDB:').then(function (result) {
+      announceMetadataChange();
+      return result;
+    });
+  }
+
+  function subscribeToMetadataChanges() {
+    const onRevisionChange = function () {
+      refreshCachedList().catch(function () { /* Next read retries. */ });
+    };
+    window.addEventListener('storage', function (event) {
+      if (event.key === METADATA_REVISION_KEY) onRevisionChange();
+    });
+    if (typeof window.chrome?.storage?.onChanged?.addListener === 'function') {
+      window.chrome.storage.onChanged.addListener(function (changes, areaName) {
+        if (areaName === 'local' && changes[METADATA_REVISION_KEY]) onRevisionChange();
+      });
+    }
   }
 
   function showBackgroundError(key, fallback, error) {
@@ -987,6 +1019,8 @@
   if (window.onReducedMotionChange) {
     window.__unsubscribeCustomVideoMotion = window.onReducedMotionChange(syncCustomVideoToMotionPreference);
   }
+
+  subscribeToMetadataChanges();
 
   // --- Public API ---
 
