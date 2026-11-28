@@ -430,14 +430,7 @@
     const now = Date.now();
     let state = clearExpiredActiveReminder(loadState(), now);
     if (!state.enabled) {
-      if (
-        reminderActive ||
-        state.activeReminderAt !== null ||
-        state.lastVisibleAt !== null ||
-        state.activeElapsedVisibleMs > 0 ||
-        state.activeLastVisibleAt !== null ||
-        state.visibilityPaused
-      ) {
+      if (shouldClearActiveReminder(state)) {
         clearActiveReminderState();
       }
       return;
@@ -462,6 +455,17 @@
     }
   }
 
+  function shouldClearActiveReminder(state) {
+    return (
+      reminderActive ||
+      state.activeReminderAt !== null ||
+      state.lastVisibleAt !== null ||
+      state.activeElapsedVisibleMs > 0 ||
+      state.activeLastVisibleAt !== null ||
+      state.visibilityPaused
+    );
+  }
+
   function clearActiveReminderState() {
     stopCountdown();
     reminderActive = false;
@@ -481,14 +485,7 @@
     const state = clearExpiredActiveReminder(loadState(), now);
 
     if (!state.enabled) {
-      if (
-        reminderActive ||
-        state.activeReminderAt !== null ||
-        state.lastVisibleAt !== null ||
-        state.activeElapsedVisibleMs > 0 ||
-        state.activeLastVisibleAt !== null ||
-        state.visibilityPaused
-      ) {
+      if (shouldClearActiveReminder(state)) {
         clearActiveReminderState();
       }
     } else if (state.lastReminder === null) {
