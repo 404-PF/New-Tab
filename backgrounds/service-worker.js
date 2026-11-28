@@ -53,6 +53,9 @@ function parseDueDate(dueDate, dueTime) {
   const date = new Date(year, month - 1, day, hours, minutes, seconds);
   date.setMilliseconds(milliseconds);
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  // A wall-clock time skipped by a DST spring-forward (e.g. 02:30) is silently
+  // moved forward by the engine; reject it rather than report the shifted time.
+  if (date.getHours() !== hours || date.getMinutes() !== minutes) return null;
   return date;
 }
 

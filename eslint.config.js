@@ -433,6 +433,7 @@ const testGlobals = {
   getPomodoroHeatLevel: 'readonly',
   ...pomodoroStatsSummaryGlobals,
   checkReminders: 'readonly',
+  parseDueDate: 'readonly',
   handleStartup: 'readonly',
   initNotes: 'readonly',
   addNote: 'readonly',
