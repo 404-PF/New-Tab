@@ -339,8 +339,6 @@ const translations = {
     gameStatsLoadError: 'Game statistics could not be read.',
     gameSavesLoadError: 'Saved game progress could not be read.',
     gameSavesSaveError: 'Failed to save game progress. Your latest run was not saved.',
-    gameStatsLoadError: 'Game statistics could not be read.',
-    gameSavesLoadError: 'Saved game progress could not be read.',
     appsSettingsDesc: 'Customize app icons',
     iconStyle: 'Icon Style',
     iconStyleDesc: 'Choose the shape and appearance of your app icons',

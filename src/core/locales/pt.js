@@ -232,8 +232,6 @@ window.i18n.__registerLocale('pt', {
   gameStatsLoadError: 'Não foi possível ler as estatísticas do jogo.',
   gameSavesLoadError: 'Não foi possível ler o progresso salvo do jogo.',
   gameSavesSaveError: 'Não foi possível salvar o progresso do jogo. Sua última partida não foi salva.',
-  gameStatsLoadError: 'Não foi possível ler as estatísticas do jogo.',
-  gameSavesLoadError: 'Não foi possível ler o progresso do jogo salvo.',
   appsSettingsDesc: 'Personalizar ícones de aplicativos',
   iconStyle: 'Estilo do ícone',
   iconStyleDesc: 'Escolha a forma e aparência dos ícones dos seus aplicativos',
