@@ -692,16 +692,17 @@ const AIRenderer = (function() {
       + window.escapeHtml(getTranslation('aiContextNotesUsed')) + '</div><ul>' + items + '</ul></div>';
   }
 
+  function renderMessageBody(message, content) {
+    if (message.role === 'user') return window.escapeHtml(content);
+    return window.MarkdownParser ? window.MarkdownParser.parse(content) : window.escapeHtml(content);
+  }
+
   function getMessageHTML(message) {
     const isUser = message.role === 'user';
     const time = message.timestamp ? new Date(message.timestamp).toLocaleTimeString() : '';
     const isStreaming = message.isStreaming;
     const content = isStreaming ? (message.content || '') : message.content;
-
-    const renderedContent = isUser
-      ? window.escapeHtml(content)
-      : window.MarkdownParser ? window.MarkdownParser.parse(content) : window.escapeHtml(content);
-
+    const renderedContent = renderMessageBody(message, content);
     const wrapper = document.createElement('div');
     wrapper.className = `ai-message ${isUser ? 'ai-message-user' : 'ai-message-assistant'}`;
     wrapper.dataset.messageId = message.id || '';
@@ -796,9 +797,7 @@ const AIRenderer = (function() {
       seenIds.add(id);
 
       const isStreaming = message.isStreaming;
-      const renderedContent = message.role === 'user'
-        ? window.escapeHtml(message.content || '')
-        : (window.MarkdownParser ? window.MarkdownParser.parse(message.content || '') : window.escapeHtml(message.content || ''));
+      const renderedContent = renderMessageBody(message, message.content || '');
 
       let el = id ? existing.get(id) : null;
 
