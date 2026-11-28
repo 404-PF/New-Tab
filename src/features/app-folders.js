@@ -14,9 +14,11 @@
   }
 
   // Built-in status comes from trusted built-in IDs, not the stored className,
-  // which imported custom records may carry as 'default-app'.
+  // which imported custom records may carry as 'default-app'. A custom record
+  // sharing a built-in ID overrides it in getFolderAppData, so it is not built-in.
   function isBuiltInApp(app) {
-    return (window.defaultApps || []).some(d => d.id === app.id);
+    return (window.defaultApps || []).some(d => d.id === app.id) &&
+      !window.AppGridState.getCustomApps().some(custom => custom.id === app.id);
   }
 
   function getFolderAppData(folder) {
