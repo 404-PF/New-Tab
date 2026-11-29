@@ -366,15 +366,7 @@
   }
 
   function exportCsv() {
-    const blob = new Blob([exportTodoStatsCsv()], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'todo-stats-' + getToday() + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    window.downloadTextFile('todo-stats-' + getToday() + '.csv', exportTodoStatsCsv(), 'text/csv');
     if (typeof window.showToast === 'function') {
       const raw = window.i18n && typeof window.i18n.t === 'function'
         ? window.i18n.t('todoStatsExportSuccess')
