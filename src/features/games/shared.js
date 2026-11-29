@@ -495,6 +495,54 @@
     return { element: el, start: start, stop: stop, destroy: destroy };
   };
 
+  // Shared requestAnimationFrame lifecycle for the animation-driven games.
+  // start() runs gate() first (returning false vetoes the start), then
+  // cancels any running loop, requests the first frame, and starts the FPS
+  // meter. Frame callbacks re-arm through schedule(), which clears the id
+  // before the callback runs so isRunning() is accurate. getFpsMeter is read
+  // lazily because games create their meter after the loop is defined.
+  window.gamesHelpers.createFrameLoop = function ({ onFrame, gate, getFpsMeter }) {
+    let rafId = null;
+    let active = false;
+    // Bumped by stop() so frames queued before a stop are discarded even when
+    // cancelAnimationFrame is unavailable and cannot cancel them.
+    let generation = 0;
+
+    function schedule(cb) {
+      const gen = generation;
+      rafId = window.requestAnimationFrame(function (timestamp) {
+        if (gen !== generation) return;
+        rafId = null;
+        cb(timestamp);
+      });
+    }
+
+    function stop() {
+      active = false;
+      generation += 1;
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId);
+      }
+      rafId = null;
+      getFpsMeter?.()?.stop();
+    }
+
+    function start() {
+      if (gate && !gate()) return;
+      stop();
+      if (typeof window.requestAnimationFrame !== 'function') return;
+      active = true;
+      schedule(onFrame);
+      getFpsMeter?.()?.start();
+    }
+
+    function isRunning() {
+      return active;
+    }
+
+    return { start: start, stop: stop, schedule: schedule, isRunning: isRunning };
+  };
+
   // Pointer-based swipe steering (#1019). Resolves a direction as soon as the
   // pointer moves `threshold` px from the anchor (then re-anchors, so one
   // continuous drag can steer through several turns) instead of waiting for

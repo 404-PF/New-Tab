@@ -43,7 +43,6 @@
   let scoreEl = null;
   let prevSnake = null;
   let lastTickAt = 0;
-  let animFrame = null;
   let particles = [];
   let shakeUntil = 0;
   let tickMs = BASE_TICK_MS;
@@ -673,27 +672,31 @@
 
   function animate() {
     draw(nowMs());
-    if (animFrame !== null) {
-      animFrame = window.requestAnimationFrame(animate);
+    if (frameLoop.isRunning()) frameLoop.schedule(animate);
+  }
+
+  // Created lazily so the game still registers when shared.js is absent.
+  // Under reduced motion there is no render loop, so the meter stays off
+  // rather than reporting the browser RAF rate of the logic loop. A running
+  // loop is never restarted.
+  let frameLoop = null;
+  function getFrameLoop() {
+    if (!frameLoop) {
+      frameLoop = window.gamesHelpers.createFrameLoop({
+        onFrame: animate,
+        gate: () => !reducedMotion() && !frameLoop.isRunning(),
+        getFpsMeter: () => fpsMeter
+      });
     }
+    return frameLoop;
   }
 
   function startAnimation() {
-    if (animFrame === null && !reducedMotion() && typeof window.requestAnimationFrame === 'function') {
-      animFrame = window.requestAnimationFrame(animate);
-      // Track actual rendered frames: under reduced motion there is no
-      // render loop, so the meter stays off rather than reporting the
-      // browser RAF rate of the logic loop.
-      fpsMeter?.start();
-    }
+    getFrameLoop().start();
   }
 
   function stopAnimation() {
-    if (animFrame !== null && typeof window.cancelAnimationFrame === 'function') {
-      window.cancelAnimationFrame(animFrame);
-    }
-    animFrame = null;
-    fpsMeter?.stop();
+    getFrameLoop().stop();
   }
 
   function restart() {

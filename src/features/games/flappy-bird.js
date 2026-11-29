@@ -46,7 +46,6 @@
   let paused = false;
   let manualPause = false;
   let gameOver = false;
-  let rafId = null;
   let lastFrameAt = 0;
   let particles = [];
   let shakeUntil = 0;
@@ -55,6 +54,11 @@
   // Optional FPS readout (#1036); null while the setting is off. Rides the
   // animation loop's start/stop so it tracks the active run.
   let fpsMeter = null;
+
+  const frameLoop = window.gamesHelpers.createFrameLoop({
+    onFrame: frame,
+    getFpsMeter: () => fpsMeter
+  });
 
   const t = window.gamesHelpers?.t || function (key) {
     return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(key) : key;
@@ -311,18 +315,11 @@
   }
 
   function stopAnimation() {
-    if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
-      window.cancelAnimationFrame(rafId);
-    }
-    rafId = null;
-    fpsMeter?.stop();
+    frameLoop.stop();
   }
 
   function frame(timestamp) {
-    if (!started || paused || gameOver) {
-      rafId = null;
-      return;
-    }
+    if (!started || paused || gameOver) return;
 
     const elapsed = Math.max(0, timestamp - lastFrameAt);
     lastFrameAt = timestamp;
@@ -331,9 +328,7 @@
 
     if (!gameOver) {
       draw(timestamp);
-      rafId = window.requestAnimationFrame(frame);
-    } else {
-      rafId = null;
+      frameLoop.schedule(frame);
     }
   }
 
@@ -341,24 +336,19 @@
     advanceParticles(timestamp);
     draw(timestamp);
     if (timestamp < shakeUntil || particles.length > 0) {
-      rafId = window.requestAnimationFrame(deathFrame);
-    } else {
-      rafId = null;
+      frameLoop.schedule(deathFrame);
     }
   }
 
   function startAnimation() {
-    stopAnimation();
-    if (typeof window.requestAnimationFrame !== 'function') return;
     lastFrameAt = nowMs();
-    rafId = window.requestAnimationFrame(frame);
-    fpsMeter?.start();
+    frameLoop.start();
   }
 
   function startDeathAnimation() {
     stopAnimation();
     if (reducedMotion() || typeof window.requestAnimationFrame !== 'function') return;
-    rafId = window.requestAnimationFrame(deathFrame);
+    frameLoop.schedule(deathFrame);
   }
 
   function circleIntersectsRect(cx, cy, radius, rx, ry, rw, rh) {

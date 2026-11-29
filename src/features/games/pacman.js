@@ -128,7 +128,6 @@
   let paused = false;
   let manualPause = false;
   let gameOver = false;
-  let rafId = null;
   let lastFrameAt = 0;
   // Optional FPS readout (#1036); null while the setting is off. Rides the
   // animation loop's start/stop so it tracks the active run.
@@ -968,29 +967,28 @@
 
   // ===================== Animation loop =====================
 
+  const frameLoop = window.gamesHelpers.createFrameLoop({
+    onFrame: frame,
+    getFpsMeter: () => fpsMeter
+  });
+
   function stopAnimation() {
-    if (rafId !== null) window.cancelAnimationFrame?.(rafId);
-    rafId = null;
-    fpsMeter?.stop();
+    frameLoop.stop();
   }
 
   function frame(timestamp) {
-    rafId = null;
     if (!started || paused || gameOver) return;
     // Clamp the step to 50 ms so a stalled tab cannot tunnel through walls.
     update(Math.min(Math.max(0, timestamp - lastFrameAt) / 1000, 0.05));
     lastFrameAt = timestamp;
     if (gameOver) return;
     draw();
-    rafId = window.requestAnimationFrame(frame);
+    frameLoop.schedule(frame);
   }
 
   function startAnimation() {
-    stopAnimation();
-    if (typeof window.requestAnimationFrame !== 'function') return;
     lastFrameAt = nowMs();
-    rafId = window.requestAnimationFrame(frame);
-    fpsMeter?.start();
+    frameLoop.start();
   }
 
   // ===================== Save / restore =====================

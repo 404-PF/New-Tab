@@ -1319,3 +1319,113 @@ describe('gamesHelpers FPS meter (#1036)', () => {
     stage.remove();
   });
 });
+
+describe('gamesHelpers.createFrameLoop', () => {
+  let frames;
+  let nextId;
+  let savedRaf;
+  let savedCaf;
+
+  beforeEach(() => {
+    frames = new Map();
+    nextId = 1;
+    savedRaf = window.requestAnimationFrame;
+    savedCaf = window.cancelAnimationFrame;
+    window.requestAnimationFrame = vi.fn(cb => {
+      const id = nextId++;
+      frames.set(id, cb);
+      return id;
+    });
+    window.cancelAnimationFrame = vi.fn(id => frames.delete(id));
+  });
+
+  afterEach(() => {
+    window.requestAnimationFrame = savedRaf;
+    window.cancelAnimationFrame = savedCaf;
+  });
+
+  function flush(ts) {
+    const pending = [...frames.values()];
+    frames.clear();
+    pending.forEach(cb => cb(ts));
+  }
+
+  it('honours the gate, cancels before restart, and starts the meter after the request', () => {
+    const order = [];
+    const meter = {
+      start: vi.fn(() => order.push('meter.start')),
+      stop: vi.fn(() => order.push('meter.stop'))
+    };
+    window.requestAnimationFrame = vi.fn(cb => {
+      order.push('raf');
+      const id = nextId++;
+      frames.set(id, cb);
+      return id;
+    });
+    let allowed = false;
+    const onFrame = vi.fn();
+    const loop = window.gamesHelpers.createFrameLoop({
+      onFrame,
+      gate: () => allowed,
+      getFpsMeter: () => meter
+    });
+
+    loop.start();
+    expect(window.requestAnimationFrame).not.toHaveBeenCalled();
+    expect(loop.isRunning()).toBe(false);
+
+    allowed = true;
+    loop.start();
+    expect(order).toEqual(['meter.stop', 'raf', 'meter.start']);
+    expect(loop.isRunning()).toBe(true);
+
+    loop.start();
+    expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(frames.size).toBe(1);
+
+    flush(16);
+    expect(onFrame).toHaveBeenCalledWith(16);
+
+    loop.stop();
+    expect(loop.isRunning()).toBe(false);
+    expect(frames.size).toBe(0);
+    expect(meter.stop).toHaveBeenCalled();
+  });
+
+  it('re-arms only through schedule() and clears its id before each callback', () => {
+    let runs = 0;
+    const loop = window.gamesHelpers.createFrameLoop({
+      onFrame: function tick() {
+        runs += 1;
+        if (runs === 1) {
+          loop.stop();
+          expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
+          loop.start();
+        } else if (runs < 3 && loop.isRunning()) {
+          loop.schedule(tick);
+        }
+      }
+    });
+    loop.start();
+    flush(1);
+    flush(2);
+    flush(3);
+    expect(runs).toBe(3);
+    expect(frames.size).toBe(0);
+  });
+
+  it('discards a frame queued before stop() even without cancelAnimationFrame', () => {
+    window.cancelAnimationFrame = undefined;
+    const onFrame = vi.fn();
+    const loop = window.gamesHelpers.createFrameLoop({ onFrame });
+    loop.start();
+    const stale = [...frames.values()];
+    loop.stop();
+    loop.start();
+    stale.forEach(cb => cb(1));
+    expect(onFrame).not.toHaveBeenCalled();
+    flush(2);
+    expect(onFrame).toHaveBeenCalledTimes(1);
+    expect(onFrame).toHaveBeenCalledWith(2);
+  });
+});
