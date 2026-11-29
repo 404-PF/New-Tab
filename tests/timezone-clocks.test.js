@@ -124,6 +124,8 @@ describe('timezone clocks', () => {
     // Intl resolves these case-insensitively / as offsets, but they must not
     // be storable next to the canonical spelling as duplicate clocks.
     expect(window.isValidZoneId('america/new_york')).toBe(false);
+    expect(window.isValidZoneId('AMERICA/NEW_YORK')).toBe(false);
+    expect(window.isValidZoneId('America/NEW_YORK')).toBe(false);
     expect(window.isValidZoneId('+05:30')).toBe(false);
 
     expect(window.addTimeZone('America/Bogota')).toBe(true);

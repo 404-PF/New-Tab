@@ -114,8 +114,10 @@
   function isValidZoneId(zoneId) {
     if (typeof zoneId !== 'string' || !IANA_ZONE_SHAPE.test(zoneId)) return false;
     try {
-      new Intl.DateTimeFormat('en-US', { timeZone: zoneId });
-      return true;
+      // Reject case variants of a canonical id (e.g. AMERICA/NEW_YORK) so they
+      // cannot duplicate the stored spelling; genuine aliases still pass.
+      const resolved = new Intl.DateTimeFormat('en-US', { timeZone: zoneId }).resolvedOptions().timeZone;
+      return !(resolved !== zoneId && resolved.toLowerCase() === zoneId.toLowerCase());
     } catch {
       return false;
     }
