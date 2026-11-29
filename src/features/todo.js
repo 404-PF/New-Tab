@@ -1012,13 +1012,13 @@
   const TODO_EMBEDDING_TEXT_CAP = 4000;
   const TODO_SEMANTIC_DEFAULT_MODEL_ID = 'onnx-community/harrier-oss-v1-270m-ONNX';
 
+  // Issue #1483: delegate to the shared reader in settings.js. The
+  // localStorage fallback only covers load order (settings.js not yet
+  // executed) and tests that inject todo.js standalone.
   function isTodoSemanticEnabled() {
     try {
       if (typeof window.loadSemanticEnabled === 'function') {
-        return window.loadSemanticEnabled();
-      }
-      if (typeof window.loadNotesSemanticEnabled === 'function') {
-        return window.loadNotesSemanticEnabled();
+        return !!window.loadSemanticEnabled();
       }
       try {
         const next = localStorage.getItem('semanticEnabled');
