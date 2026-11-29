@@ -74,9 +74,9 @@
         ? CORRUPT_BACKUP_PREFIX
         : `${CORRUPT_BACKUP_PREFIX}_${window.generateUuidV4()}`;
       const result = localStorage.setItem(key, raw);
-      if (result !== false) {
+      if (result !== false) { // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
         trackBackupSettlement(key, raw);
-        return true; // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
+        return true;
       }
       console.warn('Storage bridge rejected the corrupt notes backup');
       return false;
