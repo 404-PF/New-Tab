@@ -342,8 +342,8 @@ function setupCopyMotto() {
       const mottoText = document.getElementById('motto-text');
       if (mottoText && mottoText.textContent) {
         try {
-          await window.copyTextToClipboard(mottoText.textContent);
-          showCopyNotification(true);
+          const copied = await window.copyTextToClipboard(mottoText.textContent);
+          showCopyNotification(copied);
         } catch (err) {
           console.error('Failed to copy motto:', err);
           showCopyNotification(false);
