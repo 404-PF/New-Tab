@@ -117,6 +117,11 @@ describe('OfflineMode', () => {
     expect(OfflineMode.parseMath('2E3 * 2')).toBe('The result is: 4000');
   });
 
+  it('rejects out-of-range scientific notation operands instead of treating them as Infinity', () => {
+    expect(OfflineMode.parseMath('1 / 1e400')).toBeNull();
+    expect(OfflineMode.parseMath('1e400 + 1')).toBeNull();
+  });
+
   it('does not match the greeting key inside ordinary prose', () => {
     const proseInputs = ['which option is better', 'something', 'highlight', 'this is a test', 'they', 'today', 'update'];
 

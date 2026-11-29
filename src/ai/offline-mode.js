@@ -256,6 +256,7 @@ const OfflineMode = (function() {
     if (!match) return null;
     const a = Number.parseFloat(match[1]);
     const b = Number.parseFloat(match[3]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     switch (match[2]) {
       case '+': return { value: a + b };
       case '-': return { value: a - b };
