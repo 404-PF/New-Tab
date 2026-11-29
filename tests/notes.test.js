@@ -63,10 +63,11 @@ describe('Notes persistence', () => {
     expect(document.getElementById('notes-empty').style.display).toBe('block');
   });
 
-  it('preserves a corrupt notes payload in a backup key before a later save', () => {
+  it('preserves a corrupt notes payload in a backup key before a later save', async () => {
     localStorage.setItem('notes', 'not-json');
     initNotes();
     addNote();
+    await flushDeferredFailureSync();
     expect(localStorage.getItem('notes_corrupt_backup')).toBe('not-json');
     expect(getNotes()).toHaveLength(1);
   });
@@ -111,7 +112,7 @@ describe('Notes persistence', () => {
       localStorage.setItem('notes', 'not-json');
       initNotes();
       addNote();
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await flushDeferredFailureSync();
     } finally {
       restore();
     }
