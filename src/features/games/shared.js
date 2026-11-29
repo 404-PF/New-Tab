@@ -504,9 +504,14 @@
   window.gamesHelpers.createFrameLoop = function ({ onFrame, gate, getFpsMeter }) {
     let rafId = null;
     let active = false;
+    // Bumped by stop() so frames queued before a stop are discarded even when
+    // cancelAnimationFrame is unavailable and cannot cancel them.
+    let generation = 0;
 
     function schedule(cb) {
+      const gen = generation;
       rafId = window.requestAnimationFrame(function (timestamp) {
+        if (gen !== generation) return;
         rafId = null;
         cb(timestamp);
       });
@@ -514,6 +519,7 @@
 
     function stop() {
       active = false;
+      generation += 1;
       if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(rafId);
       }

@@ -1397,7 +1397,13 @@ describe('gamesHelpers.createFrameLoop', () => {
     const loop = window.gamesHelpers.createFrameLoop({
       onFrame: function tick() {
         runs += 1;
-        if (runs < 3 && loop.isRunning()) loop.schedule(tick);
+        if (runs === 1) {
+          loop.stop();
+          expect(window.cancelAnimationFrame).not.toHaveBeenCalled();
+          loop.start();
+        } else if (runs < 3 && loop.isRunning()) {
+          loop.schedule(tick);
+        }
       }
     });
     loop.start();
@@ -1406,5 +1412,20 @@ describe('gamesHelpers.createFrameLoop', () => {
     flush(3);
     expect(runs).toBe(3);
     expect(frames.size).toBe(0);
+  });
+
+  it('discards a frame queued before stop() even without cancelAnimationFrame', () => {
+    window.cancelAnimationFrame = undefined;
+    const onFrame = vi.fn();
+    const loop = window.gamesHelpers.createFrameLoop({ onFrame });
+    loop.start();
+    const stale = [...frames.values()];
+    loop.stop();
+    loop.start();
+    stale.forEach(cb => cb(1));
+    expect(onFrame).not.toHaveBeenCalled();
+    flush(2);
+    expect(onFrame).toHaveBeenCalledTimes(1);
+    expect(onFrame).toHaveBeenCalledWith(2);
   });
 });
