@@ -287,7 +287,6 @@
   };
   window.loadTodoEnabled = loadTodoEnabled;
   window.applyTodoEnabled = applyTodoEnabled;
-  window.applyTodoStatsEnabled = applyTodoStatsEnabled;
   window.applyTodoAppSettings = applyTodoAppSettings;
 
 })();

@@ -138,11 +138,6 @@
     return zones;
   }
 
-  function normalizeTimeZoneId(zoneId) {
-    const zones = normalizeTimeZoneList([zoneId]);
-    return zones.length === 1 ? zones[0] : null;
-  }
-
   // Curated shortlist first, then every zone Intl.supportedValuesOf reports.
   // Feature-detected: environments without the API keep the shortlist, and
   // the city label for unknown ids mirrors the chip-rendering fallback.
@@ -371,7 +366,6 @@
   window.isTimeZoneSaved = function (zoneId) {
     return isZoneSaved(zoneId, loadTimeZones());
   };
-  window.normalizeTimeZoneId = normalizeTimeZoneId;
   window.normalizeTimeZoneList = normalizeTimeZoneList;
   window.getTimeZoneOptions = getTimeZoneOptions;
   window.getTimeZoneCityName = getTimeZoneCityName;
