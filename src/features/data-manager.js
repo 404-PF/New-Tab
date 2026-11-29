@@ -474,7 +474,12 @@
     const data = {};
     let hasReadError = false;
     EXPORT_KEYS.forEach(function (key) {
-      const val = readStorage(key);
+      let val = readStorage(key);
+      // Export canonical zone ids so legacy spellings never produce a backup
+      // that fails the import validator.
+      if (key === 'extraTimeZones' && Array.isArray(val) && typeof window.normalizeTimeZoneList === 'function') {
+        val = window.normalizeTimeZoneList(val);
+      }
       if (val === READ_ERROR) {
         hasReadError = true;
         return;
@@ -631,11 +636,14 @@
     clockFormat: function (v) { return typeof v === 'string'; },
     extraTimeZones: function (v) {
       if (!Array.isArray(v) || v.length > (window.MAX_TIMEZONES || 5)) return false;
-      const seen = {};
+      // Legacy case variants such as America/NEW_YORK are accepted; they are
+      // normalized during merge. Entries that normalize to the same zone are duplicates.
+      const seen = Object.create(null);
       return v.every(function (item) {
-        if (typeof item !== 'string' || seen[item]) return false;
-        if (typeof window.isValidZoneId !== 'function' || !window.isValidZoneId(item)) return false;
-        seen[item] = true;
+        if (typeof window.normalizeTimeZoneId !== 'function') return false;
+        const id = window.normalizeTimeZoneId(item);
+        if (!id || seen[id]) return false;
+        seen[id] = true;
         return true;
       });
     },
@@ -997,17 +1005,9 @@
       // Merge only zones the runtime accepts (any valid IANA id,
       // #1199) and preserve the five-zone limit.
       const maxTimeZones = window.MAX_TIMEZONES || 5;
-      const mergedZones = [];
-      const seenZones = Object.create(null);
+      if (typeof window.normalizeTimeZoneList !== 'function') return [];
       const zonesToMerge = (Array.isArray(current) ? current : []).concat(incoming);
-      zonesToMerge.forEach(function (zoneId) {
-        if (mergedZones.length >= maxTimeZones || typeof zoneId !== 'string' ||
-            typeof window.isValidZoneId !== 'function' || !window.isValidZoneId(zoneId) ||
-            seenZones[zoneId]) return;
-        seenZones[zoneId] = true;
-        mergedZones.push(zoneId);
-      });
-      return mergedZones;
+      return window.normalizeTimeZoneList(zonesToMerge).slice(0, maxTimeZones);
     }
     if (key === 'games_recently_played') {
       // Hub MRU is most-recent-first and capped at 20 by

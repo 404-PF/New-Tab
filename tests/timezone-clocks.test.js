@@ -163,6 +163,14 @@ describe('timezone clocks', () => {
     expect(window.loadTimeZones()).toEqual(['America/Argentina/Buenos_Aires']);
   });
 
+  it('keeps legacy case-variant saves as canonical, deduplicated clocks', () => {
+    localStorage.setItem('extraTimeZones', JSON.stringify(['America/NEW_YORK', 'America/New_York', 'Pacific/Fiji']));
+    setupClocks();
+
+    expect(window.loadTimeZones()).toEqual(['America/New_York', 'Pacific/Fiji']);
+    expect(clockChips().length).toBe(2);
+  });
+
   it('loads previously saved zones outside the shortlist unchanged (#1199)', () => {
     localStorage.setItem('extraTimeZones', JSON.stringify(['America/Bogota', 'Asia/Kathmandu']));
     setupClocks();
