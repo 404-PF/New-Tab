@@ -1032,6 +1032,36 @@
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
+  function execCommandCopyText(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      return document.execCommand('copy');
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+
+  // Resolves to true/false for the execCommand fallback; rejects only on exceptions.
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (error) {
+        console.warn('[utils] clipboard.writeText failed; falling back to execCommand:', error);
+      }
+    }
+    return execCommandCopyText(text);
+  }
+
+  window.copyTextToClipboard = copyTextToClipboard;
   window.downloadTextFile = downloadTextFile;
 
 })();

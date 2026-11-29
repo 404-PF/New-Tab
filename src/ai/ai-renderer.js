@@ -935,11 +935,8 @@ const AIRenderer = (function() {
     const originalText = copyText?.textContent || 'Copy';
 
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(content);
-      } else {
-        await fallbackCopyText(content);
-      }
+      const copied = await window.copyTextToClipboard(content);
+      if (!copied) throw new Error('Copy failed');
 
       showCopyFeedback(button, true, originalText, copyIcon, copyText);
     } catch (error) {
@@ -947,32 +944,6 @@ const AIRenderer = (function() {
       showCopyFeedback(button, false, originalText, copyIcon, copyText);
       showCopyError();
     }
-  }
-
-  function fallbackCopyText(text) {
-    return new Promise((resolve, reject) => {
-      const textArea = document.createElement('textarea');
-      textArea.value = text;
-      textArea.style.position = 'fixed';
-      textArea.style.left = '-999999px';
-      textArea.style.top = '-999999px';
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-
-      try {
-        const successful = document.execCommand('copy');
-        document.body.removeChild(textArea);
-        if (successful) {
-          resolve();
-        } else {
-          reject(new Error('Fallback copy failed'));
-        }
-      } catch (error) {
-        document.body.removeChild(textArea);
-        reject(error);
-      }
-    });
   }
 
   function showCopyFeedback(button, success, originalText, copyIcon, copyText) {
