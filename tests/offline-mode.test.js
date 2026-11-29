@@ -104,6 +104,10 @@ describe('OfflineMode', () => {
     expect(OfflineMode.getResponse('5 / 0').content).toContain('division by zero');
     expect(OfflineMode.getResponse('5/0').content).toContain('division by zero');
     expect(OfflineMode.getResponse('0 / 0').content).toContain('division by zero');
+    expect(OfflineMode.parseMath('10 mod 0')).toContain('division by zero');
+    expect(OfflineMode.getResponse('10 mod 0').content).toContain('division by zero');
+    expect(OfflineMode.parseMath('10 modulo 0')).toContain('division by zero');
+    expect(OfflineMode.getResponse('10 modulo 0').content).toContain('division by zero');
   });
 
   it('does not match the greeting key inside ordinary prose', () => {
