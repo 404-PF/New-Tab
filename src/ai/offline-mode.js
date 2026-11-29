@@ -280,9 +280,13 @@ const OfflineMode = (function() {
   }
 
   // Modulo: "10 mod 3"
+  // Returns { value }, { divisionByZero: true } for x mod 0, or null when the input does not match.
   function evaluateModulo(input) {
     const match = input.match(/^(\d+)\s*(?:mod|modulo)\s*(\d+)$/);
-    return match ? Number.parseInt(match[1], 10) % Number.parseInt(match[2], 10) : null;
+    if (!match) return null;
+    const divisor = Number.parseInt(match[2], 10);
+    if (divisor === 0) return { divisionByZero: true };
+    return { value: Number.parseInt(match[1], 10) % divisor };
   }
 
   /**
@@ -291,10 +295,10 @@ const OfflineMode = (function() {
    * @returns {string} Result or null if invalid
    */
   function parseMath(input) {
-    const arithmetic = evaluateArithmetic(input);
+    const arithmetic = evaluateArithmetic(input) || evaluateModulo(input);
     if (arithmetic && arithmetic.divisionByZero) return 'The result is: undefined (division by zero)';
 
-    const evaluators = [evaluateSqrt, evaluatePower, evaluatePercent, evaluateModulo];
+    const evaluators = [evaluateSqrt, evaluatePower, evaluatePercent];
     let result = arithmetic ? arithmetic.value : null;
     for (let i = 0; result === null && i < evaluators.length; i++) {
       result = evaluators[i](input);
