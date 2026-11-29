@@ -35,6 +35,32 @@
   // Set when corrupt notes could not be preserved; blocks saves that would overwrite them.
   let _corruptBackupFailed = false;
 
+  // Backup key whose chrome.storage write is still in flight, and the latest
+  // notes payload held back until that write settles.
+  let _pendingBackupKey = null;
+  let _deferredSaveData = null;
+
+  function trackBackupSettlement(key, raw) {
+    if (typeof localStorage.whenWriteSettled !== 'function') return;
+    _pendingBackupKey = key;
+    localStorage.whenWriteSettled(key).then(() => {
+      if (_pendingBackupKey === key) _pendingBackupKey = null;
+      if (localStorage.getItem(key) !== raw) {
+        // The bridge rolled the backup back, so the corrupt payload is not preserved.
+        console.warn('Corrupt notes backup failed to persist');
+        _corruptBackupFailed = true;
+        _deferredSaveData = null;
+        showNotesSaveError();
+        return;
+      }
+      if (_pendingBackupKey === null && _deferredSaveData !== null) {
+        const data = _deferredSaveData;
+        _deferredSaveData = null;
+        saveNotes(data);
+      }
+    });
+  }
+
   // Returns true when the raw payload is preserved in some backup key.
   function backupCorruptNotes(raw) {
     try {
@@ -48,7 +74,10 @@
         ? CORRUPT_BACKUP_PREFIX
         : `${CORRUPT_BACKUP_PREFIX}_${window.generateUuidV4()}`;
       const result = localStorage.setItem(key, raw);
-      if (result !== false) return true; // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
+      if (result !== false) {
+        trackBackupSettlement(key, raw);
+        return true; // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
+      }
       console.warn('Storage bridge rejected the corrupt notes backup');
       return false;
     } catch (error) {
@@ -135,6 +164,11 @@
       console.warn('Refusing to save notes: corrupt notes data could not be backed up');
       showNotesSaveError();
       return false;
+    }
+    if (_pendingBackupKey !== null) {
+      // Hold the write so a late backup failure cannot lose the corrupt payload.
+      _deferredSaveData = data;
+      return true;
     }
     try {
       const result = localStorage.setItem('notes', JSON.stringify(data));

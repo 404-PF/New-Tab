@@ -104,6 +104,20 @@ describe('Notes persistence', () => {
     expect(backupKeys()).toHaveLength(0);
   });
 
+  it('does not overwrite corrupt notes when the backup write fails after it was accepted', async () => {
+    clearBackupKeys();
+    const restore = failStorageWritesFor('notes_corrupt_backup', 'async');
+    try {
+      localStorage.setItem('notes', 'not-json');
+      initNotes();
+      addNote();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    } finally {
+      restore();
+    }
+    expect(localStorage.getItem('notes')).toBe('not-json');
+  });
+
   it('resets non-array data on init', () => {
     localStorage.setItem('notes', '{"foo":"bar"}');
     initNotes();
