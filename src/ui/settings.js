@@ -1274,11 +1274,18 @@ function initTimezoneSettings() {
     return window.isValidZoneId(typed) ? typed : '';
   }
 
+  // Falls back to an exact-match check when timezone-clocks.js is not loaded.
+  function isZoneSaved(zoneId, saved) {
+    return typeof window.isTimeZoneSaved === 'function'
+      ? window.isTimeZoneSaved(zoneId)
+      : saved.indexOf(zoneId) !== -1;
+  }
+
   function updateAddButton() {
     const saved = window.loadTimeZones ? window.loadTimeZones() : [];
     const atCapacity = saved.length >= (window.MAX_TIMEZONES || 5);
     const zoneId = selectedZoneId || getTypedZoneId();
-    addBtn.disabled = atCapacity || !zoneId || saved.indexOf(zoneId) !== -1;
+    addBtn.disabled = atCapacity || !zoneId || isZoneSaved(zoneId, saved);
   }
 
   function renderOptions(filter) {
@@ -1376,7 +1383,7 @@ function initTimezoneSettings() {
     const zoneId = selectedZoneId || getTypedZoneId();
     if (!zoneId) return;
     const saved = window.loadTimeZones ? window.loadTimeZones() : [];
-    if (saved.length >= (window.MAX_TIMEZONES || 5) || saved.indexOf(zoneId) !== -1) {
+    if (saved.length >= (window.MAX_TIMEZONES || 5) || isZoneSaved(zoneId, saved)) {
       renderCurrentTimezones();
       return;
     }

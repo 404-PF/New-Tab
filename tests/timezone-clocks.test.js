@@ -124,6 +124,8 @@ describe('timezone clocks', () => {
     // Intl resolves these case-insensitively / as offsets, but they must not
     // be storable next to the canonical spelling as duplicate clocks.
     expect(window.isValidZoneId('america/new_york')).toBe(false);
+    expect(window.isValidZoneId('AMERICA/NEW_YORK')).toBe(false);
+    expect(window.isValidZoneId('America/NEW_YORK')).toBe(false);
     expect(window.isValidZoneId('+05:30')).toBe(false);
 
     expect(window.addTimeZone('America/Bogota')).toBe(true);
@@ -151,6 +153,32 @@ describe('timezone clocks', () => {
     expect(clockChips().length).toBe(5);
     expect(clockChips()[1].querySelector('.timezone-city').textContent).toBe('Kyiv');
     expect(clockChips()[3].querySelector('.timezone-city').textContent).toBe('Fiji');
+  });
+
+  it('rejects alias spellings of a zone that is already saved (#1199)', () => {
+    setupClocks(['America/Argentina/Buenos_Aires']);
+
+    expect(window.isValidZoneId('America/Buenos_Aires')).toBe(true);
+    expect(window.isTimeZoneSaved('America/Buenos_Aires')).toBe(true);
+    expect(window.addTimeZone('AMERICA/ARGENTINA/BUENOS_AIRES')).toBe(false);
+    expect(window.addTimeZone('America/Buenos_Aires')).toBe(false);
+    expect(window.loadTimeZones()).toEqual(['America/Argentina/Buenos_Aires']);
+  });
+
+  it('keeps legacy case-variant saves as canonical clocks', () => {
+    localStorage.setItem('extraTimeZones', JSON.stringify(['America/NEW_YORK', 'Pacific/Fiji']));
+    setupClocks();
+
+    expect(window.loadTimeZones()).toEqual(['America/New_York', 'Pacific/Fiji']);
+    expect(clockChips().length).toBe(2);
+  });
+
+  it('deduplicates legacy and canonical spellings of the same zone', () => {
+    localStorage.setItem('extraTimeZones', JSON.stringify(['America/NEW_YORK', 'America/New_York', 'Pacific/Fiji']));
+    setupClocks();
+
+    expect(window.loadTimeZones()).toEqual(['America/New_York', 'Pacific/Fiji']);
+    expect(clockChips().length).toBe(2);
   });
 
   it('loads previously saved zones outside the shortlist unchanged (#1199)', () => {
