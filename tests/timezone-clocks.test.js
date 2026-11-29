@@ -155,6 +155,14 @@ describe('timezone clocks', () => {
     expect(clockChips()[3].querySelector('.timezone-city').textContent).toBe('Fiji');
   });
 
+  it('rejects alias spellings of a zone that is already saved (#1199)', () => {
+    setupClocks(['America/Argentina/Buenos_Aires']);
+
+    expect(window.addTimeZone('AMERICA/ARGENTINA/BUENOS_AIRES')).toBe(false);
+    expect(window.addTimeZone('America/Buenos_Aires')).toBe(false);
+    expect(window.loadTimeZones()).toEqual(['America/Argentina/Buenos_Aires']);
+  });
+
   it('loads previously saved zones outside the shortlist unchanged (#1199)', () => {
     localStorage.setItem('extraTimeZones', JSON.stringify(['America/Bogota', 'Asia/Kathmandu']));
     setupClocks();

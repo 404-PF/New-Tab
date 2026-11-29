@@ -111,16 +111,21 @@
   // and accepts offset strings like +05:30, which would otherwise be stored
   // next to the real spelling as a duplicate clock.
   const IANA_ZONE_SHAPE = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Z][A-Za-z0-9_+-]*)*$/;
+  function getResolvedZoneId(zoneId) {
+    try {
+      return new Intl.DateTimeFormat('en-US', { timeZone: zoneId }).resolvedOptions().timeZone;
+    } catch {
+      return null;
+    }
+  }
+
   function isValidZoneId(zoneId) {
     if (typeof zoneId !== 'string' || !IANA_ZONE_SHAPE.test(zoneId)) return false;
-    try {
-      // Reject case variants of a canonical id (e.g. AMERICA/NEW_YORK) so they
-      // cannot duplicate the stored spelling; genuine aliases still pass.
-      const resolved = new Intl.DateTimeFormat('en-US', { timeZone: zoneId }).resolvedOptions().timeZone;
-      return !(resolved !== zoneId && resolved.toLowerCase() === zoneId.toLowerCase());
-    } catch {
-      return false;
-    }
+    const resolved = getResolvedZoneId(zoneId);
+    if (!resolved) return false;
+    // Reject case variants of a canonical id (e.g. AMERICA/NEW_YORK) so they
+    // cannot duplicate the stored spelling; genuine aliases still pass.
+    return !(resolved !== zoneId && resolved.toLowerCase() === zoneId.toLowerCase());
   }
 
   // Curated shortlist first, then every zone Intl.supportedValuesOf reports.
@@ -263,6 +268,10 @@
     if (!isValidZoneId(zoneId)) return false;
     if (zones.length >= MAX_TIMEZONES) return false;
     if (zones.indexOf(zoneId) !== -1) return false;
+    // Dedupe by the resolved zone so case variants of an alias (e.g.
+    // AMERICA/ARGENTINA/BUENOS_AIRES) cannot add a second clock for one zone.
+    const resolved = getResolvedZoneId(zoneId);
+    if (zones.some(function (saved) { return getResolvedZoneId(saved) === resolved; })) return false;
     zones.push(zoneId);
     if (saveTimeZones(zones)) {
       renderExtraClocks();
