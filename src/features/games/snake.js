@@ -675,21 +675,28 @@
     if (frameLoop.isRunning()) frameLoop.schedule(animate);
   }
 
+  // Created lazily so the game still registers when shared.js is absent.
   // Under reduced motion there is no render loop, so the meter stays off
   // rather than reporting the browser RAF rate of the logic loop. A running
   // loop is never restarted.
-  const frameLoop = window.gamesHelpers.createFrameLoop({
-    onFrame: animate,
-    gate: () => !reducedMotion() && !frameLoop.isRunning(),
-    getFpsMeter: () => fpsMeter
-  });
+  let frameLoop = null;
+  function getFrameLoop() {
+    if (!frameLoop) {
+      frameLoop = window.gamesHelpers.createFrameLoop({
+        onFrame: animate,
+        gate: () => !reducedMotion() && !frameLoop.isRunning(),
+        getFpsMeter: () => fpsMeter
+      });
+    }
+    return frameLoop;
+  }
 
   function startAnimation() {
-    frameLoop.start();
+    getFrameLoop().start();
   }
 
   function stopAnimation() {
-    frameLoop.stop();
+    getFrameLoop().stop();
   }
 
   function restart() {
