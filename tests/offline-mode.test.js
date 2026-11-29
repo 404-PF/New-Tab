@@ -110,6 +110,22 @@ describe('OfflineMode', () => {
     expect(OfflineMode.getResponse('10 modulo 0').content).toContain('division by zero');
   });
 
+  it('keeps tiny math results and rejects overflowing powers', () => {
+    expect(OfflineMode.parseMath('0.0000001 + 0')).toBe('The result is: 1e-7');
+    expect(OfflineMode.parseMath('0.5 * 0.0000001')).toBe('The result is: 5e-8');
+    expect(OfflineMode.parseMath('2 ^ 2000')).toBeNull();
+  });
+
+  it('accepts scientific notation operands in arithmetic', () => {
+    expect(OfflineMode.parseMath('1e-7 + 0')).toBe('The result is: 1e-7');
+    expect(OfflineMode.parseMath('2E3 * 2')).toBe('The result is: 4000');
+  });
+
+  it('rejects out-of-range scientific notation operands instead of treating them as Infinity', () => {
+    expect(OfflineMode.parseMath('1 / 1e400')).toBeNull();
+    expect(OfflineMode.parseMath('1e400 + 1')).toBeNull();
+  });
+
   it('does not match the greeting key inside ordinary prose', () => {
     const proseInputs = ['which option is better', 'something', 'highlight', 'this is a test', 'they', 'today', 'update'];
 

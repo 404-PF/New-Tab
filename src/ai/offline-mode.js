@@ -248,11 +248,15 @@ const OfflineMode = (function() {
 
   // Basic addition, subtraction, multiplication, division.
   // Returns { value } on success, { divisionByZero: true } for x / 0, or null when the input does not match.
+  const ARITHMETIC_OPERAND = '-?\\d+(?:\\.\\d*)?(?:[eE][+-]?\\d+)?';
+  const ARITHMETIC_PATTERN = new RegExp(`^(${ARITHMETIC_OPERAND})\\s*([+\\-*/])\\s*(${ARITHMETIC_OPERAND})$`);
+
   function evaluateArithmetic(input) {
-    const match = input.match(/^(-?\d+(?:\.\d*)?)\s*([+\-*/])\s*(-?\d+(?:\.\d*)?)$/);
+    const match = input.match(ARITHMETIC_PATTERN);
     if (!match) return null;
     const a = Number.parseFloat(match[1]);
     const b = Number.parseFloat(match[3]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
     switch (match[2]) {
       case '+': return { value: a + b };
       case '-': return { value: a - b };
@@ -304,10 +308,10 @@ const OfflineMode = (function() {
       result = evaluators[i](input);
     }
 
-    if (result !== null && result !== undefined && !isNaN(result)) {
-      // Round to reasonable precision
+    if (result !== null && result !== undefined && Number.isFinite(result)) {
+      // Round to reasonable precision, keeping tiny results from collapsing to zero
       if (typeof result === 'number' && !Number.isInteger(result)) {
-        result = Math.round(result * 1000000) / 1000000;
+        result = Math.abs(result) < 0.0001 ? Number(result.toPrecision(6)) : Math.round(result * 1000000) / 1000000;
       }
       return `The result is: ${result}`;
     }
