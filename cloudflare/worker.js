@@ -52,11 +52,15 @@ const SEARCH_TIMEOUT_MS = 8000;
 const MAX_QUERY_CHARS = 400;
 const MAX_SNIPPET_CHARS = 1200;
 const TOKEN_HEADER = 'X-New-Tab-Token';
-// system prompt + last 10 history messages + current user message (mirrors
-// the caps src/ai/openrouter.js applies client-side).
-const MAX_MESSAGES = 12;
+// 1 system prompt + 1 optional local-context system message + up to 10 history
+// messages + 1 current user message (mirrors the budget
+// src/ai/openrouter.js applies client-side via CONFIG.maxMessages).
+// The web-grounding context is added server-side after this check, so it
+// needs no inbound headroom here.
+const MAX_MESSAGES = 13;
 // Cap the body at 256 KiB: enough for the largest request the client can
-// build (system prompt + up to 10 history messages + current user message,
+// build (system prompt + optional local-context system message capped at
+// ~1500 chars + up to 10 history messages + current user message,
 // where each assistant reply can run to 4096 tokens, ~12 KiB of CJK at
 // worst, plus JSON overhead), while still bounding how much a single
 // request can make the worker buffer.
