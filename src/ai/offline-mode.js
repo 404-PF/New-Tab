@@ -248,8 +248,11 @@ const OfflineMode = (function() {
 
   // Basic addition, subtraction, multiplication, division.
   // Returns { value } on success, { divisionByZero: true } for x / 0, or null when the input does not match.
+  const ARITHMETIC_OPERAND = '-?\\d+(?:\\.\\d*)?(?:[eE][+-]?\\d+)?';
+  const ARITHMETIC_PATTERN = new RegExp(`^(${ARITHMETIC_OPERAND})\\s*([+\\-*/])\\s*(${ARITHMETIC_OPERAND})$`);
+
   function evaluateArithmetic(input) {
-    const match = input.match(/^(-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)$/);
+    const match = input.match(ARITHMETIC_PATTERN);
     if (!match) return null;
     const a = Number.parseFloat(match[1]);
     const b = Number.parseFloat(match[3]);
