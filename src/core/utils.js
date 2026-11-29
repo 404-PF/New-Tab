@@ -968,7 +968,6 @@
   window.normalizeUrl = normalizeUrl;
   window.hasHttpScheme = hasHttpScheme;
   window.isCustomScheme = isCustomScheme;
-  window.isSafeCustomAppScheme = isSafeCustomAppScheme;
   window.normalizeCustomAppUrl = normalizeCustomAppUrl;
   window.getSafeCustomAppUrl = getSafeCustomAppUrl;
   window.iconCache = iconCache;
