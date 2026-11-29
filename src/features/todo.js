@@ -3746,16 +3746,8 @@ function exportTodos() {
     todos: todos
   };
   
-  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
   const dateStr = formatDateISO(new Date());
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `new-tab-todos-${dateStr}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  window.downloadTextFile(`new-tab-todos-${dateStr}.json`, JSON.stringify(exportData, null, 2), 'application/json');
 }
 
 // Trigger file input for import

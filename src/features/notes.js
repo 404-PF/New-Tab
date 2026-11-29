@@ -1870,16 +1870,8 @@
       count: notes.length,
       notes: notes.map(n => ({ ...n }))
     };
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
     const dateStr = formatDateISO(new Date());
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `new-tab-notes-${dateStr}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    window.downloadTextFile(`new-tab-notes-${dateStr}.json`, JSON.stringify(exportData, null, 2), 'application/json');
   }
 
   function importNotes() {

@@ -514,16 +514,8 @@
       };
 
       const json = JSON.stringify(exportObj, null, 2);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
       const dateStr = formatDateISO(new Date());
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'new-tab-backup-' + dateStr + '.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      window.downloadTextFile('new-tab-backup-' + dateStr + '.json', json, 'application/json');
 
       if (result.mediaSkipped > 0) {
         showToast(t('dataExportMediaSkipped', 'Backup created, but some custom background media could not be included.'), 'warning');

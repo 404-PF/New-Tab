@@ -400,15 +400,7 @@
   // Download the 30-day window as a date,sessions,minutes CSV file. Follows
   // the proven Blob/anchor pattern from data-manager.js.
   function exportCsv() {
-    const blob = new Blob([window.exportPomodoroStatsCsv()], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'focus-stats-' + todayISO() + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    window.downloadTextFile('focus-stats-' + todayISO() + '.csv', window.exportPomodoroStatsCsv(), 'text/csv');
     if (typeof window.showToast === 'function') {
       const raw = window.i18n && typeof window.i18n.t === 'function'
         ? window.i18n.t('pomodoroStatsExportSuccess')
