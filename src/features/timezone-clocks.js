@@ -278,15 +278,21 @@
     });
   }
 
+  // Dedupes by the resolved zone so case variants and aliases of a saved
+  // zone (e.g. AMERICA/ARGENTINA/BUENOS_AIRES) count as the same clock.
+  function isZoneSaved(zoneId, zones) {
+    const resolved = getResolvedZoneId(zoneId);
+    if (!resolved) return false;
+    return zones.some(function (saved) {
+      return saved === zoneId || getResolvedZoneId(saved) === resolved;
+    });
+  }
+
   function addTimeZone(zoneId) {
     const zones = loadTimeZones();
     if (!isValidZoneId(zoneId)) return false;
     if (zones.length >= MAX_TIMEZONES) return false;
-    if (zones.indexOf(zoneId) !== -1) return false;
-    // Dedupe by the resolved zone so case variants of an alias (e.g.
-    // AMERICA/ARGENTINA/BUENOS_AIRES) cannot add a second clock for one zone.
-    const resolved = getResolvedZoneId(zoneId);
-    if (zones.some(function (saved) { return getResolvedZoneId(saved) === resolved; })) return false;
+    if (isZoneSaved(zoneId, zones)) return false;
     zones.push(zoneId);
     if (saveTimeZones(zones)) {
       renderExtraClocks();
@@ -362,6 +368,9 @@
   window.POPULAR_ZONES = POPULAR_ZONES;
   window.MAX_TIMEZONES = MAX_TIMEZONES;
   window.isValidZoneId = isValidZoneId;
+  window.isTimeZoneSaved = function (zoneId) {
+    return isZoneSaved(zoneId, loadTimeZones());
+  };
   window.normalizeTimeZoneId = normalizeTimeZoneId;
   window.normalizeTimeZoneList = normalizeTimeZoneList;
   window.getTimeZoneOptions = getTimeZoneOptions;

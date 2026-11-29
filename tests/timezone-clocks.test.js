@@ -158,6 +158,8 @@ describe('timezone clocks', () => {
   it('rejects alias spellings of a zone that is already saved (#1199)', () => {
     setupClocks(['America/Argentina/Buenos_Aires']);
 
+    expect(window.isValidZoneId('America/Buenos_Aires')).toBe(true);
+    expect(window.isTimeZoneSaved('America/Buenos_Aires')).toBe(true);
     expect(window.addTimeZone('AMERICA/ARGENTINA/BUENOS_AIRES')).toBe(false);
     expect(window.addTimeZone('America/Buenos_Aires')).toBe(false);
     expect(window.loadTimeZones()).toEqual(['America/Argentina/Buenos_Aires']);
