@@ -95,6 +95,7 @@
       }
     },
     { selector: '#import-todos-dialog', cssClass: 'ai-confirm-open' },
+    { selector: '#data-import-dialog', cssClass: 'ai-confirm-open' },
     { selector: '#ai-chat-modal', cssClass: 'ai-modal-open' },
     { selector: '#settings-modal', cssClass: 'modal-open' },
     {
@@ -992,6 +993,8 @@
     getAppShortcutMap: getAppShortcutMap,
     getAppShortcutForId: getAppShortcutForId,
     launchAppFromShortcut: launchAppFromShortcut,
-    refreshAppShortcutBadges: refreshAppShortcutBadges
+    refreshAppShortcutBadges: refreshAppShortcutBadges,
+    selectors: MODAL_SELECTORS,
+    closeModal: closeModal
   };
 })();

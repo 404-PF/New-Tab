@@ -31,6 +31,10 @@
   let modalStack = [];
   let lastFocusedElement = null;
   let pendingModalOpener = null;
+  // Page scroll lock (#1343). openModal() stores the previous inline overflow
+  // and hides page scroll; syncModals() restores it once the last modal closes.
+  // A dataset flag guards nested opens so only the outermost pair touches the DOM.
+  let previousBodyOverflow = null;
   let contextMenuOpener = null;
   let keyboardContextMenuOpen = false;
   let contextMenuWasOpen = false;
@@ -203,6 +207,20 @@
     target.focus({ preventScroll: true });
   }
 
+  function applyScrollLock() {
+    if (!document.body || document.body.dataset.modalScrollLock === 'true') return;
+    previousBodyOverflow = document.body.style.overflow || '';
+    document.body.style.overflow = 'hidden';
+    document.body.dataset.modalScrollLock = 'true';
+  }
+
+  function releaseScrollLock() {
+    if (!document.body || document.body.dataset.modalScrollLock !== 'true') return;
+    delete document.body.dataset.modalScrollLock;
+    document.body.style.overflow = previousBodyOverflow || '';
+    previousBodyOverflow = null;
+  }
+
   function openModal(modal, def) {
     ensureModalSemantics(modal, def);
     const opener = getModalOpener(modal, def);
@@ -215,6 +233,7 @@
     modalStack = modalStack.filter(id => id !== modal.id);
     modalStack.push(modal.id);
     setBackgroundInert(modal);
+    applyScrollLock();
 
     requestAnimationFrame(() => {
       if (isModalOpen(def, modal)) focusModal(modal);
@@ -302,8 +321,10 @@
     const top = getTopOpenModal();
     if (top) {
       setBackgroundInert(top.modal);
+      applyScrollLock();
     } else {
       restoreBackgroundInert();
+      releaseScrollLock();
     }
 
     modalStack = modalStack.filter(id => currentlyOpen.includes(id));
@@ -937,12 +958,14 @@
   }
 
   function nodeMatchesOrContains(node, selector) {
-    if (!(node instanceof Element)) return false;
+    const ElementCtor = window.Element || globalThis.Element;
+    if (!ElementCtor || !(node instanceof ElementCtor)) return false;
     return node.matches(selector) || Boolean(node.querySelector(selector));
   }
 
   function recordTouchesSelector(record, selector) {
-    if (record.target instanceof Element) {
+    const ElementCtor = window.Element || globalThis.Element;
+    if (ElementCtor && record.target instanceof ElementCtor) {
       if (record.target.matches(selector) || record.target.closest(selector)) return true;
     }
     if (record.type !== 'childList') return false;
@@ -954,7 +977,8 @@
 
   function recordTouchesModal(record) {
     const modalSelector = MODAL_DEFINITIONS.map(def => '#' + def.id).join(', ');
-    if (record.target instanceof Element) {
+    const ElementCtor = window.Element || globalThis.Element;
+    if (ElementCtor && record.target instanceof ElementCtor) {
       if (record.target.matches(modalSelector) || record.target.closest(modalSelector)) return true;
     }
     if (record.type === 'attributes' && record.target === document.body && record.attributeName === 'class') {
@@ -1055,6 +1079,36 @@
     refreshCalendars,
     refreshContextMenu,
     announce
+  };
+
+  // Shared modal primitive (#1343). Both registries stay canonical:
+  // MODAL_DEFINITIONS here owns semantics, focus trap, inert, and scroll lock;
+  // MODAL_SELECTORS in shortcuts.js owns the topmost-first Escape ordering.
+  // ModalHelper is a thin read-through so new code closes via one contract
+  // instead of hand-rolled class/backdrop/Esc handling.
+  window.ModalHelper = {
+    definitions: MODAL_DEFINITIONS,
+    getTop: getTopOpenModal,
+    isOpen: function (id) {
+      const def = MODAL_DEFINITIONS.find(function (item) { return item.id === id; });
+      if (!def) return false;
+      return isModalOpen(def, document.getElementById(id));
+    },
+    closeById: function (id) {
+      const def = MODAL_DEFINITIONS.find(function (item) { return item.id === id; });
+      const modal = document.getElementById(id);
+      if (!def || !modal || !isModalOpen(def, modal)) return false;
+      closeModalElement(modal, def);
+      syncModals();
+      return true;
+    },
+    closeTop: function () {
+      const top = getTopOpenModal();
+      if (!top) return false;
+      closeModalElement(top.modal, top.def);
+      syncModals();
+      return true;
+    }
   };
 
   window.onDomReady(init);
