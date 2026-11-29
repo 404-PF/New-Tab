@@ -246,72 +246,60 @@ const OfflineMode = (function() {
     return { matched: false };
   }
 
+  // Basic addition, subtraction, multiplication, division.
+  // Returns { value } on success, { divisionByZero: true } for x / 0, or null when the input does not match.
+  function evaluateArithmetic(input) {
+    const match = input.match(/^(-?\d+(?:\.\d*)?)\s*([+\-*/])\s*(-?\d+(?:\.\d*)?)$/);
+    if (!match) return null;
+    const a = Number.parseFloat(match[1]);
+    const b = Number.parseFloat(match[3]);
+    switch (match[2]) {
+      case '+': return { value: a + b };
+      case '-': return { value: a - b };
+      case '*': return { value: a * b };
+      case '/': return b === 0 ? { divisionByZero: true } : { value: a / b };
+      default: return null;
+    }
+  }
+
+  function evaluateSqrt(input) {
+    const match = input.match(/^sqrt\((\d+(?:\.\d*)?)\)$/);
+    return match ? Math.sqrt(Number.parseFloat(match[1])) : null;
+  }
+
+  function evaluatePower(input) {
+    const match = input.match(/^(-?\d+(?:\.\d*)?)\s*\^\s*(\d+)$/);
+    return match ? Math.pow(Number.parseFloat(match[1]), Number.parseInt(match[2], 10)) : null;
+  }
+
+  // Percentage: "50% of 100"
+  function evaluatePercent(input) {
+    const match = input.match(/^(\d+(?:\.\d*)?)%\s*of\s*(\d+(?:\.\d*)?)$/);
+    if (!match) return null;
+    return (Number.parseFloat(match[1]) / 100) * Number.parseFloat(match[2]);
+  }
+
+  // Modulo: "10 mod 3"
+  function evaluateModulo(input) {
+    const match = input.match(/^(\d+)\s*(?:mod|modulo)\s*(\d+)$/);
+    return match ? Number.parseInt(match[1], 10) % Number.parseInt(match[2], 10) : null;
+  }
+
   /**
    * Parse and evaluate a mathematical expression
    * @param {string} input - Math expression
    * @returns {string} Result or null if invalid
    */
   function parseMath(input) {
-    
-    let result = null;
-    
-    // Basic addition, subtraction, multiplication, division
-    let match = input.match(/^(-?\d+\.?\d*)\s*([+\-*/])\s*(-?\d+\.?\d*)$/);
-    if (match) {
-      const a = parseFloat(match[1]);
-      const op = match[2];
-      const b = parseFloat(match[3]);
-      
-      switch (op) {
-        case '+': result = a + b; break;
-        case '-': result = a - b; break;
-        case '*': result = a * b; break;
-        case '/':
-          if (b === 0) return 'The result is: undefined (division by zero)';
-          result = a / b;
-          break;
-      }
+    const arithmetic = evaluateArithmetic(input);
+    if (arithmetic && arithmetic.divisionByZero) return 'The result is: undefined (division by zero)';
+
+    const evaluators = [evaluateSqrt, evaluatePower, evaluatePercent, evaluateModulo];
+    let result = arithmetic ? arithmetic.value : null;
+    for (let i = 0; result === null && i < evaluators.length; i++) {
+      result = evaluators[i](input);
     }
-    
-    // Square root
-    if (!result) {
-      match = input.match(/^sqrt\((\d+\.?\d*)\)$/);
-      if (match) {
-        const num = parseFloat(match[1]);
-        result = Math.sqrt(num);
-      }
-    }
-    
-    // Power
-    if (!result) {
-      match = input.match(/^(-?\d+\.?\d*)\s*\^\s*(\d+)$/);
-      if (match) {
-        const base = parseFloat(match[1]);
-        const exp = parseInt(match[2]);
-        result = Math.pow(base, exp);
-      }
-    }
-    
-    // Percentage: "50% of 100"
-    if (!result) {
-      match = input.match(/^(\d+\.?\d*)%\s*of\s*(\d+\.?\d*)$/);
-      if (match) {
-        const percent = parseFloat(match[1]);
-        const num = parseFloat(match[2]);
-        result = (percent / 100) * num;
-      }
-    }
-    
-    // Modulo: "10 mod 3"
-    if (!result) {
-      match = input.match(/^(\d+)\s*(?:mod|modulo)\s*(\d+)$/);
-      if (match) {
-        const a = parseInt(match[1]);
-        const b = parseInt(match[2]);
-        result = a % b;
-      }
-    }
-    
+
     if (result !== null && result !== undefined && !isNaN(result)) {
       // Round to reasonable precision
       if (typeof result === 'number' && !Number.isInteger(result)) {
