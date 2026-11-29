@@ -496,7 +496,10 @@ const OpenRouterAPI = (function() {
     // History shares the total budget with the fixed messages above plus the
     // current user message appended below, so a local-context message never
     // pushes the request over the worker's MAX_MESSAGES cap (#1408).
-    const historyBudget = Math.max(0, CONFIG.maxMessages - messages.length - 1);
+    const historyBudget = Math.min(
+      CONFIG.maxHistoryMessages,
+      Math.max(0, CONFIG.maxMessages - messages.length - 1)
+    );
     const recentHistory = historyBudget > 0 ? conversationHistory.slice(-historyBudget) : [];
     messages.push(...recentHistory);
 

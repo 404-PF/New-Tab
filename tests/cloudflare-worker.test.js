@@ -125,9 +125,10 @@ describe('OpenRouter proxy hardening (#1086)', () => {
     expect(JSON.parse(options.body).messages).toEqual(chatBody().messages);
   });
 
-  it('accepts the largest request the client can build (system + 10 history + user)', async () => {
+  it('accepts the largest request the client can build (system + local-context + 10 history + user)', async () => {
     const messages = [
       { role: 'system', content: 'system prompt' },
+      { role: 'system', content: 'local context' },
       ...Array.from({ length: 10 }, (_, i) => ({ role: 'user', content: `history ${i}` })),
       { role: 'user', content: 'current question' }
     ];
@@ -138,8 +139,8 @@ describe('OpenRouter proxy hardening (#1086)', () => {
     expect(upstreamFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects more than 12 messages before calling OpenRouter', async () => {
-    const messages = Array.from({ length: 13 }, (_, i) => ({ role: 'user', content: `message ${i}` }));
+  it('rejects more than 13 messages before calling OpenRouter', async () => {
+    const messages = Array.from({ length: 14 }, (_, i) => ({ role: 'user', content: `message ${i}` }));
 
     const res = await postRequest(chatBody({ messages }));
 
