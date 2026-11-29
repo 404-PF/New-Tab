@@ -30,12 +30,86 @@
   const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><circle cx="8" cy="5" r="1.5"/><circle cx="16" cy="5" r="1.5"/><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/><circle cx="8" cy="19" r="1.5"/><circle cx="16" cy="19" r="1.5"/></svg>';
   const SVG_TAG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>';
 
+  const CORRUPT_BACKUP_PREFIX = 'notes_corrupt_backup';
+
+  // Set when corrupt notes could not be preserved; blocks saves that would overwrite them.
+  let _corruptBackupFailed = false;
+
+  // Backup key whose chrome.storage write is still in flight, and the latest
+  // notes payload held back until that write settles.
+  let _pendingBackupKey = null;
+  let _deferredSaveData = null;
+
+  function trackBackupSettlement(key, raw) {
+    if (typeof localStorage.whenWriteSettled !== 'function') return;
+    _pendingBackupKey = key;
+    localStorage.whenWriteSettled(key).then(() => {
+      if (_pendingBackupKey === key) _pendingBackupKey = null;
+      if (localStorage.getItem(key) !== raw) {
+        // The bridge rolled the backup back, so the corrupt payload is not preserved.
+        console.warn('Corrupt notes backup failed to persist');
+        _corruptBackupFailed = true;
+        _deferredSaveData = null;
+        showNotesSaveError();
+        return;
+      }
+      if (_pendingBackupKey === null && _deferredSaveData !== null) {
+        const data = _deferredSaveData;
+        _deferredSaveData = null;
+        saveNotes(data);
+      }
+    });
+  }
+
+  // Returns true when the raw payload is preserved in some backup key.
+  function backupCorruptNotes(raw) {
+    try {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key && key.startsWith(CORRUPT_BACKUP_PREFIX) && localStorage.getItem(key) === raw) {
+          return true;
+        }
+      }
+      const key = localStorage.getItem(CORRUPT_BACKUP_PREFIX) === null
+        ? CORRUPT_BACKUP_PREFIX
+        : `${CORRUPT_BACKUP_PREFIX}_${window.generateUuidV4()}`;
+      const result = localStorage.setItem(key, raw);
+      if (result !== false) { // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
+        trackBackupSettlement(key, raw);
+        return true;
+      }
+      console.warn('Storage bridge rejected the corrupt notes backup');
+      return false;
+    } catch (error) {
+      console.warn('Failed to back up corrupt notes data:', error);
+      return false;
+    }
+  }
+
+  function handleCorruptNotes(raw) {
+    _corruptBackupFailed = !backupCorruptNotes(raw);
+  }
+
   function loadNotes() {
-    // app-grid-storage.js may fail to load; fall back to an empty list instead of throwing.
-    const notes = typeof window.readJsonArray === 'function'
-      ? window.readJsonArray('notes', [], 'notes', 'empty list')
-      : [];
-    return migrateNotes(notes);
+    let raw = null;
+    _corruptBackupFailed = false;
+    try {
+      raw = typeof window.observeStorageItem === 'function'
+        ? window.observeStorageItem('notes')
+        : localStorage.getItem('notes');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) {
+        console.warn('Invalid notes data in localStorage: expected array, resetting to empty list');
+        handleCorruptNotes(raw);
+        return [];
+      }
+      return migrateNotes(parsed);
+    } catch (e) {
+      console.warn('Failed to parse notes from localStorage, resetting to empty list:', e);
+      if (raw) handleCorruptNotes(raw);
+      return [];
+    }
   }
 
   function migrateNotes(data, { persist = true } = {}) {
@@ -85,6 +159,17 @@
   }
 
   function saveNotes(data) {
+    if (_corruptBackupFailed) {
+      // Refuse to overwrite corrupt data that could not be preserved.
+      console.warn('Refusing to save notes: corrupt notes data could not be backed up');
+      showNotesSaveError();
+      return false;
+    }
+    if (_pendingBackupKey !== null) {
+      // Hold the write so a late backup failure cannot lose the corrupt payload.
+      _deferredSaveData = data;
+      return true;
+    }
     try {
       const result = localStorage.setItem('notes', JSON.stringify(data));
       if (result !== false) return true; // NOSONAR - the storage bridge may return false while native Storage#setItem returns void.
