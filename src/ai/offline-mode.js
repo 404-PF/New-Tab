@@ -300,10 +300,10 @@ const OfflineMode = (function() {
       result = evaluators[i](input);
     }
 
-    if (result !== null && result !== undefined && !isNaN(result)) {
-      // Round to reasonable precision
+    if (result !== null && result !== undefined && Number.isFinite(result)) {
+      // Round to reasonable precision, keeping tiny results from collapsing to zero
       if (typeof result === 'number' && !Number.isInteger(result)) {
-        result = Math.round(result * 1000000) / 1000000;
+        result = Math.abs(result) < 0.0001 ? Number(result.toPrecision(6)) : Math.round(result * 1000000) / 1000000;
       }
       return `The result is: ${result}`;
     }
