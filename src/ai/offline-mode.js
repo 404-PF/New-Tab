@@ -249,7 +249,7 @@ const OfflineMode = (function() {
   // Basic addition, subtraction, multiplication, division.
   // Returns { value } on success, { divisionByZero: true } for x / 0, or null when the input does not match.
   function evaluateArithmetic(input) {
-    const match = input.match(/^(-?\d+(?:\.\d*)?)\s*([+\-*/])\s*(-?\d+(?:\.\d*)?)$/);
+    const match = input.match(/^(-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)\s*([+\-*/])\s*(-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)$/);
     if (!match) return null;
     const a = Number.parseFloat(match[1]);
     const b = Number.parseFloat(match[3]);

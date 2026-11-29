@@ -112,6 +112,11 @@ describe('OfflineMode', () => {
     expect(OfflineMode.parseMath('2 ^ 2000')).toBeNull();
   });
 
+  it('accepts scientific notation operands in arithmetic', () => {
+    expect(OfflineMode.parseMath('1e-7 + 0')).toBe('The result is: 1e-7');
+    expect(OfflineMode.parseMath('2E3 * 2')).toBe('The result is: 4000');
+  });
+
   it('does not match the greeting key inside ordinary prose', () => {
     const proseInputs = ['which option is better', 'something', 'highlight', 'this is a test', 'they', 'today', 'update'];
 
