@@ -342,23 +342,11 @@ function setupCopyMotto() {
       const mottoText = document.getElementById('motto-text');
       if (mottoText && mottoText.textContent) {
         try {
-          await navigator.clipboard.writeText(mottoText.textContent);
+          await window.copyTextToClipboard(mottoText.textContent);
           showCopyNotification(true);
         } catch (err) {
           console.error('Failed to copy motto:', err);
-          // Fallback for older browsers
-          const textArea = document.createElement('textarea');
-          textArea.value = mottoText.textContent;
-          document.body.appendChild(textArea);
-          textArea.select();
-          try {
-            document.execCommand('copy');
-            showCopyNotification(true);
-          } catch (fallbackErr) {
-            console.error('Fallback copy failed:', fallbackErr);
-            showCopyNotification(false);
-          }
-          document.body.removeChild(textArea);
+          showCopyNotification(false);
         }
       }
     });

@@ -1,5 +1,5 @@
 /* global validateIconUrl */
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 
 beforeAll(() => {
@@ -753,5 +753,46 @@ describe('readStoredJson', () => {
     expect(badA).not.toBe(badB);
     expect(warn).toHaveBeenCalledWith('bad json', expect.any(Error));
     warn.mockRestore();
+  });
+});
+
+describe('copyTextToClipboard', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete navigator.clipboard;
+    delete document.execCommand;
+  });
+
+  it('uses navigator.clipboard.writeText when it succeeds', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    document.execCommand = vi.fn();
+
+    await expect(window.copyTextToClipboard('hello')).resolves.toBe(true);
+    expect(writeText).toHaveBeenCalledWith('hello');
+    expect(document.execCommand).not.toHaveBeenCalled();
+  });
+
+  it('falls back to execCommand when writeText rejects and returns its boolean', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
+      configurable: true
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    document.execCommand = vi.fn().mockReturnValue(false);
+    const textareaCount = document.querySelectorAll('textarea').length;
+
+    await expect(window.copyTextToClipboard('hello')).resolves.toBe(false);
+    expect(document.execCommand).toHaveBeenCalledWith('copy');
+    expect(document.querySelectorAll('textarea').length).toBe(textareaCount);
+  });
+
+  it('rejects when execCommand throws and removes the textarea', async () => {
+    delete navigator.clipboard;
+    document.execCommand = vi.fn(() => { throw new Error('boom'); });
+    const textareaCount = document.querySelectorAll('textarea').length;
+
+    await expect(window.copyTextToClipboard('hello')).rejects.toThrow('boom');
+    expect(document.querySelectorAll('textarea').length).toBe(textareaCount);
   });
 });
