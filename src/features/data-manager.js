@@ -637,15 +637,10 @@
     extraTimeZones: function (v) {
       if (!Array.isArray(v) || v.length > (window.MAX_TIMEZONES || 5)) return false;
       // Legacy case variants such as America/NEW_YORK are accepted; they are
-      // normalized during merge. Entries that normalize to the same zone are duplicates.
-      const seen = Object.create(null);
-      return v.every(function (item) {
-        if (typeof window.normalizeTimeZoneId !== 'function') return false;
-        const id = window.normalizeTimeZoneId(item);
-        if (!id || seen[id]) return false;
-        seen[id] = true;
-        return true;
-      });
+      // normalized on import. Any entry that normalizes to an already-seen zone
+      // (including aliases) is a duplicate, so the length must be preserved.
+      if (typeof window.normalizeTimeZoneList !== 'function') return false;
+      return window.normalizeTimeZoneList(v).length === v.length;
     },
     dateColor: function (v) { return typeof v === 'string'; },
     dateFont: function (v) { return typeof v === 'string'; },
@@ -1323,8 +1318,11 @@
               count++;
             }
           } else {
-            // Replace: overwrite directly
-            writeStorage(key, importedValue, pendingWrites);
+            // Replace: overwrite directly, canonicalizing legacy zone spellings
+            const replaceValue = key === 'extraTimeZones' && Array.isArray(importedValue) && typeof window.normalizeTimeZoneList === 'function'
+              ? window.normalizeTimeZoneList(importedValue)
+              : importedValue;
+            writeStorage(key, replaceValue, pendingWrites);
             count++;
           }
         } catch (err) {
