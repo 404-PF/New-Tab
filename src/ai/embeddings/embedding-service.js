@@ -64,7 +64,8 @@
         if (next === 'false') return false;
       } catch { /* ignore */ }
       return localStorage.getItem(SEMANTIC_ENABLED_KEY) === 'true';
-    } catch {
+    } catch (e) {
+      console.warn('Failed to read semantic search flag:', e);
       return false;
     }
   }
