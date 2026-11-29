@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 
 const CORE_CSS = readFileSync(resolve(process.cwd(), 'css/core.css'), 'utf-8');
@@ -32,11 +33,12 @@ afterEach(() => {
 
 describe('UI conventions minimal slice (#1343)', () => {
   it('centralizes shared modal chrome tokens in core.css :root', () => {
+    const rootBlock = (CORE_CSS.match(/:root\s*\{[^}]*\}/) || [''])[0];
     ['--modal-backdrop', '--modal-radius', '--modal-padding', '--modal-animation-duration', '--modal-content-animation-duration'].forEach((token) => {
-      expect(CORE_CSS).toMatch(new RegExp(token + ':\\s*[^;]+;'));
+      expect(rootBlock).toContain(token + ':');
     });
-    expect(CORE_CSS).toMatch(/--modal-backdrop:\s*rgba\(0,\s*0,\s*0,\s*0\.6\)/);
-    expect(CORE_CSS).toMatch(/--modal-radius:\s*16px/);
+    expect(rootBlock).toMatch(/--modal-backdrop:\s*rgba\(0,\s*0,\s*0,\s*0\.6\)/);
+    expect(rootBlock).toMatch(/--modal-radius:\s*16px/);
   });
 
   it('uses the shared tokens for ai-confirm and bg-confirm instead of literals', () => {
@@ -48,12 +50,14 @@ describe('UI conventions minimal slice (#1343)', () => {
   });
 
   it('keeps both modal registries in parity including data-import-dialog', () => {
-    const defIds = window.ModalHelper.definitions.map((def) => def.id);
-    const selectorIds = window.Shortcuts.selectors.map((entry) => entry.selector.replace(/^#/, ''));
-    ['ai-confirm-dialog', 'clear-completed-dialog', 'import-todos-dialog', 'data-import-dialog', 'bg-confirm-dialog', 'settings-modal'].forEach((id) => {
-      expect(defIds).toContain(id);
-      expect(selectorIds).toContain(id);
-    });
+    const defIds = window.ModalHelper.definitions.map((def) => def.id).sort();
+    const selectorIds = window.Shortcuts.selectors
+      .map((entry) => entry.selector.replace(/^#/, ''))
+      .filter((id) => id !== 'app-context-menu')
+      .sort();
+    expect(selectorIds).toEqual(defIds);
+    expect(defIds).toContain('data-import-dialog');
+    expect(selectorIds).toContain('data-import-dialog');
   });
 
   it('exposes a shared ModalHelper close contract', () => {
@@ -83,7 +87,17 @@ describe('UI conventions minimal slice (#1343)', () => {
   });
 
   it('creates bg-confirm with dialog semantics and button types', async () => {
-    window._customBackgrounds.showConfirmDialog('Title', 'Message');
+    const confirmPromise = window._customBackgrounds.showConfirmDialog('Title', 'Message');
+    await new Promise((resolve) => {
+      const check = () => {
+        if (window.ModalHelper.isOpen('bg-confirm-dialog')) resolve();
+        else setTimeout(check, 10);
+      };
+      check();
+    });
+    window.Accessibility.refresh();
+    expect(document.body.style.overflow).toBe('hidden');
+
     const dialog = document.getElementById('bg-confirm-dialog');
     expect(dialog).not.toBeNull();
     expect(dialog.getAttribute('role')).toBe('dialog');
@@ -92,8 +106,10 @@ describe('UI conventions minimal slice (#1343)', () => {
     expect(dialog.querySelector('.bg-confirm-delete').type).toBe('button');
 
     dialog.querySelector('.bg-confirm-cancel').click();
+    await expect(confirmPromise).resolves.toBe(false);
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(document.getElementById('bg-confirm-dialog')).toBeNull();
+    window.Accessibility.refresh();
     expect(document.body.style.overflow).toBe('');
   });
 });

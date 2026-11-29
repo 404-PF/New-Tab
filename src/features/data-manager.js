@@ -1242,7 +1242,11 @@
     };
 
     const handleKeydown = function (e) {
-      if (e.key === 'Escape') handleCancel();
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleCancel();
+      }
     };
 
     // Writes the settings keys themselves. Runs only after the backup's

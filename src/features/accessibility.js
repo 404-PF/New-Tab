@@ -1087,7 +1087,7 @@
   // ModalHelper is a thin read-through so new code closes via one contract
   // instead of hand-rolled class/backdrop/Esc handling.
   window.ModalHelper = {
-    definitions: MODAL_DEFINITIONS,
+    definitions: Object.freeze(MODAL_DEFINITIONS.map((def) => Object.freeze({ ...def }))),
     getTop: getTopOpenModal,
     isOpen: function (id) {
       const def = MODAL_DEFINITIONS.find(function (item) { return item.id === id; });
