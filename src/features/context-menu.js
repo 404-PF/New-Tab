@@ -324,12 +324,17 @@ document.addEventListener('click', function (e) {
   }
 });
 
+// Returns the custom app targeted by the menu, or null if the trigger is not allowed
+function findContextCustomApp(allowedTriggers) {
+  if (!allowedTriggers.includes(contextMenuTrigger)) return null;
+  if (!contextTargetId) return null;
+  const apps = window.AppGridState.getCustomApps();
+  return apps.find(app => app.id === contextTargetId) || null;
+}
+
 // Rename functionality
 document.getElementById('rename-app').addEventListener('click', function () {
-  if (contextMenuTrigger !== 'custom-app') return;
-  if (!contextTargetId) return;
-  const apps = window.AppGridState.getCustomApps();
-  const currentApp = apps.find(app => app.id === contextTargetId);
+  const currentApp = findContextCustomApp(['custom-app']);
   if (!currentApp) return;
 
   const renameInput = document.getElementById('rename-app-input');
@@ -369,10 +374,7 @@ document.getElementById('rename-app').addEventListener('click', function () {
 // saves the change in place (issue #1082). Also offered for custom apps
 // inside a folder popup, where the folder UI picks up the new URL/icon.
 document.getElementById('edit-app').addEventListener('click', function () {
-  if (contextMenuTrigger !== 'custom-app' && contextMenuTrigger !== 'folder-app') return;
-  if (!contextTargetId) return;
-  const apps = window.AppGridState.getCustomApps();
-  const currentApp = apps.find(app => app.id === contextTargetId);
+  const currentApp = findContextCustomApp(['custom-app', 'folder-app']);
   if (!currentApp) return;
   // The folder popup (z-index 9000) would cover the Add App modal (1001).
   if (contextMenuTrigger === 'folder-app' && window.AppFolders &&
@@ -670,11 +672,7 @@ function initRenameModalHandlers() {
 
 // Change thumbnail functionality
 document.getElementById('change-thumbnail').addEventListener('click', function () {
-  if (contextMenuTrigger !== 'custom-app') return;
-  if (!contextTargetId) return;
-  // Find by persistent id
-  const apps = window.AppGridState.getCustomApps();
-  const currentApp = apps.find(app => app.id === contextTargetId);
+  const currentApp = findContextCustomApp(['custom-app']);
   if (!currentApp) return;
 
   const thumbnailInput = document.getElementById('thumbnail-app-input');
@@ -831,11 +829,7 @@ function initThumbnailModalHandlers() {
 
 // Delete functionality
 document.getElementById('delete-app').addEventListener('click', function () {
-  if (contextMenuTrigger !== 'custom-app') return;
-  if (!contextTargetId) return;
-  // Find by persistent id
-  const apps = window.AppGridState.getCustomApps();
-  const currentApp = apps.find(app => app.id === contextTargetId);
+  const currentApp = findContextCustomApp(['custom-app']);
   if (!currentApp) return;
 
   const deleteModal = document.getElementById('delete-app-modal');
