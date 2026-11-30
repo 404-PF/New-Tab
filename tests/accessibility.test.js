@@ -251,6 +251,24 @@ describe('Accessibility - app grid keyboard interaction', () => {
     window.Accessibility.refresh();
   });
 
+  it('keeps the What\'s New modal interactive while Settings is open', () => {
+    const modal = document.getElementById('settings-modal');
+    modal.classList.add('modal-open');
+
+    const releaseNotes = document.createElement('div');
+    releaseNotes.className = 'release-notes-modal';
+    document.body.appendChild(releaseNotes);
+
+    window.Accessibility.refresh();
+
+    expect(releaseNotes.inert).toBe(false);
+    expect(releaseNotes.hasAttribute('inert')).toBe(false);
+
+    releaseNotes.remove();
+    modal.classList.remove('modal-open');
+    window.Accessibility.refresh();
+  });
+
   it('keeps the onboarding tour controls in the Tab cycle while a modal is open (#898)', async () => {
     const modal = document.getElementById('settings-modal');
     modal.classList.add('modal-open');

@@ -135,9 +135,10 @@
   }
 
   // Top-level overlays that intentionally stack above an open modal (the
-  // onboarding tour and toast notifications). Inerting them would block the
-  // tour's own buttons (#898) and hide role=alert toasts from screen readers.
-  const EXEMPT_OVERLAY_CLASSES = ['onboarding-overlay', 'toast-notification'];
+  // onboarding tour, toast notifications, and the What's New modal). Inerting
+  // them would block the tour's own buttons (#898), hide role=alert toasts from
+  // screen readers, or make What's New unreachable while Settings is open.
+  const EXEMPT_OVERLAY_CLASSES = ['onboarding-overlay', 'toast-notification', 'release-notes-modal'];
 
   function isExemptOverlay(child) {
     return EXEMPT_OVERLAY_CLASSES.some(className => child.classList.contains(className));
