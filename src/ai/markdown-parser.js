@@ -63,22 +63,10 @@ const MarkdownParser = (function() {
     }
   }
 
-  // Create cache instance
+  // Keyed on the raw markdown string: unlike a 32-bit hash + length key, this
+  // can never collide across distinct inputs (e.g. 'aa' and 'bB' hashed alike),
+  // which would render another message's cached HTML.
   const cache = new LRUCache(100);
-
-  /**
-   * Generate cache key from markdown string
-   * @param {string} markdown - Markdown text
-   * @returns {string} Cache key
-   */
-  function getCacheKey(markdown) {
-    // Key the cache on the raw markdown string. The cache is bounded to
-    // 100 entries so the memory cost is negligible, and unlike a 32-bit
-    // hash + length key this can never collide across distinct inputs
-    // (e.g. 'aa' and 'bB' both hashed to 3104 with length 2), which would
-    // silently render another message's cached HTML.
-    return markdown;
-  }
 
   // ============== Syntax Highlighting ==============
   
@@ -1264,8 +1252,7 @@ const MarkdownParser = (function() {
     }
 
     // Check cache first
-    const cacheKey = getCacheKey(markdown);
-    const cached = cache.get(cacheKey);
+    const cached = cache.get(markdown);
     if (cached) {
       return cached;
     }
@@ -1313,7 +1300,7 @@ const MarkdownParser = (function() {
     html = sanitizeHTML(html);
 
     // Cache the result
-    cache.set(cacheKey, html);
+    cache.set(markdown, html);
 
     return html;
   }
