@@ -1609,4 +1609,32 @@ describe('AIService local notes context (#1333)', () => {
     expect(OpenRouterAPI.sendMessageStreaming).toHaveBeenCalledTimes(1);
     expect(conversation.messages[1].content).toBe('answer');
   });
+
+  it('regenerate cancels and restores the answer when the user switches chats during retrieval', async () => {
+    const convA = { id: 'conv-regen-a', title: 'A', createdAt: Date.now(), updatedAt: Date.now(), messages: [
+      { id: 'ua', role: 'user', content: 'Prompt A', timestamp: Date.now() },
+      { id: 'aa', role: 'assistant', content: 'Old A', timestamp: Date.now(), isStreaming: false }
+    ] };
+    const convB = { id: 'conv-regen-b', title: 'B', createdAt: Date.now(), updatedAt: Date.now(), messages: [
+      { id: 'ub', role: 'user', content: 'Prompt B', timestamp: Date.now() }
+    ] };
+    AIStore.state.conversations = [convA, convB];
+    AIStore.state.currentConversationId = convA.id;
+    document.querySelector('#ai-chat-container').innerHTML = '';
+    localStorage.setItem('aiIncludeLocalContext', 'true');
+
+    let finishRetrieval;
+    window.retrieveNotesForAI = vi.fn(() => new Promise(resolve => { finishRetrieval = resolve; }));
+    OpenRouterAPI.sendMessageStreaming = vi.fn(async () => ({ success: true, content: 'New A' }));
+
+    const pending = AIService.regenerate();
+    AIStore.state.currentConversationId = convB.id;
+    finishRetrieval([]);
+    await pending;
+
+    expect(OpenRouterAPI.sendMessageStreaming).not.toHaveBeenCalled();
+    expect(convA.messages.map(m => m.content)).toEqual(['Prompt A', 'Old A']);
+    expect(convB.messages.map(m => m.content)).toEqual(['Prompt B']);
+    expect(AIStore.state.isLoading).toBe(false);
+  });
 });

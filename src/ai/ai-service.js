@@ -666,6 +666,7 @@ const AIService = (function() {
     const abortController = new AbortController();
     AIStore.setAbortController(abortController);
 
+    const startConversationId = AIStore.getCurrentConversation()?.id || null;
     const useLocalContext = !networkStatus.isOffline && window.OpenRouterAPI.isLocalContextEnabled();
     const localContextNotes = useLocalContext ? await retrieveLocalContext(normalizedUserMessage) : [];
 
@@ -676,6 +677,18 @@ const AIService = (function() {
         AIStore.setInFlightConversation(null);
         hideLoading();
       }
+      return;
+    }
+
+    // A regenerate reuses the prompt stored in the original chat; switching
+    // chats during retrieval would send that chat's history with this prompt
+    // and write the answer elsewhere, so cancel and restore the old answer.
+    if (reuseExistingUserMessage && AIStore.getCurrentConversation()?.id !== startConversationId) {
+      if (AIStore.state.abortController === abortController) {
+        AIStore.setAbortController(null);
+      }
+      hideLoading();
+      if (onFailure) onFailure();
       return;
     }
 
