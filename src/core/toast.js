@@ -272,6 +272,9 @@ function resyncBgOverlaySafe() {
 // legacy fallback, so the rollback check must compare against that same
 // effective value — not either key alone. Used for both keys because a
 // persistSemanticEnabled dual-write can roll back on either one.
+// Issue #1483: delegate to the shared `loadSemanticEnabled()` reader. The
+// localStorage fallback is load-bearing here because toast.js loads before
+// settings.js in bootstrap.js.
 function readEffectiveSemanticEnabled() {
   try {
     if (typeof window.loadSemanticEnabled === 'function') {

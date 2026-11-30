@@ -48,11 +48,13 @@
     };
   }
 
+  // Issue #1483: delegate to the shared reader in settings.js
+  // (`semanticEnabled` first, then legacy `notesSemanticEnabled`). The
+  // localStorage fallback only covers load order (settings.js not yet
+  // executed). An explicit 'false' disables even when the legacy key
+  // is 'true'.
   function isSemanticEnabled() {
     try {
-      // Issue #1332: global master flag with legacy fallback. Settings persists
-      // `semanticEnabled`; the newer `semanticEnabled` key wins when set.
-      // An explicit 'false' disables even when the legacy key is 'true'.
       if (typeof window !== 'undefined' && typeof window.loadSemanticEnabled === 'function') {
         return !!window.loadSemanticEnabled();
       }
