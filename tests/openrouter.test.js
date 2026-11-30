@@ -1119,3 +1119,105 @@ describe('OpenRouter web grounding (#707)', () => {
     }
   });
 });
+
+describe('OpenRouter message budget (#1408)', () => {
+  function makeHistory(length) {
+    return Array.from({ length }, (_, index) => ({
+      role: index % 2 === 0 ? 'user' : 'assistant',
+      content: 'history ' + index
+    }));
+  }
+
+  it('keeps a 10-message history plus local context within the worker cap', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createStreamingResponse([
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n',
+      'data: [DONE]\n\n'
+    ]));
+
+    const history = makeHistory(10);
+    const result = await OpenRouterAPI.sendMessageStreaming(
+      'Hello',
+      history,
+      undefined,
+      null,
+      { localContext: [{ text: 'relevant note' }] }
+    );
+
+    expect(result).toMatchObject({ success: true });
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    // 1 system + 1 local-context + 10 history + 1 current = 13 (worker MAX_MESSAGES).
+    expect(body.messages).toHaveLength(OpenRouterAPI.config.maxMessages);
+    expect(body.messages.length).toBeLessThanOrEqual(13);
+    expect(body.messages[0].role).toBe('system');
+    expect(body.messages[1].role).toBe('system');
+    expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'Hello' });
+    expect(body.messages.slice(2, 12).map(m => m.content)).toEqual(history.map(h => h.content));
+  });
+
+  it('keeps a 10-message history without local context under the cap', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createStreamingResponse([
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n',
+      'data: [DONE]\n\n'
+    ]));
+
+    const history = makeHistory(10);
+    const result = await OpenRouterAPI.sendMessageStreaming('Hello', history);
+
+    expect(result).toMatchObject({ success: true });
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    // 1 system + 10 history + 1 current = 12.
+    expect(body.messages).toHaveLength(12);
+    expect(body.messages.length).toBeLessThanOrEqual(OpenRouterAPI.config.maxMessages);
+    expect(body.messages.slice(1, 11).map(m => m.content)).toEqual(history.map(h => h.content));
+  });
+
+  it('trims history beyond the shared budget instead of exceeding the cap', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createStreamingResponse([
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n',
+      'data: [DONE]\n\n'
+    ]));
+
+    const history = makeHistory(20);
+    const result = await OpenRouterAPI.sendMessageStreaming(
+      'Hello',
+      history,
+      undefined,
+      null,
+      { localContext: [{ text: 'relevant note' }] }
+    );
+
+    expect(result).toMatchObject({ success: true });
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    expect(body.messages).toHaveLength(OpenRouterAPI.config.maxMessages);
+    expect(body.messages.length).toBeLessThanOrEqual(OpenRouterAPI.config.maxMessages);
+    // Exactly the newest 10 history entries are kept.
+    expect(body.messages.slice(2, 12).map(m => m.content)).toEqual(
+      Array.from({ length: 10 }, (_, i) => 'history ' + (i + 10))
+    );
+    expect(body.messages.map(m => m.content)).toContain('history 19');
+    expect(body.messages.map(m => m.content)).not.toContain('history 0');
+    expect(body.messages.map(m => m.content)).not.toContain('history 9');
+  });
+
+  it('caps history at maxHistoryMessages without local context even when budget allows more', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue(createStreamingResponse([
+      'data: {"choices":[{"delta":{"content":"ok"}}]}\n',
+      'data: [DONE]\n\n'
+    ]));
+
+    const result = await OpenRouterAPI.sendMessageStreaming('Hello', makeHistory(20));
+
+    expect(result).toMatchObject({ success: true });
+    const body = JSON.parse(globalThis.fetch.mock.calls[0][1].body);
+    // 1 system + 10 history + 1 current = 12; the 13-message budget alone
+    // would allow 11 history entries, so this distinguishes the
+    // maxHistoryMessages cap from the previous slice(-10) and from the
+    // uncapped budget logic.
+    expect(body.messages).toHaveLength(1 + OpenRouterAPI.config.maxHistoryMessages + 1);
+    expect(body.messages.length).toBeLessThanOrEqual(OpenRouterAPI.config.maxMessages);
+    expect(body.messages.slice(1, 11).map(m => m.content)).toEqual(
+      Array.from({ length: 10 }, (_, i) => 'history ' + (i + 10))
+    );
+    expect(body.messages.map(m => m.content)).not.toContain('history 9');
+  });
+});

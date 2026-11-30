@@ -27,7 +27,12 @@ const OpenRouterAPI = (function() {
     // Longest server-requested Retry-After we will wait for; longer values fail fast.
     maxRetryAfterSeconds: 30,
     requestTimeout: 15000,
-    maxStreamDuration: 300000
+    maxStreamDuration: 300000,
+    // Total message budget shared with cloudflare/worker.js MAX_MESSAGES:
+    // 1 system prompt + 1 optional local-context system message
+    // + up to 10 history messages + 1 current user message = 13.
+    maxMessages: 13,
+    maxHistoryMessages: 10
   };
 
   /**
@@ -488,8 +493,14 @@ const OpenRouterAPI = (function() {
       messages.push({ role: 'system', content: buildLocalContextPrompt(localContext) });
     }
 
-    // Add conversation history (last 10 messages)
-    const recentHistory = conversationHistory.slice(-10);
+    // History shares the total budget with the fixed messages above plus the
+    // current user message appended below, so a local-context message never
+    // pushes the request over the worker's MAX_MESSAGES cap (#1408).
+    const historyBudget = Math.min(
+      CONFIG.maxHistoryMessages,
+      Math.max(0, CONFIG.maxMessages - messages.length - 1)
+    );
+    const recentHistory = historyBudget > 0 ? conversationHistory.slice(-historyBudget) : [];
     messages.push(...recentHistory);
 
     // Add current user message
