@@ -223,20 +223,16 @@
   }
 
   function setupStorageRollbackResync() {
-    window.addEventListener('storageBridgeWriteError', function (event) {
-      const key = event && event.detail ? event.detail.key : null;
-      if (ASYNC_ROLLED_BACK_KEYS.indexOf(key) === -1) return;
-      // Wait a macrotask for the rollback to land, and skip when the
-      // synchronous failure path already reapplied the control, so the error
-      // is reported once.
-      setTimeout(function () {
-        if (!migratedControlDesynced(key)) return;
+    window.observeToggleResync({
+      keys: ASYNC_ROLLED_BACK_KEYS,
+      isDesynced: migratedControlDesynced,
+      repair: function (key) {
         applyTodoAppSettings();
         if (key !== 'todoStatsEnabled' && typeof window.scheduleTodoReminderCheck === 'function') {
           window.scheduleTodoReminderCheck();
         }
-        reportToggleSaveError();
-      });
+      },
+      report: reportToggleSaveError
     });
   }
 

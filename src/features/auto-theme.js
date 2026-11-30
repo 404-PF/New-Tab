@@ -409,16 +409,11 @@
   // persistSetting's fallback path is in play, so it can never duplicate the
   // centralized listener when toast.js did load.
   if (typeof window.persistFeatureToggle !== 'function') {
-    window.addEventListener('storageBridgeWriteError', function (event) {
-      const key = event && event.detail ? event.detail.key : null;
-      if (key !== STORAGE_KEY_ENABLED && key !== STORAGE_KEY_LIGHT_TIME && key !== STORAGE_KEY_DARK_TIME) return;
-      // Wait a macrotask for the bridge to roll its cache back, then skip
-      // when the synchronous failure path already reapplied the controls.
-      setTimeout(function () {
-        if (!controlDesynced(key)) return;
-        refresh();
-        reportSaveError();
-      });
+    window.observeToggleResync({
+      keys: [STORAGE_KEY_ENABLED, STORAGE_KEY_LIGHT_TIME, STORAGE_KEY_DARK_TIME],
+      isDesynced: controlDesynced,
+      repair: refresh,
+      report: reportSaveError
     });
   }
 

@@ -1013,12 +1013,28 @@
     });
   }
 
+  // Shared async-rollback resync for toggles. The desync check runs inside the
+  // deferred callback, before repair, so the control still shows the optimistic
+  // value when it is compared.
+  function observeToggleResync({ keys, isDesynced, repair, report }) {
+    window.addEventListener('storageBridgeWriteError', (event) => {
+      const key = event?.detail?.key;
+      if (!keys.includes(key)) return;
+      setTimeout(() => {
+        if (!isDesynced(key)) return;
+        repair(key);
+        report();
+      });
+    });
+  }
+
   window.reportFeatureToggleSaveError = reportFeatureToggleSaveError;
   window.translateValidationMessage = translateValidationMessage;
   window.translate = translate;
   window.persistSetting = persistSetting;
   window.panelTextDesynced = panelTextDesynced;
   window.observeStatsResync = observeStatsResync;
+  window.observeToggleResync = observeToggleResync;
 
   function downloadTextFile(filename, content, mimeType) {
     const blob = new Blob([content], { type: mimeType });
