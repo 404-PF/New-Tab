@@ -42,11 +42,7 @@ function initSimpleMode() {
   applySimpleMode();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSimpleMode);
-} else {
-  initSimpleMode();
-}
+window.onDomReady(initSimpleMode);
 
 window.applySimpleMode = applySimpleMode;
 window.loadSimpleMode = loadSimpleMode;

@@ -300,11 +300,7 @@ function initVideoResizeHandler() {
 }
 
 // Initialize video resize handler when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initVideoResizeHandler);
-} else {
-  initVideoResizeHandler();
-}
+window.onDomReady(initVideoResizeHandler);
 
 // Video visibility handler - pause video when page is hidden to save resources
 function initVideoVisibilityHandler() {
@@ -340,11 +336,7 @@ function initVideoVisibilityHandler() {
 }
 
 // Initialize visibility handler when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initVideoVisibilityHandler);
-} else {
-  initVideoVisibilityHandler();
-}
+window.onDomReady(initVideoVisibilityHandler);
 
 function captureBackgroundSnapshot() {
   const overlayEl = document.getElementById('bg-transition-overlay');
@@ -1411,11 +1403,7 @@ function initTimezoneSettings() {
   renderCurrentTimezones();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initTimezoneSettings);
-} else {
-  initTimezoneSettings();
-}
+window.onDomReady(initTimezoneSettings);
 
 // Theme
 const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)';
@@ -2696,11 +2684,7 @@ function primeNotesSemanticImport() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initNotesSemanticSetting);
-} else {
-  initNotesSemanticSetting();
-}
+window.onDomReady(initNotesSemanticSetting);
 
 // Pomodoro settings
 function updatePomodoroDurationSettingsVisibility(durationSettings, enabled) {
@@ -2802,11 +2786,7 @@ function initPomodoroSettings() {
   initPomodoroDurationInput(sessionsInput, 'sessionsBeforeLongBreak', 1, 10, 4);
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initPomodoroSettings);
-} else {
-  initPomodoroSettings();
-}
+window.onDomReady(initPomodoroSettings);
 
 
 // Custom search providers settings
@@ -3061,11 +3041,7 @@ function initCustomSearchProvidersSettings() {
   renderCustomProvidersList();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initCustomSearchProvidersSettings);
-} else {
-  initCustomSearchProvidersSettings();
-}
+window.onDomReady(initCustomSearchProvidersSettings);
 
 
 // Games enabled
@@ -3630,11 +3606,7 @@ function initSettings() {
 }
 
 // Initialize settings when DOM is loaded
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSettings);
-} else {
-  initSettings();
-}
+window.onDomReady(initSettings);
 
 window.loadBg = loadBg;
 window.loadVideoAutoplay = loadVideoAutoplay;

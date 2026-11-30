@@ -1092,9 +1092,5 @@
   window.resyncPomodoroTimer = resyncPomodoroTimer;
   window.addFocusButtonToTodoActions = addFocusButtonToTodoActions;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPomodoro);
-  } else {
-    initPomodoro();
-  }
+  window.onDomReady(initPomodoro);
 })();

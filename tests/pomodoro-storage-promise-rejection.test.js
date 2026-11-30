@@ -77,6 +77,7 @@ function createHarness({ mode }) {
 
     destroy() {}
   };
+  injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
   injectScript('src/features/pomodoro.js', dom.getInternalVMContext());
 
   // The timer is disabled by default, so enable it before any start attempt.

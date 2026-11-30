@@ -299,11 +299,7 @@
     setupListeners();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  window.onDomReady(init);
 
   window.GamesApp = {
     init: init,

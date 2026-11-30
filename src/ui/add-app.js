@@ -6,8 +6,4 @@ function bootstrapAddAppModal() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrapAddAppModal);
-} else {
-  bootstrapAddAppModal();
-}
+window.onDomReady(bootstrapAddAppModal);

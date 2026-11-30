@@ -287,6 +287,7 @@ globalThis.chrome = {
 };
 
 injectScript('src/core/storage.js');
+injectScript('src/core/dom-ready.js');
 
 // ------------------------------------------------------------------
 // window.i18n mock

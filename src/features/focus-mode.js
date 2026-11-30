@@ -97,11 +97,7 @@ function initFocusMode() {
   applyFocusMode();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initFocusMode);
-} else {
-  initFocusMode();
-}
+window.onDomReady(initFocusMode);
 
 window.loadFocusMode = loadFocusMode;
 window.applyFocusMode = applyFocusMode;

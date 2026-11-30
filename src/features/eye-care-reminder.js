@@ -559,11 +559,7 @@
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initEyeCareReminder);
-  } else {
-    initEyeCareReminder();
-  }
+  window.onDomReady(initEyeCareReminder);
 
   window.addEventListener('languageChanged', function () {
     if (!bannerEl || bannerEl.hidden) return;

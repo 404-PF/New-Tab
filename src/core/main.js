@@ -212,11 +212,7 @@ function initClock() {
 }
 
 // Initialize clock when DOM is ready
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initClock);
-} else {
-  initClock();
-}
+window.onDomReady(initClock);
 
 // Refresh the cached display settings and repaint when the language changes
 window.addEventListener('languageChanged', function () {
@@ -1635,11 +1631,7 @@ function clearSearchValidationFeedback() {
   }
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initSearchEngine);
-} else {
-  initSearchEngine();
-}
+window.onDomReady(initSearchEngine);
 
 // Listen for language changes to update daily motto
 window.addEventListener('languageChanged', displayDailyMotto);
@@ -1708,8 +1700,4 @@ function initMottoAndFooter() {
   window.addEventListener('resize', checkFooterOverlap);
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initMottoAndFooter);
-} else {
-  initMottoAndFooter();
-}
+window.onDomReady(initMottoAndFooter);
