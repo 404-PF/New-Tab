@@ -1386,11 +1386,7 @@
   }
 
   // Wait for DOM
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initDataManager);
-  } else {
-    initDataManager();
-  }
+  window.onDomReady(initDataManager);
 
   window.DataManager = {
     exportAllData: exportAllData,

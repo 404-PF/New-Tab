@@ -272,11 +272,7 @@
     setupStorageRollbackResync();
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  window.onDomReady(init);
 
   // Export. loadTodoStatsEnabled stays owned by todo-stats.js; only the
   // applier moves here out of settings.js (#1066).

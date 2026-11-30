@@ -690,6 +690,7 @@ describe('initSettings background startup', () => {
 
       injectScript('src/core/motion.js', dom.getInternalVMContext());
       injectScript('src/core/utils.js', dom.getInternalVMContext());
+      injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
       injectScript('src/ui/settings.js', dom.getInternalVMContext());
 
       isolatedWindow.document.dispatchEvent(new isolatedWindow.Event('DOMContentLoaded'));
@@ -752,6 +753,7 @@ describe('initSettings background startup', () => {
 
       injectScript('src/core/motion.js', dom.getInternalVMContext());
       injectScript('src/core/utils.js', dom.getInternalVMContext());
+      injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
       injectScript('src/ui/settings.js', dom.getInternalVMContext());
       if (!isolatedWindow.__unsubscribeVideoMotion) {
         isolatedWindow.initSettings();
@@ -767,6 +769,7 @@ describe('initSettings background startup', () => {
       expect(pauseSpy).toHaveBeenCalledTimes(1);
 
       videoEl.pause = () => {};
+      injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
       injectScript('src/ui/settings.js', dom.getInternalVMContext());
       if (!isolatedWindow.__unsubscribeVideoMotion) {
         isolatedWindow.initSettings();

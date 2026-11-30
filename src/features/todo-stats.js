@@ -432,11 +432,7 @@
     window.addEventListener('todoCompleted', recordCompletion);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTodoStats);
-  } else {
-    initTodoStats();
-  }
+  window.onDomReady(initTodoStats);
 
   window.loadTodoStats = loadStats;
   window.saveTodoStats = saveStats;

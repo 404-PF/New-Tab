@@ -314,6 +314,7 @@ describe('Pomodoro leadership election regression (issue #763)', () => {
       }
     };
 
+    injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
     injectScript('src/features/pomodoro.js', dom.getInternalVMContext());
     return dom;
   }
@@ -534,6 +535,7 @@ describe('Pomodoro coordination poll (issue #929)', () => {
     window.localStorage.setItem('pomodoro_state', nonLeaderTimerState());
 
     injectScript('src/core/utils.js', dom.getInternalVMContext());
+    injectScript('src/core/dom-ready.js', dom.getInternalVMContext());
     injectScript('src/features/pomodoro.js', dom.getInternalVMContext());
 
     return { dom, timers };

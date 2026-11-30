@@ -396,9 +396,5 @@
     });
   });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initTimezoneClocks);
-  } else {
-    initTimezoneClocks();
-  }
+  window.onDomReady(initTimezoneClocks);
 })();

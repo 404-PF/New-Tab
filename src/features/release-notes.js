@@ -505,11 +505,7 @@
       detectAndShow();
     };
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', skipIfHidden);
-    } else {
-      skipIfHidden();
-    }
+    window.onDomReady(skipIfHidden);
   }
 
   // Expose for testing and settings integration.

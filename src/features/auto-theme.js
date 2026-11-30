@@ -426,9 +426,5 @@
   window.refreshAutoTheme = refresh;
 
   // Also auto-init when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  window.onDomReady(init);
 })();

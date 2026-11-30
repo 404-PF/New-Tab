@@ -584,11 +584,7 @@
   }
 
   // Auto-initialize when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  window.onDomReady(init);
 
   // Export for external use if needed
   window.DnD = {

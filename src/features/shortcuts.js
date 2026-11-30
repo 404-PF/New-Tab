@@ -974,11 +974,7 @@
     window.addEventListener('appGridReady', refreshAppShortcutBadges);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initShortcuts);
-  } else {
-    initShortcuts();
-  }
+  window.onDomReady(initShortcuts);
 
   window.Shortcuts = {
     init: initShortcuts,
