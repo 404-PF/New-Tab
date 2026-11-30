@@ -336,6 +336,15 @@ const MarkdownParser = (function() {
     return result;
   }
 
+  const SPAN_PASSES = [
+    ['keywords', 'syntax-keyword'],
+    ['numbers', 'syntax-number'],
+    ['booleans', 'syntax-boolean'],
+    ['functions', 'syntax-function'],
+    ['decorators', 'syntax-decorator'],
+    ['variables', 'syntax-variable'],
+  ];
+
   /**
    * Apply syntax highlighting to code
    * @param {string} code - Code to highlight
@@ -379,34 +388,11 @@ const MarkdownParser = (function() {
       });
     }
 
-    // Apply keyword highlighting
-    if (patterns.keywords) {
-      highlighted = highlighted.replace(patterns.keywords, '<span class="syntax-keyword">$1</span>');
-    }
-
-    // Apply number highlighting
-    if (patterns.numbers) {
-      highlighted = highlighted.replace(patterns.numbers, '<span class="syntax-number">$1</span>');
-    }
-
-    // Apply boolean/null highlighting
-    if (patterns.booleans) {
-      highlighted = highlighted.replace(patterns.booleans, '<span class="syntax-boolean">$1</span>');
-    }
-
-    // Apply function highlighting
-    if (patterns.functions) {
-      highlighted = highlighted.replace(patterns.functions, '<span class="syntax-function">$1</span>');
-    }
-
-    // Apply decorator highlighting (Python)
-    if (patterns.decorators) {
-      highlighted = highlighted.replace(patterns.decorators, '<span class="syntax-decorator">$1</span>');
-    }
-
-    // Apply variable highlighting (Bash)
-    if (patterns.variables) {
-      highlighted = highlighted.replace(patterns.variables, '<span class="syntax-variable">$1</span>');
+    // Order matters: later passes match inside earlier spans.
+    for (const [key, className] of SPAN_PASSES) {
+      if (patterns[key]) {
+        highlighted = highlighted.replace(patterns[key], `<span class="${className}">$1</span>`);
+      }
     }
 
     // Restore placeholders. A function replacement avoids $& / $1
