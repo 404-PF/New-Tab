@@ -612,7 +612,8 @@
     // reports 'ready' until the async cleanup settles (PR #1187 review).
     setState('loading', 0);
     const consts = getHarrierConsts();
-    const vectorCaches = [window.NotesVectorCache, window.TodoVectorCache, window.AppVectorCache];
+    let vectorCaches = [];
+    try { vectorCaches = [window.NotesVectorCache, window.TodoVectorCache, window.AppVectorCache]; } catch { /* leave caches unset: nothing to purge */ }
     // A sync throw from clearCachedVectors becomes a rejection via attempt().
     const clearVectorCache = function (cache) {
       if (!cache || typeof cache.clearCachedVectors !== 'function') return Promise.resolve(true);
@@ -623,9 +624,11 @@
     // caches.delete resolves false when absent (success) and only rejects
     // on failure; normalize absent to true so a missing cache does not
     // report a failed delete.
-    const clearCache = (typeof caches !== 'undefined' && caches && typeof caches.delete === 'function')
-      ? attempt(function () { return caches.delete(TRANSFORMERS_CACHE_NAME); }).then(function () { return true; }).catch(function () { return false; })
-      : Promise.resolve(true);
+    const clearCache = attempt(function () {
+      return typeof caches !== 'undefined' && caches && typeof caches.delete === 'function'
+        ? caches.delete(TRANSFORMERS_CACHE_NAME)
+        : true;
+    }).then(function () { return true; }).catch(function () { return false; });
     return Promise.all([clearVectors, clearCache]).then(function (results) {
       // Preserve window.__embeddingVendor: the browser module map caches
       // vendor/embedding-loader.mjs, so a re-injected script with the same
