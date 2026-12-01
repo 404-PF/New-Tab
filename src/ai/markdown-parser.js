@@ -324,6 +324,30 @@ const MarkdownParser = (function() {
     return result;
   }
 
+  /**
+   * Apply bold, italic and strikethrough passes (shared by link labels and body text).
+   * @param {string} text - HTML-escaped inline text
+   * @returns {string} Text with emphasis converted to HTML tags
+   */
+  function applyEmphasis(text) {
+    let out = text;
+    // Bold and Italic (***text*** or ___text___)
+    out = out.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    out = out.replace(/(?<![\p{L}\p{N}_])___(?=\S)(.+?)(?<!\s)___(?![\p{L}\p{N}_])/gu, '<strong><em>$1</em></strong>');
+
+    // Bold (**text** or __text__)
+    out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/(?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<!\s)__(?![\p{L}\p{N}_])/gu, '<strong>$1</strong>');
+
+    // Italic (*text* or _text_)
+    out = out.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    out = out.replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<!\s)_(?![\p{L}\p{N}_])/gu, '<em>$1</em>');
+
+    // Strikethrough (~~text~~)
+    out = out.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    return out;
+  }
+
   const SPAN_PASSES = [
     ['keywords', 'syntax-keyword'],
     ['numbers', 'syntax-number'],
@@ -431,19 +455,7 @@ const MarkdownParser = (function() {
     // label while the URL stays shielded. Protect every generated link and
     // image tag with a placeholder token so the emphasis regexes below cannot
     // scan inside href/src attributes.
-    const formatLinkLabel = (label) => {
-      let out = label;
-      out = out.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-      out = out.replace(/(?<![\p{L}\p{N}_])___(?=\S)(.+?)(?<!\s)___(?![\p{L}\p{N}_])/gu, '<strong><em>$1</em></strong>');
-      out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-      out = out.replace(/(?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<!\s)__(?![\p{L}\p{N}_])/gu, '<strong>$1</strong>');
-      out = out.replace(/\*(.+?)\*/g, '<em>$1</em>');
-      out = out.replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<!\s)_(?![\p{L}\p{N}_])/gu, '<em>$1</em>');
-      out = out.replace(/~~(.+?)~~/g, '<del>$1</del>');
-      return out;
-    };
-
-    html = replaceMarkdownLinksAndImages(html, formatLinkLabel);
+    html = replaceMarkdownLinksAndImages(html, applyEmphasis);
 
     // Image alt attributes must stay plain text — injecting <code> HTML there
     // would corrupt the markup — so restore placeholders inside alt="..." with
@@ -475,20 +487,7 @@ const MarkdownParser = (function() {
       return linkToken(idx);
     });
 
-    // Bold and Italic (***text*** or ___text___)
-    html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-    html = html.replace(/(?<![\p{L}\p{N}_])___(?=\S)(.+?)(?<!\s)___(?![\p{L}\p{N}_])/gu, '<strong><em>$1</em></strong>');
-
-    // Bold (**text** or __text__)
-    html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/(?<![\p{L}\p{N}_])__(?=\S)(.+?)(?<!\s)__(?![\p{L}\p{N}_])/gu, '<strong>$1</strong>');
-
-    // Italic (*text* or _text_)
-    html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-    html = html.replace(/(?<![\p{L}\p{N}_])_(?=\S)(.+?)(?<!\s)_(?![\p{L}\p{N}_])/gu, '<em>$1</em>');
-
-    // Strikethrough (~~text~~)
-    html = html.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    html = applyEmphasis(html);
 
     // Restore link/image placeholders before code spans so that code inside
     // link text (e.g. [`code`](url)) is still a token when the code loop runs.
