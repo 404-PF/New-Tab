@@ -88,9 +88,11 @@ describe('UI conventions minimal slice (#1343)', () => {
 
   it('creates bg-confirm with dialog semantics and button types', async () => {
     const confirmPromise = window._customBackgrounds.showConfirmDialog('Title', 'Message');
-    await new Promise((resolve) => {
+    await new Promise((resolve, reject) => {
+      const deadline = Date.now() + 4000;
       const check = () => {
         if (window.ModalHelper.isOpen('bg-confirm-dialog')) resolve();
+        else if (Date.now() >= deadline) reject(new Error('Timed out waiting for bg-confirm-dialog to open'));
         else setTimeout(check, 10);
       };
       check();
