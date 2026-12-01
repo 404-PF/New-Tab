@@ -17,6 +17,11 @@
   // batches are split and yielded between chunks to keep the page responsive.
   const EMBED_CHUNK_SIZE = 8;
 
+  // Runs fn inside a Promise executor so a synchronous throw becomes a rejection.
+  function attempt(fn) {
+    return new Promise(function (resolve) { resolve(fn()); });
+  }
+
   let status = 'idle';
   let progress = 0;
   let errorMessage = '';
@@ -581,6 +586,19 @@
     }
   }
 
+  function buildDeletedProvider(c) {
+    const rejectDeleted = function () { return Promise.reject(new Error('Embedding model deleted')); };
+    return {
+      id: c.providerId,
+      label: 'Harrier 270M INT8',
+      modelId: c.modelId,
+      dims: c.dims,
+      maxTokens: c.maxTokens,
+      embed: rejectDeleted,
+      embedQuery: rejectDeleted
+    };
+  }
+
   function deleteModel() {
     cancelLoad();
     // Deletion generation: a re-enable (ensureModel) bumps loadGeneration.
@@ -594,34 +612,23 @@
     // reports 'ready' until the async cleanup settles (PR #1187 review).
     setState('loading', 0);
     const consts = getHarrierConsts();
-    let notesCache = null;
-    let todoCache = null;
-    let appCache = null;
-    try {
-      notesCache = window.NotesVectorCache || null;
-      todoCache = window.TodoVectorCache || null;
-      appCache = window.AppVectorCache || null;
-    } catch { /* leave caches unset: nothing to purge */ }
-    // Wrap each call so a synchronous throw becomes a rejection instead of
-    // escaping deleteModel synchronously (no try/catch return, per S4822).
+    let vectorCaches = [];
+    try { vectorCaches = [window.NotesVectorCache, window.TodoVectorCache, window.AppVectorCache]; } catch { /* leave caches unset: nothing to purge */ }
+    // A sync throw from clearCachedVectors becomes a rejection via attempt().
     const clearVectorCache = function (cache) {
       if (!cache || typeof cache.clearCachedVectors !== 'function') return Promise.resolve(true);
-      return new Promise(function (resolve) { resolve(cache.clearCachedVectors.call(cache, consts.modelId)); });
+      return attempt(function () { return cache.clearCachedVectors.call(cache, consts.modelId); });
     };
-    const clearVectors = Promise.all([clearVectorCache(notesCache), clearVectorCache(todoCache), clearVectorCache(appCache)])
+    const clearVectors = Promise.all(vectorCaches.map(clearVectorCache))
       .then(function (results) { return results.every(function (r) { return r !== false; }); });
-    let cacheDeleteFn = null;
-    try {
-      if (typeof caches !== 'undefined' && caches && typeof caches.delete === 'function') {
-        cacheDeleteFn = caches.delete.bind(caches, TRANSFORMERS_CACHE_NAME);
-      }
-    } catch { cacheDeleteFn = null; }
     // caches.delete resolves false when absent (success) and only rejects
     // on failure; normalize absent to true so a missing cache does not
-    // report a failed delete. Same sync-throw guard as above.
-    const clearCache = cacheDeleteFn
-      ? new Promise(function (resolve) { resolve(cacheDeleteFn()); }).then(function () { return true; }).catch(function () { return false; })
-      : Promise.resolve(true);
+    // report a failed delete.
+    const clearCache = attempt(function () {
+      return typeof caches !== 'undefined' && caches && typeof caches.delete === 'function'
+        ? caches.delete(TRANSFORMERS_CACHE_NAME)
+        : true;
+    }).then(function () { return true; }).catch(function () { return false; });
     return Promise.all([clearVectors, clearCache]).then(function (results) {
       // Preserve window.__embeddingVendor: the browser module map caches
       // vendor/embedding-loader.mjs, so a re-injected script with the same
@@ -638,16 +645,7 @@
       try {
         const registry = window.EmbeddingRegistry;
         if (registry && typeof registry.replaceEmbeddingProvider === 'function') {
-          const c = getHarrierConsts();
-          registry.replaceEmbeddingProvider({
-            id: c.providerId,
-            label: 'Harrier 270M INT8',
-            modelId: c.modelId,
-            dims: c.dims,
-            maxTokens: c.maxTokens,
-            embed: function () { return Promise.reject(new Error('Embedding model deleted')); },
-            embedQuery: function () { return Promise.reject(new Error('Embedding model deleted')); }
-          });
+          registry.replaceEmbeddingProvider(buildDeletedProvider(consts));
         }
       } catch { /* ignore registry reset failures */ }
       if (!ok) {
