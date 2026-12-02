@@ -3758,6 +3758,22 @@ function importTodos() {
   fileInput.click();
 }
 
+// True when a value is absent (undefined/null) or a string
+function isOptionalString(value) {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+// Checks id (unique within seenIds), non-empty text, and a boolean state field
+function isValidChecklistItem(item, seenIds, stateKey) {
+  if (!item || typeof item !== 'object') return false;
+  if (typeof item.id !== 'string' || !item.id) return false;
+  if (seenIds.has(item.id)) return false;
+  seenIds.add(item.id);
+  if (typeof item.text !== 'string' || !item.text.trim()) return false;
+  if (typeof item[stateKey] !== 'boolean') return false;
+  return true;
+}
+
 // Validate imported todo data
 function validateTodoData(data) {
   if (!data || typeof data !== 'object') return false;
@@ -3767,13 +3783,8 @@ function validateTodoData(data) {
   
   const seenIds = new Set();
   for (const item of todos) {
-    if (!item || typeof item !== 'object') return false;
-    if (typeof item.id !== 'string' || !item.id) return false;
-    if (seenIds.has(item.id)) return false;
-    seenIds.add(item.id);
-    if (typeof item.text !== 'string' || !item.text.trim()) return false;
-    if (typeof item.completed !== 'boolean') return false;
-    if (item.dueDate !== undefined && item.dueDate !== null && typeof item.dueDate !== 'string') return false;
+    if (!isValidChecklistItem(item, seenIds, 'completed')) return false;
+    if (!isOptionalString(item.dueDate)) return false;
     // dueDate must be a well-formed YYYY-MM-DD string and a real calendar date
     // so only dates the reminder service worker accepts reach it (keep in sync
     // with DUE_DATE_PATTERN and parseDueDate there). An empty string is present
@@ -3781,7 +3792,7 @@ function validateTodoData(data) {
     if (item.dueDate !== null && item.dueDate !== undefined) {
       if (!isValidDueDateString(item.dueDate)) return false;
     }
-    if (item.dueTime !== undefined && item.dueTime !== null && typeof item.dueTime !== 'string') return false;
+    if (!isOptionalString(item.dueTime)) return false;
     if (item.dueTime !== null && item.dueTime !== undefined) {
       if (!DUE_TIME_PATTERN.test(item.dueTime)) return false;
       if (!item.dueDate) return false;
@@ -3792,8 +3803,8 @@ function validateTodoData(data) {
       const dueDateTime = new Date(dueYear, dueMonth - 1, dueDay, dueHours, dueMinutes);
       if (dueDateTime.getHours() !== dueHours || dueDateTime.getMinutes() !== dueMinutes) return false;
     }
-    if (item.createdAt !== undefined && item.createdAt !== null && typeof item.createdAt !== 'string') return false;
-    if (item.completedAt !== undefined && item.completedAt !== null && typeof item.completedAt !== 'string') return false;
+    if (!isOptionalString(item.createdAt)) return false;
+    if (!isOptionalString(item.completedAt)) return false;
     if (item.order !== undefined && (typeof item.order !== 'number' || !Number.isFinite(item.order) || !Number.isInteger(item.order) || item.order < 0)) return false;
     if (item.recurrence !== undefined && item.recurrence !== null && !RECURRENCE_VALUES.includes(item.recurrence)) return false;
     if (item.recurrenceAnchorDay !== undefined && item.recurrenceAnchorDay !== null &&
@@ -3801,17 +3812,12 @@ function validateTodoData(data) {
     // Free-form details (issue #1228): optional, but must be a string when
     // present and within the edit modal's 2000-character maxlength so a
     // hostile export can't store objects/arrays or oversized text here.
-    if (item.details !== undefined && item.details !== null && (typeof item.details !== 'string' || item.details.length > 2000)) return false;
+    if (!isOptionalString(item.details) || (item.details && item.details.length > 2000)) return false;
     if (item.subtasks !== undefined && item.subtasks !== null) {
       if (!Array.isArray(item.subtasks)) return false;
       const subtaskIds = new Set();
       for (const st of item.subtasks) {
-        if (!st || typeof st !== 'object') return false;
-        if (typeof st.id !== 'string' || !st.id) return false;
-        if (subtaskIds.has(st.id)) return false;
-        subtaskIds.add(st.id);
-        if (typeof st.text !== 'string' || !st.text.trim()) return false;
-        if (typeof st.checked !== 'boolean') return false;
+        if (!isValidChecklistItem(st, subtaskIds, 'checked')) return false;
       }
     }
   }
