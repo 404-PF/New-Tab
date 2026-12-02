@@ -1049,6 +1049,12 @@
     emptyParagraph.dataset.i18n = key;
   }
 
+  function restoreScrollPosition(scrollPos) {
+    if (scrollPos && (window.scrollX !== scrollPos.x || window.scrollY !== scrollPos.y)) {
+      window.scrollTo(scrollPos.x, scrollPos.y);
+    }
+  }
+
   function renderNotes() {
     const { notesList, notesEmpty } = elements;
     if (!notesList || !notesEmpty) return;
@@ -1102,9 +1108,7 @@
       notesEmpty.style.display = semanticPending ? 'none' : 'block';
       if (!semanticPending) updateNotesEmptyState(notesEmpty, notes.length === 0);
       _lastRenderedIds = [];
-      if (scrollPos && (window.scrollX !== scrollPos.x || window.scrollY !== scrollPos.y)) {
-        window.scrollTo(scrollPos.x, scrollPos.y);
-      }
+      restoreScrollPosition(scrollPos);
       scheduleSemanticRerank();
       return;
     }
@@ -1120,9 +1124,7 @@
     _lastRenderedIds = filtered.map(n => n.id);
 
     if (isEditingNote && activeId) {
-      if (scrollPos && (window.scrollX !== scrollPos.x || window.scrollY !== scrollPos.y)) {
-        window.scrollTo(scrollPos.x, scrollPos.y);
-      }
+      restoreScrollPosition(scrollPos);
       const restored = [...notesList.querySelectorAll('.note-textarea')].find(ta => ta.dataset.id === activeId);
       if (restored) {
         try {
@@ -1137,11 +1139,9 @@
             // Ignore failed setSelectionRange; focus is already restored.
           }
         }
-        if (scrollPos && (window.scrollX !== scrollPos.x || window.scrollY !== scrollPos.y)) {
-          window.scrollTo(scrollPos.x, scrollPos.y);
-        }
-      } else if (scrollPos && (window.scrollX !== scrollPos.x || window.scrollY !== scrollPos.y)) {
-        window.scrollTo(scrollPos.x, scrollPos.y);
+        restoreScrollPosition(scrollPos);
+      } else {
+        restoreScrollPosition(scrollPos);
       }
     }
     scheduleSemanticRerank();
