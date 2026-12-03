@@ -47,10 +47,14 @@
     {
       // The confirm dialog owns a pending Promise: only stripping the class
       // would strand it (and the node's 200ms removal), so route through
-      // the close hook instead.
+      // the close hook instead. Delegates to window.ModalHelper when
+      // available so Escape uses the single close contract.
       selector: '#bg-confirm-dialog',
       cssClass: 'bg-confirm-open',
       closeHook() {
+        if (window.ModalHelper && typeof window.ModalHelper.closeById === 'function') {
+          return window.ModalHelper.closeById('bg-confirm-dialog');
+        }
         const bg = window._customBackgrounds;
         if (bg && typeof bg.closeConfirmDialog === 'function') {
           bg.closeConfirmDialog();
@@ -59,7 +63,23 @@
         return false;
       }
     },
-    { selector: '#ai-confirm-dialog', cssClass: 'ai-confirm-open' },
+    {
+      // Confirm dialogs route Escape through the same cancel path as buttons:
+      // ModalHelper.closeById clicks .ai-confirm-cancel so listeners detach.
+      selector: '#ai-confirm-dialog',
+      cssClass: 'ai-confirm-open',
+      closeHook(el) {
+        if (window.ModalHelper && typeof window.ModalHelper.closeById === 'function') {
+          return window.ModalHelper.closeById('ai-confirm-dialog');
+        }
+        const cancelBtn = el.querySelector('.ai-confirm-cancel');
+        if (cancelBtn) {
+          cancelBtn.click();
+          return true;
+        }
+        return false;
+      }
+    },
     { selector: '#todo-edit-modal', cssClass: 'modal-open' },
     {
       selector: '#add-app-modal',
@@ -94,7 +114,40 @@
         return false;
       }
     },
-    { selector: '#import-todos-dialog', cssClass: 'ai-confirm-open' },
+    {
+      // Import dialogs own their listeners in todo.js/data-manager.js: clicking
+      // cancel runs hideDialog cleanup instead of only stripping the class.
+      selector: '#import-todos-dialog',
+      cssClass: 'ai-confirm-open',
+      closeHook(el) {
+        if (window.ModalHelper && typeof window.ModalHelper.closeById === 'function') {
+          return window.ModalHelper.closeById('import-todos-dialog');
+        }
+        const cancelBtn = el.querySelector('.ai-confirm-cancel');
+        if (cancelBtn) {
+          cancelBtn.click();
+          return true;
+        }
+        return false;
+      }
+    },
+    {
+      // Data-import cleanup lives in data-manager.js hideDialog: route through
+      // cancel so listeners detach and no import is applied.
+      selector: '#data-import-dialog',
+      cssClass: 'ai-confirm-open',
+      closeHook(el) {
+        if (window.ModalHelper && typeof window.ModalHelper.closeById === 'function') {
+          return window.ModalHelper.closeById('data-import-dialog');
+        }
+        const cancelBtn = el.querySelector('.ai-confirm-cancel');
+        if (cancelBtn) {
+          cancelBtn.click();
+          return true;
+        }
+        return false;
+      }
+    },
     { selector: '#ai-chat-modal', cssClass: 'ai-modal-open' },
     { selector: '#settings-modal', cssClass: 'modal-open' },
     {
@@ -992,6 +1045,8 @@
     getAppShortcutMap: getAppShortcutMap,
     getAppShortcutForId: getAppShortcutForId,
     launchAppFromShortcut: launchAppFromShortcut,
-    refreshAppShortcutBadges: refreshAppShortcutBadges
+    refreshAppShortcutBadges: refreshAppShortcutBadges,
+    selectors: MODAL_SELECTORS,
+    closeModal: closeModal
   };
 })();

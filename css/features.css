@@ -303,10 +303,10 @@ body.light-theme .settings-section select option {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--modal-backdrop);
   backdrop-filter: blur(var(--glass-overlay-blur));
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--modal-animation-duration) ease;
 }
 .ai-confirm-dialog.ai-confirm-open .ai-confirm-overlay {
   opacity: 1;
@@ -317,14 +317,14 @@ body.light-theme .settings-section select option {
   background: rgba(30, 30, 30, 0.95);
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 28px 24px;
+  border-radius: var(--modal-radius);
+  padding: var(--modal-padding);
   max-width: min(var(--modal-width-sm), calc(100vw - 32px));
   width: 90%;
   text-align: center;
   opacity: 0;
   transform: scale(0.95) translateY(10px);
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--modal-content-animation-duration) ease, transform var(--modal-content-animation-duration) cubic-bezier(0.34, 1.56, 0.64, 1);
   box-shadow:
     0 20px 40px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -504,10 +504,10 @@ body.light-theme #import-todos-dialog .ai-confirm-icon {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--modal-backdrop);
   backdrop-filter: blur(var(--glass-overlay-blur));
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--modal-animation-duration) ease;
 }
 .bg-confirm-dialog.bg-confirm-open .bg-confirm-overlay {
   opacity: 1;
@@ -518,14 +518,14 @@ body.light-theme #import-todos-dialog .ai-confirm-icon {
   background: rgba(30, 30, 30, 0.95);
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  padding: 28px 24px;
+  border-radius: var(--modal-radius);
+  padding: var(--modal-padding);
   max-width: min(var(--modal-width-sm), calc(100vw - 32px));
   width: 90%;
   text-align: center;
   opacity: 0;
   transform: scale(0.95) translateY(10px);
-  transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: opacity var(--modal-content-animation-duration) ease, transform var(--modal-content-animation-duration) cubic-bezier(0.34, 1.56, 0.64, 1);
   box-shadow:
     0 20px 40px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.05);

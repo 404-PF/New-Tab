@@ -3896,6 +3896,8 @@ function showImportDialog(importedTodos) {
 
   const handleKeydown = (e) => {
     if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
       handleCancel();
     }
   };

@@ -839,6 +839,11 @@
       const dialog = document.createElement('div');
       dialog.className = 'bg-confirm-dialog screen-overlay';
       dialog.id = 'bg-confirm-dialog';
+      // Shared modal contract (#1343): semantics are also enforced by
+      // accessibility.js, but set them at creation so the first paint already
+      // exposes role/aria-modal to the registries and tests.
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
 
       const overlay = document.createElement('div');
       overlay.className = 'bg-confirm-overlay';
@@ -867,10 +872,12 @@
       actions.className = 'bg-confirm-actions';
 
       const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
       cancelBtn.className = 'bg-confirm-cancel';
       cancelBtn.textContent = translate('cancel', 'Cancel');
 
       const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
       deleteBtn.className = 'bg-confirm-delete';
       deleteBtn.textContent = translate('delete', 'Delete');
 

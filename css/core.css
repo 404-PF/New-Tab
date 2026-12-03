@@ -43,6 +43,13 @@
   --modal-width-md: 672px;
   --modal-width-lg: 864px;
   --modal-width-xl: 1080px;
+  /* Shared modal chrome (#1343). bg-confirm/ai-confirm are migrated first;
+     remaining dialogs adopt these tokens instead of hardcoded literals. */
+  --modal-backdrop: rgba(0, 0, 0, 0.6);
+  --modal-radius: 16px;
+  --modal-padding: 28px 24px;
+  --modal-animation-duration: 0.2s;
+  --modal-content-animation-duration: 0.25s;
   /* Shared overlay layers keep drag feedback below context menus. */
   --z-drag-overlay: 3000;
   --z-context-menu: 10003;
