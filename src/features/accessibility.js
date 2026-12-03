@@ -713,6 +713,31 @@
     announce(translate('accessibilityFilter', 'Filter: {label}.', { label: label }));
   }
 
+  function buildCalendarDayLabel(day, isSelected) {
+    const date = day.dataset.date;
+    let label = date || day.textContent.trim();
+    if (date) {
+      const parsed = new Date(date + 'T00:00:00');
+      if (!Number.isNaN(parsed.getTime())) {
+        label = parsed.toLocaleDateString(undefined, {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric'
+        });
+      }
+    }
+    if (day.classList.contains('today')) label += ', ' + translate('today', 'today');
+    if (isSelected) label += ', ' + translate('accessibilitySelected', 'selected');
+    const dueCount = Number.parseInt(day.dataset.dueCount, 10);
+    if (dueCount > 0) {
+      const dueCountKey = dueCount === 1 ? 'todoDueCount' : 'todoDueCountPlural';
+      const dueCountFallback = dueCount === 1 ? '{count} task due' : '{count} tasks due';
+      label += ', ' + translate(dueCountKey, dueCountFallback, { count: dueCount });
+    }
+    return label;
+  }
+
   function refreshCalendarContainer(container) {
     if (!container) return;
     container.setAttribute('role', 'grid');
@@ -728,29 +753,7 @@
       day.setAttribute('role', 'gridcell');
       day.setAttribute('aria-selected', isSelected ? 'true' : 'false');
       day.setAttribute('aria-disabled', isDisabled ? 'true' : 'false');
-
-      const date = day.dataset.date;
-      let label = date || day.textContent.trim();
-      if (date) {
-        const parsed = new Date(date + 'T00:00:00');
-        if (!Number.isNaN(parsed.getTime())) {
-          label = parsed.toLocaleDateString(undefined, {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-          });
-        }
-      }
-      if (day.classList.contains('today')) label += ', ' + translate('today', 'today');
-      if (isSelected) label += ', ' + translate('accessibilitySelected', 'selected');
-      const dueCount = Number.parseInt(day.dataset.dueCount, 10);
-      if (dueCount > 0) {
-        const dueCountKey = dueCount === 1 ? 'todoDueCount' : 'todoDueCountPlural';
-        const dueCountFallback = dueCount === 1 ? '{count} task due' : '{count} tasks due';
-        label += ', ' + translate(dueCountKey, dueCountFallback, { count: dueCount });
-      }
-      day.setAttribute('aria-label', label);
+      day.setAttribute('aria-label', buildCalendarDayLabel(day, isSelected));
       day.tabIndex = day === selectedDay && !isDisabled ? 0 : -1;
     });
   }
