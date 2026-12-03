@@ -90,21 +90,24 @@
     });
   }
 
+  function ensureSrOnlyModalLabel(modal, text) {
+    let label = modal.querySelector('[data-accessibility-modal-label]');
+    if (!label) {
+      label = document.createElement('span');
+      label.className = 'sr-only';
+      label.setAttribute('data-accessibility-modal-label', '');
+      modal.prepend(label);
+    }
+    // Assigning textContent always mutates, and the DOM observer calls
+    // syncModals again. Skip the write when the label is already correct.
+    if (label.textContent !== text) label.textContent = text;
+    if (!label.id) label.id = modal.id + '-accessibility-label';
+    return label;
+  }
+
   function getModalLabelElement(modal, def) {
     if (def?.labelKey) {
-      let label = modal.querySelector('[data-accessibility-modal-label]');
-      if (!label) {
-        label = document.createElement('span');
-        label.className = 'sr-only';
-        label.setAttribute('data-accessibility-modal-label', '');
-        modal.prepend(label);
-      }
-      const labelText = translate(def.labelKey, def.labelKey);
-      // Assigning textContent always mutates, and the DOM observer calls
-      // syncModals again. Skip the write when the label is already correct.
-      if (label.textContent !== labelText) label.textContent = labelText;
-      if (!label.id) label.id = modal.id + '-accessibility-label';
-      return label;
+      return ensureSrOnlyModalLabel(modal, translate(def.labelKey, def.labelKey));
     }
 
     const heading = modal.querySelector('h1, h2, h3, h4, h5, h6');
@@ -113,17 +116,7 @@
       return heading;
     }
 
-    let label = modal.querySelector('[data-accessibility-modal-label]');
-    if (!label) {
-      label = document.createElement('span');
-      label.className = 'sr-only';
-      label.setAttribute('data-accessibility-modal-label', '');
-      modal.prepend(label);
-    }
-    const fallbackLabel = modal.title || modal.id.replaceAll('-', ' ');
-    if (label.textContent !== fallbackLabel) label.textContent = fallbackLabel;
-    if (!label.id) label.id = modal.id + '-accessibility-label';
-    return label;
+    return ensureSrOnlyModalLabel(modal, modal.title || modal.id.replaceAll('-', ' '));
   }
 
   function ensureModalSemantics(modal, def) {
