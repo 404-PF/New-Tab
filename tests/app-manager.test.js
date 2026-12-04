@@ -15,6 +15,8 @@ beforeAll(() => {
     saveOrder: order => localStorage.setItem('appOrder', JSON.stringify(order)),
     getCustomApps: () => JSON.parse(localStorage.getItem('customApps') || '[]'),
     getFolders: () => [],
+    getFolderContainingApp: appId => window.AppGridState.getFolders()
+      .find(f => Array.isArray(f.apps) && f.apps.includes(appId)) || null,
     getHiddenDefaultApps: () => JSON.parse(localStorage.getItem('hiddenDefaultApps') || '[]'),
     canHideDefaultApp: id => id !== 'settings-app',
     isDefaultHidden: id => JSON.parse(localStorage.getItem('hiddenDefaultApps') || '[]').includes(id),

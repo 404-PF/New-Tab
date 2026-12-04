@@ -373,6 +373,10 @@ const AppGridState = {
     return window.AppGridStorage ? window.AppGridStorage.loadFolders() : [];
   },
 
+  getFolderContainingApp(appId) {
+    return this.getFolders().find(f => Array.isArray(f.apps) && f.apps.includes(appId)) || null;
+  },
+
   saveFolders(folders) {
     return window.AppGridStorage ? window.AppGridStorage.saveFolders(folders) : false;
   },
