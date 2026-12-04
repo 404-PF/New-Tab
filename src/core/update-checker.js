@@ -377,9 +377,7 @@ class UpdateChecker {
       // New version available: show the update toast plus the inline About
       // result. Skip the separate manual-check toast — the single toast slot
       // means it would replace the update toast and its View Release action.
-      this.showUpdateNotification(latestRelease);
-      const message = this.formatMessage('updateManualNewVersion', { version: latestRelease.version });
-      this.showManualCheckResult(message, 'updateManualNewVersion', { version: latestRelease.version });
+      this.presentUpdateAvailable(latestRelease);
     } else if (comparison < 0) {
       // Development version
       const replacements = {
@@ -395,6 +393,14 @@ class UpdateChecker {
       this.showManualCheckNotification(message, 'success');
       this.showManualCheckResult(message, 'updateManualLatestVersion');
     }
+  }
+
+  // Show the update toast and the inline About result for a newer release.
+  // autoHide: false keeps the inline result on screen (see showManualCheckResult).
+  presentUpdateAvailable(release, { autoHide = true } = {}) {
+    this.showUpdateNotification(release);
+    const message = this.formatMessage('updateManualNewVersion', { version: release.version });
+    this.showManualCheckResult(message, 'updateManualNewVersion', { version: release.version }, { autoHide });
   }
 
   // Show manual check result. When i18nKey is provided, rebuilds re-render the
@@ -447,7 +453,7 @@ class UpdateChecker {
     aboutSection.appendChild(result);
 
     if (!stays) {
-      this._scheduleManualCheckResultAutoHide(() => this.hideManualCheckResult(), state.remaining);
+      this._scheduleTimedAutoHide('manualCheckResult', () => this.hideManualCheckResult(), state.remaining);
     }
   }
 
@@ -457,11 +463,6 @@ class UpdateChecker {
     this._manualCheckResultState = null;
     const existing = document.querySelector('.manual-check-result');
     if (existing) existing.remove();
-  }
-
-  // Schedule auto-hide for manual check result (separate timer tracking)
-  _scheduleManualCheckResultAutoHide(callback, delay) {
-    this._scheduleTimedAutoHide('manualCheckResult', callback, delay);
   }
 
   // Get update status for about section
@@ -515,13 +516,9 @@ window.onDomReady(async () => {
   if (updateChecker.shouldCheck()) {
     const update = await updateChecker.checkForUpdates();
     if (update) {
-      updateChecker.showUpdateNotification(update);
-      // The toast is a short-lived nudge; write the inline About result too
-      // so an available update always leaves a record. It must not expire:
-      // the About section is still hidden here, so a 5 s window would delete
-      // it before anyone saw it (#890).
-      const message = updateChecker.formatMessage('updateManualNewVersion', { version: update.version });
-      updateChecker.showManualCheckResult(message, 'updateManualNewVersion', { version: update.version }, { autoHide: false });
+      // The inline About result must not expire: the About section is still
+      // hidden here, so a 5 s window would delete it before anyone saw it (#890).
+      updateChecker.presentUpdateAvailable(update, { autoHide: false });
     }
   }
 });
