@@ -1187,6 +1187,14 @@ if (dateFormatPicker) {
 }
 
 // Timezone settings
+function getMaxTimeZones() {
+  return window.MAX_TIMEZONES || 5;
+}
+
+function loadSavedTimeZones() {
+  return window.loadTimeZones ? window.loadTimeZones() : [];
+}
+
 function initTimezoneSettings() {
   const picker = document.getElementById('timezone-picker');
   const optionsList = document.getElementById('timezone-options');
@@ -1274,8 +1282,8 @@ function initTimezoneSettings() {
   }
 
   function updateAddButton() {
-    const saved = window.loadTimeZones ? window.loadTimeZones() : [];
-    const atCapacity = saved.length >= (window.MAX_TIMEZONES || 5);
+    const saved = loadSavedTimeZones();
+    const atCapacity = saved.length >= getMaxTimeZones();
     const zoneId = selectedZoneId || getTypedZoneId();
     addBtn.disabled = atCapacity || !zoneId || isZoneSaved(zoneId, saved);
   }
@@ -1317,7 +1325,7 @@ function initTimezoneSettings() {
 
   function renderCurrentTimezones(options) {
     const preservePicker = Boolean(options && options.preservePicker);
-    const saved = window.loadTimeZones ? window.loadTimeZones() : [];
+    const saved = loadSavedTimeZones();
     currentList.innerHTML = '';
     saved.forEach(function (zoneId) {
       const info = zones.find(function (z) { return z.id === zoneId; });
@@ -1374,8 +1382,8 @@ function initTimezoneSettings() {
   addBtn.addEventListener('click', function () {
     const zoneId = selectedZoneId || getTypedZoneId();
     if (!zoneId) return;
-    const saved = window.loadTimeZones ? window.loadTimeZones() : [];
-    if (saved.length >= (window.MAX_TIMEZONES || 5) || isZoneSaved(zoneId, saved)) {
+    const saved = loadSavedTimeZones();
+    if (saved.length >= getMaxTimeZones() || isZoneSaved(zoneId, saved)) {
       renderCurrentTimezones();
       return;
     }
@@ -1390,7 +1398,7 @@ function initTimezoneSettings() {
     const btn = e.target.closest('button[data-zone]');
     if (btn) {
       const zoneId = btn.dataset.zone;
-      const wasSaved = window.loadTimeZones ? window.loadTimeZones().indexOf(zoneId) !== -1 : true;
+      const wasSaved = window.loadTimeZones ? loadSavedTimeZones().indexOf(zoneId) !== -1 : true;
       const removed = window.removeTimeZone ? window.removeTimeZone(zoneId) : true;
       renderCurrentTimezones();
       if (removed === false && wasSaved) {
