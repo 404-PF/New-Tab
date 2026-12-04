@@ -2,6 +2,10 @@
 
 (function () {
 
+  function getMaxTimeZones() {
+    return window.MAX_TIMEZONES || 5;
+  }
+
   // Keys included in export. Excludes transient/derived keys:
   //   iconCache_* (dynamic, derived from apps)
   //   todoReminderNotified (service-worker only, transient)
@@ -635,7 +639,7 @@
     clockSize: function (v) { return typeof v === 'string' || typeof v === 'number'; },
     clockFormat: function (v) { return typeof v === 'string'; },
     extraTimeZones: function (v) {
-      if (!Array.isArray(v) || v.length > (window.MAX_TIMEZONES || 5)) return false;
+      if (!Array.isArray(v) || v.length > getMaxTimeZones()) return false;
       // Legacy case variants such as America/NEW_YORK are accepted; they are
       // normalized on import. Any entry that normalizes to an already-seen zone
       // (including aliases) is a duplicate, so the length must be preserved.
@@ -999,10 +1003,9 @@
     if (key === 'extraTimeZones') {
       // Merge only zones the runtime accepts (any valid IANA id,
       // #1199) and preserve the five-zone limit.
-      const maxTimeZones = window.MAX_TIMEZONES || 5;
       if (typeof window.normalizeTimeZoneList !== 'function') return [];
       const zonesToMerge = (Array.isArray(current) ? current : []).concat(incoming);
-      return window.normalizeTimeZoneList(zonesToMerge).slice(0, maxTimeZones);
+      return window.normalizeTimeZoneList(zonesToMerge).slice(0, getMaxTimeZones());
     }
     if (key === 'games_recently_played') {
       // Hub MRU is most-recent-first and capped at 20 by
