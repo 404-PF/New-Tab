@@ -64,7 +64,11 @@
     return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(key) : key;
   };
 
-  const { nowMs } = window.gamesHelpers;
+  const nowMs = window.gamesHelpers?.nowMs || function () {
+    return (typeof window.performance === 'object' && typeof window.performance.now === 'function')
+      ? window.performance.now()
+      : Date.now();
+  };
 
   function tr(key) {
     return t(key) || key;
