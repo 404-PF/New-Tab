@@ -56,15 +56,14 @@
   // ===================== Helpers =====================
 
   const t = window.gamesHelpers?.t || function (key) { return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(key) : key; };
-
-  function randomInt(min, max) {
-    return Math.floor(window.GameRegistry.secureRandom() * (max - min + 1)) + min;
-  }
-
-  function nowMs() {
+  const nowMs = window.gamesHelpers?.nowMs || function () {
     return (typeof window.performance === 'object' && typeof window.performance.now === 'function')
       ? window.performance.now()
       : Date.now();
+  };
+
+  function randomInt(min, max) {
+    return Math.floor(window.GameRegistry.secureRandom() * (max - min + 1)) + min;
   }
 
   function reducedMotion() {
