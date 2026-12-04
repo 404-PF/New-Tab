@@ -27,8 +27,9 @@ function syncFocusModeLabel(indicator, enabled) {
     label.textContent = resolve('focusMode', 'Focus');
   }
 
-  indicator.setAttribute('aria-label', enabled ? resolve('focusModeExit', 'Exit Focus Mode') : resolve('focusMode', 'Focus'));
-  indicator.title = enabled ? resolve('focusModeExit', 'Exit Focus Mode') : resolve('focusMode', 'Focus');
+  const stateLabel = enabled ? resolve('focusModeExit', 'Exit Focus Mode') : resolve('focusMode', 'Focus');
+  indicator.setAttribute('aria-label', stateLabel);
+  indicator.title = stateLabel;
 }
 
 function applyFocusMode() {
