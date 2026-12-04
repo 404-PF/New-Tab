@@ -684,8 +684,7 @@ document.addEventListener('change', function (event) {
   // Foldered apps are skipped by the tile mutators, so their stacked preview
   // must be refreshed from the folder itself.
   if (window.AppFolders && typeof window.AppFolders.refreshFolderUI === 'function') {
-    const folder = window.AppGridState.getFolders()
-      .find(f => Array.isArray(f.apps) && f.apps.includes(appId));
+    const folder = window.AppGridState.getFolderContainingApp(appId);
     if (folder) window.AppFolders.refreshFolderUI(folder.id);
   }
 });

@@ -356,8 +356,7 @@ async function saveEditedAppUrl(id, url) {
   // A foldered app has no grid tile; its stacked preview and popup tiles
   // must pick up the new URL/icon instead.
   if (window.AppFolders && typeof window.AppFolders.refreshFolderUI === 'function') {
-    const folder = window.AppGridState.getFolders()
-      .find(f => Array.isArray(f.apps) && f.apps.includes(id));
+    const folder = window.AppGridState.getFolderContainingApp(id);
     if (folder) {
       window.AppFolders.refreshFolderUI(folder.id);
       if (typeof window.AppFolders.renderFolderAppsInPopup === 'function') {

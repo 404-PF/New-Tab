@@ -607,8 +607,7 @@ document.getElementById('hide-default-app').addEventListener('click', function (
     if (typeof window.removeAppIcon === 'function') window.removeAppIcon(contextTargetId);
     if (typeof window.renderDefaultAppVisibilityList === 'function') window.renderDefaultAppVisibilityList();
     if (window.AppFolders && typeof window.AppFolders.refreshFolderUI === 'function') {
-      const folder = window.AppGridState.getFolders()
-        .find(f => Array.isArray(f.apps) && f.apps.includes(contextTargetId));
+      const folder = window.AppGridState.getFolderContainingApp(contextTargetId);
       if (folder) window.AppFolders.refreshFolderUI(folder.id);
     }
   }
