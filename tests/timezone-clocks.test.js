@@ -368,7 +368,7 @@ describe('timezone clocks', () => {
     expectRejectedAddState();
   });
 
-  // #1200: selection writes a display label ("Chicago (UTC-6)") into the
+  // #1200: selection writes a display label ("Chicago (UTC-06:00)") into the
   // picker; refocusing must still show the full zone list instead of filtering
   // by a label that never matches the zone corpus.
   it('shows the full zone list when the picker is refocused after a selection (#1200)', () => {

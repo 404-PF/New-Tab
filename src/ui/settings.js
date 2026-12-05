@@ -1355,7 +1355,7 @@ function initTimezoneSettings() {
   }
 
   picker.addEventListener('focus', function () {
-    // After a selection the input holds a display label ("Chicago (UTC-6)")
+    // After a selection the input holds a display label ("Chicago (UTC-06:00)")
     // that never matches the filter corpus, so bypass it only while a zone is
     // selected; otherwise keep an in-progress search so the list stays in sync
     // with the visible query (#1200). Selecting the text makes the first
