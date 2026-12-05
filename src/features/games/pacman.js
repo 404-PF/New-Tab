@@ -206,70 +206,84 @@
     if (!parsed || parsed.length === 0 || parsed[0].length === 0) {
       return { ok: false, errors: ['maze must be a non-empty rectangle'] };
     }
-    const errors = [];
     const h = parsed.length;
     const w = parsed[0].length;
-    let dotCount = 0;
-    let pelletCount = 0;
-    let doorCount = 0;
-    let houseCount = 0;
-    let spawnDot = false;
+    const counts = countMazeTiles(parsed, w, h);
+    const errors = counts.errors;
 
+    const spawnCh = parsed[PACMAN_SPAWN.y] && parsed[PACMAN_SPAWN.y][PACMAN_SPAWN.x];
+    const spawnBlocked = !spawnCh || spawnCh === '#' || spawnCh === 'H' || spawnCh === 'D';
+    const spawnWalkable = !spawnBlocked;
+    if (spawnBlocked) errors.push('pacman spawn is not on a walkable tile');
+    const spawnDot = spawnBlocked || spawnCh === '.' || spawnCh === 'o';
+
+    if (counts.doorCount !== 1) errors.push('maze must contain exactly one ghost-house door');
+    if (counts.houseCount === 0) errors.push('maze must contain a ghost house');
+    if (counts.dotCount + counts.pelletCount - (spawnDot ? 1 : 0) <= 0) errors.push('maze must contain at least one dot');
+    if (counts.pelletCount === 0) errors.push('maze must contain at least one power pellet');
+
+    if (spawnWalkable) {
+      findUnreachableTiles(parsed, w, h).forEach(function (key) {
+        errors.push('unreachable walkable tile at ' + key);
+      });
+    }
+
+    errors.push(...checkGhostLayout(parsed));
+
+    return { ok: errors.length === 0, errors: errors };
+  }
+
+  // Counts tile types and reports unknown characters.
+  function countMazeTiles(parsed, w, h) {
+    const result = { dotCount: 0, pelletCount: 0, doorCount: 0, houseCount: 0, errors: [] };
     for (let r = 0; r < h; r++) {
       for (let c = 0; c < w; c++) {
         const ch = parsed[r][c];
         if ('#.o DH'.indexOf(ch) === -1) {
-          errors.push('unknown maze character at ' + c + ',' + r);
+          result.errors.push('unknown maze character at ' + c + ',' + r);
         }
-        if (ch === '.') dotCount++;
-        if (ch === 'o') pelletCount++;
-        if (ch === 'D') doorCount++;
-        if (ch === 'H') houseCount++;
+        if (ch === '.') result.dotCount++;
+        if (ch === 'o') result.pelletCount++;
+        if (ch === 'D') result.doorCount++;
+        if (ch === 'H') result.houseCount++;
       }
     }
+    return result;
+  }
 
-    const spawnCh = parsed[PACMAN_SPAWN.y] && parsed[PACMAN_SPAWN.y][PACMAN_SPAWN.x];
-    if (!spawnCh || spawnCh === '#' || spawnCh === 'H' || spawnCh === 'D') {
-      errors.push('pacman spawn is not on a walkable tile');
-      spawnDot = true;
-    } else if (spawnCh === '.' || spawnCh === 'o') {
-      spawnDot = true;
+  // BFS over pacman-walkable tiles from spawn (door and house excluded).
+  // Returns "c,r" keys of walkable tiles that were not reached.
+  function findUnreachableTiles(parsed, w, h) {
+    const seen = new Set();
+    const stack = [{ x: PACMAN_SPAWN.x, y: PACMAN_SPAWN.y }];
+    seen.add(PACMAN_SPAWN.x + ',' + PACMAN_SPAWN.y);
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      DIRS.forEach(function (dir) {
+        const nx = cur.x + DIR_DELTA[dir].x;
+        const ny = cur.y + DIR_DELTA[dir].y;
+        const key = nx + ',' + ny;
+        if (seen.has(key) || nx < 0 || ny < 0 || nx >= w || ny >= h) return;
+        const ch = parsed[ny][nx];
+        if (ch === '#' || ch === 'H' || ch === 'D') return;
+        seen.add(key);
+        stack.push({ x: nx, y: ny });
+      });
     }
-    if (doorCount !== 1) errors.push('maze must contain exactly one ghost-house door');
-    if (houseCount === 0) errors.push('maze must contain a ghost house');
-    if (dotCount + pelletCount - (spawnDot ? 1 : 0) <= 0) errors.push('maze must contain at least one dot');
-    if (pelletCount === 0) errors.push('maze must contain at least one power pellet');
-
-    // BFS over pacman-walkable tiles from spawn (door and house excluded).
-    if (!errors.some(function (e) { return e.indexOf('spawn') !== -1; })) {
-      const seen = new Set();
-      const stack = [{ x: PACMAN_SPAWN.x, y: PACMAN_SPAWN.y }];
-      seen.add(PACMAN_SPAWN.x + ',' + PACMAN_SPAWN.y);
-      while (stack.length > 0) {
-        const cur = stack.pop();
-        DIRS.forEach(function (dir) {
-          const nx = cur.x + DIR_DELTA[dir].x;
-          const ny = cur.y + DIR_DELTA[dir].y;
-          const key = nx + ',' + ny;
-          if (seen.has(key) || nx < 0 || ny < 0 || nx >= w || ny >= h) return;
-          const ch = parsed[ny][nx];
-          if (ch === '#' || ch === 'H' || ch === 'D') return;
-          seen.add(key);
-          stack.push({ x: nx, y: ny });
-        });
-      }
-      for (let r = 0; r < h; r++) {
-        for (let c = 0; c < w; c++) {
-          const ch = parsed[r][c];
-          if (ch === '#' || ch === 'H' || ch === 'D') continue;
-          if (!seen.has(c + ',' + r)) {
-            errors.push('unreachable walkable tile at ' + c + ',' + r);
-          }
-        }
+    const unreachable = [];
+    for (let r = 0; r < h; r++) {
+      for (let c = 0; c < w; c++) {
+        const ch = parsed[r][c];
+        if (ch === '#' || ch === 'H' || ch === 'D') continue;
+        if (!seen.has(c + ',' + r)) unreachable.push(c + ',' + r);
       }
     }
+    return unreachable;
+  }
 
-    // Ghost spawns must sit on house interior tiles.
+  // Ghost spawns must sit on house interior tiles; door must be at its expected tile.
+  function checkGhostLayout(parsed) {
+    const errors = [];
     HOUSE_SPAWNS.forEach(function (spawn, i) {
       const ch = parsed[spawn.y] && parsed[spawn.y][spawn.x];
       if (ch !== 'H') errors.push('ghost spawn ' + i + ' is not inside the house');
@@ -277,8 +291,7 @@
     if (tileCharOn(parsed, DOOR_TILE.x, DOOR_TILE.y) !== 'D') {
       errors.push('ghost-house door is not at the expected tile');
     }
-
-    return { ok: errors.length === 0, errors: errors };
+    return errors;
   }
 
   function tileCharOn(parsed, c, r) {
