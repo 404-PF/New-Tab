@@ -207,6 +207,47 @@ body.glass-liquid :is(
   z-index: 1;
 }
 
+/* ===========================================================
+   Search bar (#search-bar). It takes the same translucent tint and warp as
+   the motto pill in both themes. core.css gives .search-bar and its wrapper
+   isolation: isolate, and an isolated ancestor stops the warp from sampling
+   the wallpaper, so both are reset while the effect is on. The wrapper keeps
+   its stacking context through z-index instead, except while focused, where
+   its own focus z-index applies. The ID is needed because glass.css's light
+   theme :is() group carries an ID-level argument (#motto-container) that
+   would otherwise win the backdrop-filter and fill.
+   =========================================================== */
+body.glass-liquid .search-bar-wrapper:not(:focus-within) {
+  isolation: auto;
+  z-index: 0;
+}
+
+body.glass-liquid #search-bar.glass--liquid {
+  isolation: auto;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body.glass-liquid #search-bar.glass--liquid input {
+  color: rgba(255, 255, 255, 0.95);
+}
+
+body.glass-liquid #search-bar.glass--liquid input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+body.glass-liquid.light-theme #search-bar.glass--liquid {
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+body.glass-liquid #search-bar.glass--liquid > :not(.glass__warp):not(.glass__highlight):not(.glass__over-light):not(.glass__hover) {
+  position: relative;
+  z-index: 1;
+}
+
 /* ---- Tier-2 surfaces (#1158) ---------------------------------------------
    The settings dialog, Add App dialog, folder popup, context menu, search
    history popover and toasts carry data-liquid-glass="panel" (static markup

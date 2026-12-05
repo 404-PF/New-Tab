@@ -438,8 +438,8 @@
 
   // The tier-1 hero surfaces (#1157) are marked with their own size class so
   // enhanceAll()/the observer inject the glass layers exactly like the app
-  // icons; the same selectors drive mouse elasticity. The search bar and clock
-  // are not heroes and stay on the plain Classic markup.
+  // icons; the same selectors drive mouse elasticity. The clock is not a hero
+  // and stays on the plain Classic markup.
   const HERO_GLASS = [
     { selector: '#motto-container', sizeClass: 'panel' },
     { selector: '#weather-widget', sizeClass: 'panel' },
@@ -452,7 +452,10 @@
     { selector: '#refresh-motto-btn', sizeClass: 'pill' },
     { selector: '#copy-motto-btn', sizeClass: 'pill' }
   ];
-  const GLASS_MARKED = HERO_GLASS.concat(MOTTO_BUTTON_GLASS);
+  // The search bar takes the pill glass but stays out of the elasticity set so
+  // typing does not make it drift with the pointer.
+  const SEARCH_GLASS = [{ selector: '.search-bar', sizeClass: 'pill' }];
+  const GLASS_MARKED = HERO_GLASS.concat(MOTTO_BUTTON_GLASS, SEARCH_GLASS);
   const ELASTIC_RADIUS = 320;
   const ELASTIC_MAX = 6;
   const SPRING = 0.14;

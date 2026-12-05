@@ -347,7 +347,7 @@ describe('liquid glass core module (#1108)', () => {
       });
     });
 
-    itWhenLiquidEnabled('marks the three heroes, leaves the search bar and clock plain, and injects warp plus highlight layers', () => {
+    itWhenLiquidEnabled('marks the three heroes and the search bar, leaves the clock plain, and injects warp plus highlight layers', () => {
       buildHeroes();
       const lg = loadLiquidGlass();
       lg.init();
@@ -360,12 +360,14 @@ describe('liquid glass core module (#1108)', () => {
         expect(el.querySelector(':scope > .glass__over-light')).not.toBeNull();
         expect(el.querySelector(':scope > .glass__hover')).not.toBeNull();
       });
-      ['.search-bar-wrapper', '#clock'].forEach((selector) => {
-        const el = document.querySelector(selector);
-        expect(el.hasAttribute('data-liquid-glass')).toBe(false);
-        expect(el.classList.contains('glass--liquid')).toBe(false);
-        expect(el.querySelector('.glass__warp')).toBeNull();
-      });
+      const search = document.querySelector('.search-bar');
+      expect(search.getAttribute('data-liquid-glass')).toBe('pill');
+      expect(search.classList.contains('glass--liquid')).toBe(true);
+      expect(search.querySelector(':scope > .glass__warp')).not.toBeNull();
+      const clock = document.querySelector('#clock');
+      expect(clock.hasAttribute('data-liquid-glass')).toBe(false);
+      expect(clock.classList.contains('glass--liquid')).toBe(false);
+      expect(clock.querySelector('.glass__warp')).toBeNull();
     });
 
     itWhenLiquidEnabled('defers marking a hero that is still in its fadeSlideUp entrance', async () => {
@@ -521,9 +523,9 @@ describe('liquid glass core module (#1108)', () => {
     describe('css neutralization', () => {
       const css = readFileSync('css/liquid-glass.css', 'utf8');
 
-      it('keeps the search bar and clock out of the hero styling', () => {
-        expect(css).not.toContain('search-bar-wrapper');
+      it('keeps the clock out of the hero styling and the search bar on its own pill rules', () => {
         expect(css).not.toMatch(/#clock/);
+        expect(css).toMatch(/body\.glass-liquid #search-bar\.glass--liquid\s*\{[^}]*backdrop-filter:\s*none/);
       });
 
       it('outranks the ID-scoped light-theme motto backdrop stack', () => {
