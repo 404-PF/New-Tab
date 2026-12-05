@@ -483,6 +483,7 @@ describe('timezone clocks', () => {
       });
       try {
         expect(optionLabel('America/Chicago')).toBe('Chicago (UTC-06:00)');
+        expect(optionLabel('America/Bogota')).not.toContain('NaN');
       } finally {
         spy.mockRestore();
       }

@@ -1256,12 +1256,14 @@ function initTimezoneSettings() {
       const minutes = Number(match[2]) * 60 + (match[3] ? Number(match[3]) : 0);
       return match[1] === '-' ? -minutes : minutes;
     } catch {
-      return zone.offset * 60;
+      // Only shortlisted zones carry a static offset; others return null.
+      return typeof zone.offset === 'number' ? zone.offset * 60 : null;
     }
   }
 
   function getZoneLabel(zone) {
     const minutes = getCurrentOffsetMinutes(zone);
+    if (minutes === null) return zone.city;
     const abs = Math.abs(minutes);
     const hh = String(Math.floor(abs / 60)).padStart(2, '0');
     const mm = String(abs % 60).padStart(2, '0');
