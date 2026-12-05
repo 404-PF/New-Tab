@@ -139,17 +139,10 @@
     _resetForTests
   };
 
-  try {
+  if (typeof window !== 'undefined') {
     window.EmbeddingRegistry = api;
-  } catch {
-    // ignore
   }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // browser without module: ignore
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();

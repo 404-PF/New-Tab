@@ -46,17 +46,10 @@
     loadItemVectors: base.loadItemVectors
   };
 
-  try {
+  if (typeof window !== 'undefined') {
     window.NotesSemanticSearch = api;
-  } catch {
-    // ignore
   }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // ignore
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();
