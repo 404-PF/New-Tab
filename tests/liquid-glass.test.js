@@ -321,7 +321,7 @@ describe('liquid glass core module (#1108)', () => {
         '<div class="container">' +
         '<div id="clock" class="clock"><span id="clock-time"></span><span id="date"></span></div>' +
         '<div class="search-bar-wrapper" role="search">' +
-        '<div class="search-bar"><input type="text"></div>' +
+        '<div id="search-bar" class="search-bar"><input type="text"></div>' +
         '<div class="search-provider-bar"></div>' +
         '</div>' +
         '</div>' +
@@ -347,7 +347,7 @@ describe('liquid glass core module (#1108)', () => {
       });
     });
 
-    itWhenLiquidEnabled('marks the three heroes, leaves the search bar and clock plain, and injects warp plus highlight layers', () => {
+    itWhenLiquidEnabled('marks the three heroes and the search bar, leaves the clock plain, and injects warp plus highlight layers', () => {
       buildHeroes();
       const lg = loadLiquidGlass();
       lg.init();
@@ -360,12 +360,31 @@ describe('liquid glass core module (#1108)', () => {
         expect(el.querySelector(':scope > .glass__over-light')).not.toBeNull();
         expect(el.querySelector(':scope > .glass__hover')).not.toBeNull();
       });
-      ['.search-bar-wrapper', '#clock'].forEach((selector) => {
-        const el = document.querySelector(selector);
-        expect(el.hasAttribute('data-liquid-glass')).toBe(false);
-        expect(el.classList.contains('glass--liquid')).toBe(false);
-        expect(el.querySelector('.glass__warp')).toBeNull();
-      });
+      const search = document.querySelector('#search-bar');
+      expect(search.getAttribute('data-liquid-glass')).toBe('pill');
+      expect(search.classList.contains('glass--liquid')).toBe(true);
+      expect(search.querySelector(':scope > .glass__warp')).not.toBeNull();
+      const clock = document.querySelector('#clock');
+      expect(clock.hasAttribute('data-liquid-glass')).toBe(false);
+      expect(clock.classList.contains('glass--liquid')).toBe(false);
+      expect(clock.querySelector('.glass__warp')).toBeNull();
+    });
+
+    itWhenLiquidEnabled('defers the search bar until its wrapper finishes fadeSlideUp', async () => {
+      buildHeroes();
+      const wrapper = document.querySelector('.search-bar-wrapper');
+      const search = document.querySelector('#search-bar');
+      let running = true;
+      wrapper.getAnimations = () => (running ? [{ animationName: 'fadeSlideUp' }] : []);
+      loadLiquidGlass();
+      expect(search.hasAttribute('data-liquid-glass')).toBe(false);
+
+      running = false;
+      const done = new Event('animationend');
+      done.animationName = 'fadeSlideUp';
+      wrapper.dispatchEvent(done);
+      expect(search.getAttribute('data-liquid-glass')).toBe('pill');
+      await vi.waitFor(() => expect(search.querySelector(':scope > .glass__warp')).not.toBeNull());
     });
 
     itWhenLiquidEnabled('defers marking a hero that is still in its fadeSlideUp entrance', async () => {
@@ -521,9 +540,9 @@ describe('liquid glass core module (#1108)', () => {
     describe('css neutralization', () => {
       const css = readFileSync('css/liquid-glass.css', 'utf8');
 
-      it('keeps the search bar and clock out of the hero styling', () => {
-        expect(css).not.toContain('search-bar-wrapper');
+      it('keeps the clock out of the hero styling and the search bar on its own pill rules', () => {
         expect(css).not.toMatch(/#clock/);
+        expect(css).toMatch(/body\.glass-liquid #search-bar\.glass--liquid\s*\{[^}]*backdrop-filter:\s*none/);
       });
 
       it('outranks the ID-scoped light-theme motto backdrop stack', () => {
