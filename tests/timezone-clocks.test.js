@@ -440,4 +440,52 @@ describe('timezone clocks', () => {
     expect(optionsList.hidden).toBe(false);
     expect(optionsList.querySelectorAll('button[data-zone]').length).toBe(filteredCount);
   });
+
+  describe('picker offset labels', () => {
+    function optionLabel(zoneId) {
+      const picker = document.getElementById('timezone-picker');
+      picker.dispatchEvent(new Event('focus'));
+      picker.value = zoneId;
+      picker.dispatchEvent(new Event('input'));
+      const option = document.querySelector('#timezone-options button[data-zone="' + zoneId + '"]');
+      return option ? option.textContent : null;
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('formats whole, zero, positive fractional, and negative fractional offsets (January, no DST)', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2027-01-15T12:00:00Z'));
+      setupClocks();
+
+      expect(optionLabel('America/Chicago')).toBe('Chicago (UTC-06:00)');
+      expect(optionLabel('Europe/London')).toBe('London (UTC+00:00)');
+      expect(optionLabel('Asia/Kolkata')).toBe('Mumbai (UTC+05:30)');
+      expect(optionLabel('America/St_Johns')).toMatch(/ \(UTC-03:30\)$/);
+    });
+
+    it('reflects daylight saving time in the current offset', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2027-07-15T12:00:00Z'));
+      setupClocks();
+
+      expect(optionLabel('America/Chicago')).toBe('Chicago (UTC-05:00)');
+    });
+
+    it('falls back to the static zone offset when Intl cannot compute the current one', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2027-07-15T12:00:00Z'));
+      setupClocks();
+      const spy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function () {
+        throw new Error('Intl unavailable');
+      });
+      try {
+        expect(optionLabel('America/Chicago')).toBe('Chicago (UTC-06:00)');
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
 });
