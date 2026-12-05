@@ -115,7 +115,9 @@
     ensureScripts: ensureScripts
   };
 
-  window.EmbeddingScripts = api;
+  if (typeof window !== 'undefined') {
+    window.EmbeddingScripts = api;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

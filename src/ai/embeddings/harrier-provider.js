@@ -153,7 +153,9 @@
     registerHarrierProvider
   };
 
-  window.HarrierProvider = api;
+  if (typeof window !== 'undefined') {
+    window.HarrierProvider = api;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

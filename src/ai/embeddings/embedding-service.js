@@ -737,7 +737,9 @@
     _resetForTests
   };
 
-  window.EmbeddingService = api;
+  if (typeof window !== 'undefined') {
+    window.EmbeddingService = api;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

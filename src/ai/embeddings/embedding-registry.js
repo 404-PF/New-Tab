@@ -139,7 +139,9 @@
     _resetForTests
   };
 
-  window.EmbeddingRegistry = api;
+  if (typeof window !== 'undefined') {
+    window.EmbeddingRegistry = api;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

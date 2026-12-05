@@ -46,7 +46,9 @@
     loadItemVectors: base.loadItemVectors
   };
 
-  window.NotesSemanticSearch = api;
+  if (typeof window !== 'undefined') {
+    window.NotesSemanticSearch = api;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

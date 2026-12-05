@@ -484,10 +484,12 @@
     collection: 'apps'
   });
 
-  window.NotesVectorCache = NotesVectorCache;
-  window.TodoVectorCache = TodoVectorCache;
-  window.AppVectorCache = AppVectorCache;
-  window.createVectorCache = createVectorCache;
+  if (typeof window !== 'undefined') {
+    window.NotesVectorCache = NotesVectorCache;
+    window.TodoVectorCache = TodoVectorCache;
+    window.AppVectorCache = AppVectorCache;
+    window.createVectorCache = createVectorCache;
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = NotesVectorCache;
   }
