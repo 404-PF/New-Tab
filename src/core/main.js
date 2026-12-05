@@ -762,7 +762,7 @@ function getProviderUrl(providerId, query) {
   const all = getAllProviders();
   const provider = all[providerId];
   if (!provider || !isValidProviderUrl(provider.url)) return null;
-  return provider.url.replace('{query}', encodeURIComponent(query));
+  return provider.url.replaceAll('{query}', encodeURIComponent(query));
 }
 
 function getActiveProviderUrl(query) {
@@ -787,7 +787,7 @@ function getProviderSuggestionEndpoint(providerId, query) {
       const customProvider = loadCustomProviders().find(function (p) { return p.id === providerId; });
       const template = customProvider && customProvider.suggestionsUrl;
       if (!template || !isValidCustomSuggestionsUrl(template)) return null;
-      return template.replace('{query}', encodedQuery);
+      return template.replaceAll('{query}', encodedQuery);
     }
   }
 }
