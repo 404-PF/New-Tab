@@ -1244,7 +1244,7 @@ function initTimezoneSettings() {
   const IDLE_OPTION_LIMIT = 40;
   const MATCH_OPTION_LIMIT = 100;
 
-  function getCurrentOffset(zone) {
+  function getCurrentOffsetMinutes(zone) {
     try {
       const parts = new Intl.DateTimeFormat('en-US', {
         timeZone: zone.id,
@@ -1253,16 +1253,21 @@ function initTimezoneSettings() {
       const timeZoneName = parts.find(function (part) { return part.type === 'timeZoneName'; });
       const match = timeZoneName && timeZoneName.value.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
       if (!match) return 0;
-      const offset = Number(match[2]) + (match[3] ? Number(match[3]) / 60 : 0);
-      return match[1] === '-' ? -offset : offset;
+      const minutes = Number(match[2]) * 60 + (match[3] ? Number(match[3]) : 0);
+      return match[1] === '-' ? -minutes : minutes;
     } catch {
-      return zone.offset;
+      // Only shortlisted zones carry a static offset; others return null.
+      return typeof zone.offset === 'number' ? zone.offset * 60 : null;
     }
   }
 
   function getZoneLabel(zone) {
-    const offset = getCurrentOffset(zone);
-    return zone.city + ' (UTC' + (offset >= 0 ? '+' : '') + offset + ')';
+    const minutes = getCurrentOffsetMinutes(zone);
+    if (minutes === null) return zone.city;
+    const abs = Math.abs(minutes);
+    const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+    const mm = String(abs % 60).padStart(2, '0');
+    return zone.city + ' (UTC' + (minutes < 0 ? '-' : '+') + hh + ':' + mm + ')';
   }
 
   // A typed id the picker list may not contain (Intl.supportedValuesOf omits
@@ -1352,7 +1357,7 @@ function initTimezoneSettings() {
   }
 
   picker.addEventListener('focus', function () {
-    // After a selection the input holds a display label ("Chicago (UTC-6)")
+    // After a selection the input holds a display label ("Chicago (UTC-06:00)")
     // that never matches the filter corpus, so bypass it only while a zone is
     // selected; otherwise keep an in-progress search so the list stays in sync
     // with the visible query (#1200). Selecting the text makes the first
