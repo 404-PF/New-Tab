@@ -83,6 +83,13 @@ function json(status, body, extra = {}) {
   });
 }
 
+function errorJson(status, message, extra) {
+  return json(status, { error: { message, code: status } }, extra);
+}
+
+const INVALID_JSON_MESSAGE = 'Invalid JSON body';
+const BODY_TOO_LARGE_MESSAGE = 'Request body too large';
+
 // Fallback per-IP fixed window: one Map per isolate, used only when the
 // durable [[ratelimits]] binding in wrangler.toml is not configured.
 const rateLimitBuckets = new Map();
@@ -262,13 +269,13 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     if (request.method !== 'POST') {
-      return json(405, { error: { message: 'Method not allowed', code: 405 } });
+      return errorJson(405, 'Method not allowed');
     }
 
     const presentedToken = request.headers.get(TOKEN_HEADER);
     const expectedToken = typeof env?.EXTENSION_TOKEN === 'string' ? env.EXTENSION_TOKEN : '';
     if (!expectedToken || presentedToken !== expectedToken) {
-      return json(401, { error: { message: 'Unauthorized', code: 401 } });
+      return errorJson(401, 'Unauthorized');
     }
 
     // Rate-limit after the token check so unauthenticated requests cannot
@@ -276,46 +283,42 @@ export default {
     const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
     const retryAfterSeconds = await checkRateLimit(clientIp, env, Date.now());
     if (retryAfterSeconds !== null) {
-      return json(
-        429,
-        { error: { message: 'Too many requests', code: 429 } },
-        { 'Retry-After': String(retryAfterSeconds) }
-      );
+      return errorJson(429, 'Too many requests', { 'Retry-After': String(retryAfterSeconds) });
     }
 
     const declaredLength = Number(request.headers.get('Content-Length'));
     if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-      return json(413, { error: { message: 'Request body too large', code: 413 } });
+      return errorJson(413, BODY_TOO_LARGE_MESSAGE);
     }
 
     let bodyRead;
     try {
       bodyRead = await readBodyText(request);
     } catch {
-      return json(400, { error: { message: 'Invalid JSON body', code: 400 } });
+      return errorJson(400, INVALID_JSON_MESSAGE);
     }
 
     if (bodyRead.tooLarge) {
-      return json(413, { error: { message: 'Request body too large', code: 413 } });
+      return errorJson(413, BODY_TOO_LARGE_MESSAGE);
     }
 
     let body;
     try {
       body = JSON.parse(bodyRead.text);
     } catch {
-      return json(400, { error: { message: 'Invalid JSON body', code: 400 } });
+      return errorJson(400, INVALID_JSON_MESSAGE);
     }
 
     if (!body || typeof body !== 'object') {
-      return json(400, { error: { message: 'Invalid JSON body', code: 400 } });
+      return errorJson(400, INVALID_JSON_MESSAGE);
     }
 
     const messages = Array.isArray(body.messages) ? body.messages : [];
     if (messages.length === 0) {
-      return json(400, { error: { message: 'messages is required', code: 400 } });
+      return errorJson(400, 'messages is required');
     }
     if (messages.length > MAX_MESSAGES) {
-      return json(400, { error: { message: `messages exceeds limit of ${MAX_MESSAGES}`, code: 400 } });
+      return errorJson(400, `messages exceeds limit of ${MAX_MESSAGES}`);
     }
     if (!messages.every(m =>
       m
@@ -324,7 +327,7 @@ export default {
       && ['user', 'assistant', 'system'].includes(m.role)
       && typeof m.content === 'string'
     )) {
-      return json(400, { error: { message: 'each message must have a supported role and string content', code: 400 } });
+      return errorJson(400, 'each message must have a supported role and string content');
     }
 
     const model = ALLOWED_MODELS.has(body.model) ? body.model : 'openrouter/free';
@@ -379,7 +382,7 @@ export default {
         body: JSON.stringify(upstreamBody)
       });
     } catch {
-      return json(502, { error: { message: 'Upstream request failed', code: 502 } });
+      return errorJson(502, 'Upstream request failed');
     }
 
     const headers = new Headers(CORS_HEADERS);
