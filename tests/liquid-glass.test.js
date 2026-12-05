@@ -321,7 +321,7 @@ describe('liquid glass core module (#1108)', () => {
         '<div class="container">' +
         '<div id="clock" class="clock"><span id="clock-time"></span><span id="date"></span></div>' +
         '<div class="search-bar-wrapper" role="search">' +
-        '<div class="search-bar"><input type="text"></div>' +
+        '<div id="search-bar" class="search-bar"><input type="text"></div>' +
         '<div class="search-provider-bar"></div>' +
         '</div>' +
         '</div>' +
@@ -360,7 +360,7 @@ describe('liquid glass core module (#1108)', () => {
         expect(el.querySelector(':scope > .glass__over-light')).not.toBeNull();
         expect(el.querySelector(':scope > .glass__hover')).not.toBeNull();
       });
-      const search = document.querySelector('.search-bar');
+      const search = document.querySelector('#search-bar');
       expect(search.getAttribute('data-liquid-glass')).toBe('pill');
       expect(search.classList.contains('glass--liquid')).toBe(true);
       expect(search.querySelector(':scope > .glass__warp')).not.toBeNull();
@@ -368,6 +368,23 @@ describe('liquid glass core module (#1108)', () => {
       expect(clock.hasAttribute('data-liquid-glass')).toBe(false);
       expect(clock.classList.contains('glass--liquid')).toBe(false);
       expect(clock.querySelector('.glass__warp')).toBeNull();
+    });
+
+    itWhenLiquidEnabled('defers the search bar until its wrapper finishes fadeSlideUp', async () => {
+      buildHeroes();
+      const wrapper = document.querySelector('.search-bar-wrapper');
+      const search = document.querySelector('#search-bar');
+      let running = true;
+      wrapper.getAnimations = () => (running ? [{ animationName: 'fadeSlideUp' }] : []);
+      loadLiquidGlass();
+      expect(search.hasAttribute('data-liquid-glass')).toBe(false);
+
+      running = false;
+      const done = new Event('animationend');
+      done.animationName = 'fadeSlideUp';
+      wrapper.dispatchEvent(done);
+      expect(search.getAttribute('data-liquid-glass')).toBe('pill');
+      await vi.waitFor(() => expect(search.querySelector(':scope > .glass__warp')).not.toBeNull());
     });
 
     itWhenLiquidEnabled('defers marking a hero that is still in its fadeSlideUp entrance', async () => {

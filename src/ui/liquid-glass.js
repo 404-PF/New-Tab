@@ -453,8 +453,11 @@
     { selector: '#copy-motto-btn', sizeClass: 'pill' }
   ];
   // The search bar takes the pill glass but stays out of the elasticity set so
-  // typing does not make it drift with the pointer.
-  const SEARCH_GLASS = [{ selector: '.search-bar', sizeClass: 'pill' }];
+  // typing does not make it drift with the pointer. Its fadeSlideUp entrance
+  // runs on the wrapper, so the marker waits on that element instead.
+  const SEARCH_GLASS = [
+    { selector: '.search-bar', sizeClass: 'pill', entrance: '.search-bar-wrapper' }
+  ];
   const GLASS_MARKED = HERO_GLASS.concat(MOTTO_BUTTON_GLASS, SEARCH_GLASS);
   const ELASTIC_RADIUS = 320;
   const ELASTIC_MAX = 6;
@@ -602,13 +605,15 @@
     if (!isLiquid() || isReducedMotion()) return;
     GLASS_MARKED.forEach((hero) => {
       const el = document.querySelector(hero.selector);
-      if (!el || el.hasAttribute(ATTR) || entranceWaiters.has(el)) return;
+      if (!el || el.hasAttribute(ATTR)) return;
+      const anchor = (hero.entrance && document.querySelector(hero.entrance)) || el;
+      if (entranceWaiters.has(anchor)) return;
       if (MOTTO_BUTTON_GLASS.includes(hero)) {
         const pill = document.querySelector('#motto-container');
         if (!pill || !pill.hasAttribute(ATTR)) return;
       }
-      if (hasEntranceAnimation(el)) {
-        whenEntranceSettled(el, () => {
+      if (hasEntranceAnimation(anchor)) {
+        whenEntranceSettled(anchor, () => {
           if (isLiquid() && !isReducedMotion() && !el.hasAttribute(ATTR)) {
             el.setAttribute(ATTR, hero.sizeClass);
             markHeroWidgets();

@@ -217,15 +217,18 @@ body.glass-liquid :is(
    theme :is() group carries an ID-level argument (#motto-container) that
    would otherwise win the backdrop-filter and fill.
    =========================================================== */
-body.glass-liquid .search-bar-wrapper:not(:focus-within) {
+body.glass-liquid .search-bar-wrapper {
   isolation: auto;
+}
+
+body.glass-liquid .search-bar-wrapper:not(:focus-within) {
   z-index: 0;
 }
 
 body.glass-liquid #search-bar.glass--liquid {
   isolation: auto;
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   color: rgba(255, 255, 255, 0.95);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
