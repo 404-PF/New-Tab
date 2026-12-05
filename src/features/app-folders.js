@@ -136,7 +136,6 @@
   function renderFolderContents(folder, grid) {
     grid.innerHTML = '';
     const apps = getFolderAppData(folder);
-    const appMap = Object.fromEntries(apps.map(a => [a.id, a]));
 
     if (apps.length === 0) {
       const empty = document.createElement('div');
@@ -149,10 +148,7 @@
 
     const openInNewTab = window.readDefaultOnFlag('openAppsInNewTab');
 
-    folder.apps.forEach(appId => {
-      const app = appMap[appId];
-      if (!app) return;
-
+    apps.forEach(app => {
       const displayName = window.AppGridState.getAppDisplayName(app);
       const iconUrl = app.cachedIcon || app.icon || '';
 
