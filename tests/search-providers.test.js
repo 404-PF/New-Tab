@@ -265,6 +265,15 @@ describe('Search providers - URL generation', () => {
     expect(url).toBe('https://custom.com/find?q=test%20query');
   });
 
+  it('getActiveProviderUrl replaces every {query} placeholder in a custom provider', async () => {
+    await addCustomProvider('Repeated', 'https://x.example/?q={query}&fallback={query}');
+    const custom = loadCustomProviders();
+    saveActiveProvider(custom[custom.length - 1].id);
+
+    const url = getActiveProviderUrl('a b');
+    expect(url).toBe('https://x.example/?q=a%20b&fallback=a%20b');
+  });
+
   it('getActiveProviderUrl returns null for invalid provider', () => {
     saveActiveProvider('nonexistent');
     expect(getActiveProviderUrl('query')).toBeNull();
