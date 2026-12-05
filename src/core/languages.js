@@ -1678,25 +1678,16 @@ function sweepLanguage(lang) {
     }
   });
 
-  // Update all elements with data-i18n-placeholder attribute
-  const placeholderElements = document.querySelectorAll('[data-i18n-placeholder]');
-  placeholderElements.forEach(element => {
-    const key = element.getAttribute('data-i18n-placeholder');
-    element.placeholder = getTranslation(lang, key);
-  });
-
-  // Update all elements with data-i18n-title attribute
-  const titleElements = document.querySelectorAll('[data-i18n-title]');
-  titleElements.forEach(element => {
-    const key = element.getAttribute('data-i18n-title');
-    element.setAttribute('title', getTranslation(lang, key));
-  });
-
-  // Update all elements with data-i18n-aria-label attribute
-  const ariaLabelElements = document.querySelectorAll('[data-i18n-aria-label]');
-  ariaLabelElements.forEach(element => {
-    const key = element.getAttribute('data-i18n-aria-label');
-    element.setAttribute('aria-label', getTranslation(lang, key));
+  // Update elements carrying data-i18n-<attr> key attributes (placeholder, title, aria-label)
+  const attributePasses = [
+    ['data-i18n-placeholder', 'placeholder'],
+    ['data-i18n-title', 'title'],
+    ['data-i18n-aria-label', 'aria-label']
+  ];
+  attributePasses.forEach(([keyAttr, targetAttr]) => {
+    document.querySelectorAll(`[${keyAttr}]`).forEach(element => {
+      element.setAttribute(targetAttr, getTranslation(lang, element.getAttribute(keyAttr)));
+    });
   });
 
   // Update any dynamic content that might have been added after initial load
