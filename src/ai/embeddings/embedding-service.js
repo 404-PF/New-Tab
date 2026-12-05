@@ -737,17 +737,8 @@
     _resetForTests
   };
 
-  try {
-    window.EmbeddingService = api;
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // ignore
+  window.EmbeddingService = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();

@@ -333,17 +333,8 @@
     clearCache
   };
 
-  try {
-    window.AppSemanticSearch = api;
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // ignore
+  window.AppSemanticSearch = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();

@@ -509,17 +509,8 @@
   api.rankNotesForQuery = rankItemsForQuery;
   api.selectContextItems = selectContextNotes;
 
-  try {
-    window.HybridRanker = api;
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // ignore
+  window.HybridRanker = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();

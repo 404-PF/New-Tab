@@ -115,17 +115,8 @@
     ensureScripts: ensureScripts
   };
 
-  try {
-    window.EmbeddingScripts = api;
-  } catch {
-    // ignore
-  }
-
-  try {
-    if (typeof module !== 'undefined' && module.exports) {
-      module.exports = api;
-    }
-  } catch {
-    // ignore
+  window.EmbeddingScripts = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
   }
 })();
