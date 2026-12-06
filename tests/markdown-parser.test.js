@@ -28,6 +28,16 @@ describe('MarkdownParser URL sanitization', () => {
     expect(image).not.toContain('%20');
   });
 
+  it('handles escaped quotes, parentheses inside titles, and angle-bracket destinations', () => {
+    const escaped = MarkdownParser.parse('[x](https://a.test/p \'John\\\'s link\')');
+    const parens = MarkdownParser.parse('[x](https://a.test/p "a ) b")');
+    const bracketed = MarkdownParser.parse('[x](<https://a.test/p> "title")');
+
+    expect(escaped).toContain('<a href="https://a.test/p" title="John\'s link"');
+    expect(parens).toContain('<a href="https://a.test/p" title="a ) b"');
+    expect(bracketed).toContain('<a href="https://a.test/p" title="title"');
+  });
+
   it('rejects unsafe link and image protocols', () => {
     const html = MarkdownParser.parse('Bad [link](javascript:alert(1)) and ![img](javascript:alert(1))');
 

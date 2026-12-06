@@ -210,6 +210,29 @@ const MarkdownParser = (function() {
   }
 
   /**
+   * Find the closing quote for a link title whose opening quote precedes `start`.
+   * @param {string} html - HTML-escaped inline text
+   * @param {number} start - Index just after the opening quote
+   * @param {string} quote - The quote character (' or ")
+   * @returns {number} Index of the matching quote, or -1 if unterminated
+   */
+  function findClosingQuote(html, start, quote) {
+    let cursor = start;
+    while (cursor < html.length) {
+      const ch = html[cursor];
+      if (ch === '\\' && cursor + 1 < html.length) {
+        cursor += 2;
+        continue;
+      }
+      if (ch === quote) {
+        return cursor;
+      }
+      cursor++;
+    }
+    return -1;
+  }
+
+  /**
    * Find the closing parenthesis for a group whose opening '(' precedes `start`.
    * @param {string} html - HTML-escaped inline text
    * @param {number} start - Index just after the opening '('
@@ -223,6 +246,13 @@ const MarkdownParser = (function() {
       if (ch === '\\' && cursor + 1 < html.length) {
         cursor += 2;
         continue;
+      }
+      if ((ch === '"' || ch === '\'') && /\s/.test(html[cursor - 1] || '')) {
+        const quoteEnd = findClosingQuote(html, cursor + 1, ch);
+        if (quoteEnd !== -1) {
+          cursor = quoteEnd + 1;
+          continue;
+        }
       }
       if (ch === '(') {
         depth++;
@@ -304,9 +334,9 @@ const MarkdownParser = (function() {
 
       const text = html.slice(textStart, textEnd);
       const target = decodeHTML(html.slice(urlStart, cursor - 1)).trim();
-      const titleMatch = target.match(/^(\S+?)(?:\s+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?$/);
-      const url = unescapeMarkdownUrl(titleMatch ? titleMatch[1] : target);
-      const title = titleMatch ? (titleMatch[2] ?? titleMatch[3] ?? titleMatch[4] ?? '') : '';
+      const titleMatch = target.match(/^(<(?:\\.|[^<>\\\n])*>|(?:\\.|[^\s\\])+)(?:\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\.|[^()\\])*)\)))?$/);
+      const url = unescapeMarkdownUrl((titleMatch ? titleMatch[1] : target).replace(/^<(.*)>$/, '$1'));
+      const title = titleMatch ? unescapeMarkdownUrl(titleMatch[2] ?? titleMatch[3] ?? titleMatch[4] ?? '') : '';
       const titleAttr = title ? ` title="${escapeAttribute(title)}"` : '';
       const safeUrl = sanitizeMarkdownUrl(url, isImage);
 
