@@ -116,6 +116,16 @@
     return currentReduced ? 0 : duration;
   }
 
+  // Schedules hiding a static thumbnail after its crossfade. `isStale` is
+  // checked when the timer fires; returns the timer id for the caller to cancel.
+  function scheduleThumbnailHide(thumbnailEl, delayMs, isStale) {
+    return setTimeout(function () {
+      if (isStale()) return;
+      thumbnailEl.classList.add('hidden');
+      thumbnailEl.classList.remove('clearing');
+    }, delayMs);
+  }
+
   // Test hook: lets jsdom flip the preference without depending on a real
   // MediaQueryList change event. Mirrors what the browser would do.
   function _setReducedForTests(reduced) {
@@ -134,6 +144,7 @@
   window.prefersReducedMotion = prefersReducedMotion;
   window.onReducedMotionChange = onReducedMotionChange;
   window.crossfadeDelayMs = crossfadeDelayMs;
+  window.scheduleThumbnailHide = scheduleThumbnailHide;
   window._setReducedForTests = _setReducedForTests;
   window._resetSubscribersForTests = _resetSubscribersForTests;
 })();

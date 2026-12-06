@@ -565,19 +565,12 @@ function applyInteractiveBackground(bgData, loadVersion, thumbnailEl, fullEl) {
     hideBackgroundOverlay();
     thumbnailEl.classList.add('clearing');
 
-    backgroundTransitionTimeout = setTimeout(() => {
-      if (loadVersion !== backgroundLoadVersion) {
-        return;
-      }
-
-      thumbnailEl.classList.add('hidden');
-      thumbnailEl.classList.remove('clearing');
-      backgroundTransitionTimeout = null;
-      // Belt-and-suspenders: the reduced-motion early return above
-      // normally prevents this timer from being created, but the
-      // wrapper still collapses the duration if the preference
-      // flips between scheduling and firing.
-    }, crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS));
+    // crossfadeDelayMs is evaluated once here, so the delay is fixed at scheduling time.
+    backgroundTransitionTimeout = window.scheduleThumbnailHide(
+      thumbnailEl,
+      crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),
+      () => loadVersion !== backgroundLoadVersion
+    );
 
     if (window._interactiveBackground) {
       window._interactiveBackground.apply(bgData.id);
@@ -752,19 +745,12 @@ function applyVideoBackground(bgData, loadVersion, thumbnailEl, fullEl, videoEl,
       // After crossfade completes, fully hide the thumbnail
       // Use 3000ms to ensure video is fully visible before hiding thumbnail
       // This matches the 2.5s opacity transition in CSS
-      backgroundTransitionTimeout = setTimeout(() => {
-        if (isStaleVideo()) {
-          return;
-        }
-
-        thumbnailEl.classList.add('hidden');
-        thumbnailEl.classList.remove('clearing');
-        backgroundTransitionTimeout = null;
-        // Belt-and-suspenders: the reduced-motion early return above
-        // normally prevents this timer from being created, but the
-        // wrapper still collapses the duration if the preference
-        // flips between scheduling and firing.
-      }, crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS)); // Match CSS opacity transition duration
+      // Match CSS opacity transition duration
+      backgroundTransitionTimeout = window.scheduleThumbnailHide(
+        thumbnailEl,
+        crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
+        isStaleVideo
+      );
     };
 
     bindVideoHandlers(videoEl, {
@@ -861,19 +847,12 @@ function applyImageFallback(bgData, loadVersion, thumbnailEl, fullEl) {
       
       // After crossfade completes, fully hide the thumbnail
       // Use 2500ms to match the CSS clearing transition duration (2.5s opacity)
-      backgroundTransitionTimeout = setTimeout(() => {
-        if (loadVersion !== backgroundLoadVersion) {
-          return;
-        }
-
-        thumbnailEl.classList.add('hidden');
-        thumbnailEl.classList.remove('clearing');
-        backgroundTransitionTimeout = null;
-        // Belt-and-suspenders: the reduced-motion early return above
-        // normally prevents this timer from being created, but the
-        // wrapper still collapses the duration if the preference
-        // flips between scheduling and firing.
-      }, crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS)); // Match CSS clearing transition duration
+      // Match CSS clearing transition duration
+      backgroundTransitionTimeout = window.scheduleThumbnailHide(
+        thumbnailEl,
+        crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),
+        () => loadVersion !== backgroundLoadVersion
+      );
     });
   };
   fullImg.onerror = function() {
