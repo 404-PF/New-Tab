@@ -12,7 +12,7 @@
   // Retention must cover both the 30-day heatmap and getPomodoroWeeklyBreakdown,
   // which Sunday-aligns five weeks and can read as far back as today - 33.
   const RETENTION_DAYS = 34;
-  function toISO(date) { return window.formatLocalDateISO(date); }
+  const toISO = window.formatLocalDateISO;
   function coerceEntry(raw) {
     if (typeof raw === 'number' && Number.isFinite(raw)) return { sessions: Math.max(0, raw), minutes: 0 };
     if (raw && typeof raw === 'object' && !Array.isArray(raw)) {

@@ -380,9 +380,7 @@
   }
 
   // Format date as local ISO string (YYYY-MM-DD)
-  function formatDateISO(date) {
-    return window.formatLocalDateISO(date);
-  }
+  const formatDateISO = window.formatLocalDateISO;
 
   // Parse a YYYY-MM-DD date string as a local-time Date (avoids UTC shift).
   // A YYYY-MM-DD string that is also a real calendar date (rejects 2026-02-31,

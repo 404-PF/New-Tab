@@ -124,9 +124,7 @@
     return window.translate(key, fallback || key);
   }
 
-  function formatDateISO(date) {
-    return window.formatLocalDateISO(date);
-  }
+  const formatDateISO = window.formatLocalDateISO;
 
   function showToast(message, type) {
     if (typeof window.showToast === 'function') {

@@ -17,9 +17,7 @@
     return { days: {}, currentStreak: 0, longestStreak: 0 };
   }
 
-  function formatDate(d) {
-    return window.formatLocalDateISO(d);
-  }
+  const formatDate = window.formatLocalDateISO;
 
   function getToday() {
     return formatDate(new Date());
