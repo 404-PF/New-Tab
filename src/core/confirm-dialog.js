@@ -37,6 +37,7 @@
     const hideDialog = () => {
       dialog.classList.remove('ai-confirm-open');
       cleanup();
+      if (openCleanups.get(dialog) === cleanup) openCleanups.delete(dialog);
     };
 
     const handleCancel = () => {
