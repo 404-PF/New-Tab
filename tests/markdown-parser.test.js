@@ -831,6 +831,15 @@ describe('MarkdownParser inline code spans', () => {
     // Code HTML must not leak into the attribute
     expect(img.querySelector('code')).toBeNull();
   });
+
+  it('does not double-escape ampersands in image alt text', () => {
+    const html = MarkdownParser.parse('![R&D](https://a.test/i.png)');
+    const container = document.createElement('div');
+    container.innerHTML = html;
+
+    expect(container.querySelector('img').getAttribute('alt')).toBe('R&D');
+    expect(html).not.toContain('&amp;amp;');
+  });
 });
 
 describe('MarkdownParser cache-key collisions (issue #1091)', () => {
