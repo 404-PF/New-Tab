@@ -628,19 +628,13 @@
       if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
       thumbnailEl.classList.add('clearing');
 
-      customBackgroundTransitionTimeout = setTimeout(function () {
-        if (isStale() || videoEl.dataset.currentBg !== id) {
-          return;
+      customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
+        thumbnailEl,
+        crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
+        function () {
+          return isStale() || videoEl.dataset.currentBg !== id;
         }
-
-        thumbnailEl.classList.add('hidden');
-        thumbnailEl.classList.remove('clearing');
-        customBackgroundTransitionTimeout = null;
-        // Belt-and-suspenders: the reduced-motion early return above
-        // normally prevents this timer from being created, but the
-        // wrapper still collapses the duration if the preference
-        // flips between scheduling and firing.
-      }, crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS));
+      );
     }
 
     videoEl.oncanplaythrough = triggerCrossfade;
@@ -722,15 +716,11 @@
         if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
         thumbnailEl.classList.add('clearing');
 
-        customBackgroundTransitionTimeout = setTimeout(function () {
-          if (isStale()) {
-            return;
-          }
-
-          thumbnailEl.classList.add('hidden');
-          thumbnailEl.classList.remove('clearing');
-          customBackgroundTransitionTimeout = null;
-        }, crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS));
+        customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
+          thumbnailEl,
+          crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),
+          isStale
+        );
       });
     };
     fullImg.onerror = function () {
@@ -1026,13 +1016,13 @@
           const thumbEl = document.getElementById('bg-thumbnail');
           if (thumbEl && !thumbEl.classList.contains('hidden')) {
             thumbEl.classList.add('clearing');
-            customBackgroundTransitionTimeout = setTimeout(function () {
-              if (thumbEl && !thumbEl.classList.contains('hidden')) {
-                thumbEl.classList.add('hidden');
-                thumbEl.classList.remove('clearing');
+            customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
+              thumbEl,
+              crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
+              function () {
+                return thumbEl.classList.contains('hidden');
               }
-              customBackgroundTransitionTimeout = null;
-            }, crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS));
+            );
           }
         }
       }
