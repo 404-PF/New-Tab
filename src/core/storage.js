@@ -426,6 +426,28 @@
     }
   }
 
+  function restoreCacheEntry(key, hadPreviousValue, previousValue, deleteWhenAbsent) {
+    if (hadPreviousValue) {
+      cache.set(key, previousValue);
+      trackHydrationMutation(key, previousValue);
+    } else if (deleteWhenAbsent) {
+      cache.delete(key);
+      trackHydrationMutation(key, null);
+    }
+  }
+
+  function commitNativeMutation(key, rollback, failureKey) {
+    const mutation = beginMutationGeneration(key);
+    const persisted = writeNativeSnapshot(snapshotToObject(), failureKey);
+    if (!persisted) {
+      rollback();
+      reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
+    } else {
+      cleanupMutationGeneration(key, mutation.generation);
+    }
+    return persisted;
+  }
+
   function beginClearOperation(snapshot) {
     const generation = ++writeSequence;
     pendingClearOperations.set(generation, {
@@ -1032,32 +1054,16 @@
       trackHydrationMutation(key, stringValue);
 
       if (!getStorageArea()) {
-        const mutation = beginMutationGeneration(key);
-        const persisted = writeNativeSnapshot(snapshotToObject(), key);
-        if (!persisted) {
-          if (hadPreviousValue) {
-            cache.set(key, previousValue);
-            trackHydrationMutation(key, previousValue);
-          } else {
-            cache.delete(key);
-            trackHydrationMutation(key, null);
-          }
-          reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
-        } else {
-          cleanupMutationGeneration(key, mutation.generation);
-        }
-        return persisted;
+        return commitNativeMutation(
+          key,
+          () => restoreCacheEntry(key, hadPreviousValue, previousValue, true),
+          key
+        );
       }
 
       const accepted = persistSet(key, stringValue, hadPreviousValue, previousValue);
       if (!accepted) {
-        if (hadPreviousValue) {
-          cache.set(key, previousValue);
-          trackHydrationMutation(key, previousValue);
-        } else {
-          cache.delete(key);
-          trackHydrationMutation(key, null);
-        }
+        restoreCacheEntry(key, hadPreviousValue, previousValue, true);
       }
       return accepted;
     },
@@ -1071,21 +1077,11 @@
       trackHydrationMutation(key, stringValue);
 
       if (!getStorageArea()) {
-        const mutation = beginMutationGeneration(key);
-        const persisted = writeNativeSnapshot(snapshotToObject(), key);
-        if (!persisted) {
-          if (hadPreviousValue) {
-            cache.set(key, previousValue);
-            trackHydrationMutation(key, previousValue);
-          } else {
-            cache.delete(key);
-            trackHydrationMutation(key, null);
-          }
-          reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
-        } else {
-          cleanupMutationGeneration(key, mutation.generation);
-        }
-        return Promise.resolve(persisted);
+        return Promise.resolve(commitNativeMutation(
+          key,
+          () => restoreCacheEntry(key, hadPreviousValue, previousValue, true),
+          key
+        ));
       }
 
       return persistSetAsync(key, stringValue, hadPreviousValue, previousValue);
@@ -1099,18 +1095,11 @@
       trackHydrationMutation(key, null);
 
       if (!getStorageArea()) {
-        const mutation = beginMutationGeneration(key);
-        const persisted = writeNativeSnapshot(snapshotToObject(), key);
-        if (!persisted) {
-          if (hadPreviousValue) {
-            cache.set(key, previousValue);
-            trackHydrationMutation(key, previousValue);
-          }
-          reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
-        } else {
-          cleanupMutationGeneration(key, mutation.generation);
-        }
-        return Promise.resolve(persisted);
+        return Promise.resolve(commitNativeMutation(
+          key,
+          () => restoreCacheEntry(key, hadPreviousValue, previousValue, false),
+          key
+        ));
       }
 
       return persistRemoveAsync(key, hadPreviousValue, previousValue);
@@ -1124,17 +1113,10 @@
       trackHydrationMutation(key, null);
 
       if (!getStorageArea()) {
-        const mutation = beginMutationGeneration(key);
-        const persisted = writeNativeSnapshot(snapshotToObject());
-        if (!persisted) {
-          if (hadPreviousValue) {
-            cache.set(key, previousValue);
-            trackHydrationMutation(key, previousValue);
-          }
-          reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
-        } else {
-          cleanupMutationGeneration(key, mutation.generation);
-        }
+        commitNativeMutation(
+          key,
+          () => restoreCacheEntry(key, hadPreviousValue, previousValue, false)
+        );
         return;
       }
 
