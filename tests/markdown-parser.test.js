@@ -838,6 +838,7 @@ describe('MarkdownParser inline code spans', () => {
     container.innerHTML = html;
 
     expect(container.querySelector('img').getAttribute('alt')).toBe('R&D');
+    expect(html).toContain('alt="R&amp;D"');
     expect(html).not.toContain('&amp;amp;');
   });
 });
