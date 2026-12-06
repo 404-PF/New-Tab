@@ -1115,7 +1115,8 @@
       if (!getStorageArea()) {
         commitNativeMutation(
           key,
-          () => restoreCacheEntry(key, hadPreviousValue, previousValue, false)
+          () => restoreCacheEntry(key, hadPreviousValue, previousValue, false),
+          key
         );
         return;
       }
