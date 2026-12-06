@@ -162,11 +162,11 @@
     return snapshot;
   }
 
-  function writeNativeSnapshot(snapshot, failureKey) {
+  function writeNativeSnapshot(snapshot, failureKey, operation = 'set') {
     if (!nativeLocalStorage || typeof nativeLocalStorage.setItem !== 'function' ||
         typeof nativeLocalStorage.key !== 'function' || typeof nativeLocalStorage.removeItem !== 'function') {
       if (failureKey) {
-        reportStorageWriteError(failureKey, new Error('Native localStorage is unavailable'));
+        reportStorageWriteError(failureKey, new Error('Native localStorage is unavailable'), { operation });
       }
       return false;
     }
@@ -188,7 +188,7 @@
     } catch (error) {
       console.warn('Failed to mirror chrome.storage data to localStorage:', error);
       if (failureKey) {
-        reportStorageWriteError(failureKey, error);
+        reportStorageWriteError(failureKey, error, { operation });
       }
       return false;
     }
@@ -436,9 +436,9 @@
     }
   }
 
-  function commitNativeMutation(key, rollback, failureKey) {
+  function commitNativeMutation(key, rollback, failureKey, operation = 'set') {
     const mutation = beginMutationGeneration(key);
-    const persisted = writeNativeSnapshot(snapshotToObject(), failureKey);
+    const persisted = writeNativeSnapshot(snapshotToObject(), failureKey, operation);
     if (!persisted) {
       rollback();
       reconcileMutationGeneration(key, mutation.generation, mutation.previousGeneration);
@@ -1098,7 +1098,8 @@
         return Promise.resolve(commitNativeMutation(
           key,
           () => restoreCacheEntry(key, hadPreviousValue, previousValue, false),
-          key
+          key,
+          'remove'
         ));
       }
 
@@ -1116,7 +1117,8 @@
         commitNativeMutation(
           key,
           () => restoreCacheEntry(key, hadPreviousValue, previousValue, false),
-          key
+          key,
+          'remove'
         );
         return;
       }
