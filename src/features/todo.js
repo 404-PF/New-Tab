@@ -3851,55 +3851,8 @@ function handleImportFile(event) {
 
 // Show import confirmation dialog (merge vs replace)
 function showImportDialog(importedTodos) {
-  let dialog = document.getElementById('import-todos-dialog');
-  let overlay = dialog?.querySelector('.ai-confirm-overlay');
-  let cancelBtn = dialog?.querySelector('.ai-confirm-cancel');
-  let mergeBtn = document.getElementById('import-merge-btn');
-  let replaceBtn = document.getElementById('import-replace-btn');
+  if (!document.getElementById('import-todos-dialog')) return;
 
-  if (!dialog) return;
-
-  // If dialog is already open, close and reset before re-opening with new data
-  if (dialog.classList.contains('ai-confirm-open')) {
-    const newDialog = dialog.cloneNode(true);
-    dialog.parentNode?.replaceChild(newDialog, dialog);
-    newDialog.classList.remove('ai-confirm-open');
-    // Re-query after cloning to get fresh element references
-    dialog = document.getElementById('import-todos-dialog');
-    overlay = dialog?.querySelector('.ai-confirm-overlay');
-    cancelBtn = dialog?.querySelector('.ai-confirm-cancel');
-    mergeBtn = document.getElementById('import-merge-btn');
-    replaceBtn = document.getElementById('import-replace-btn');
-  }
-
-  dialog.classList.add('ai-confirm-open');
-
-  requestAnimationFrame(() => {
-    const firstBtn = dialog.querySelector('button');
-    if (firstBtn) firstBtn.focus();
-  });
-  
-  const cleanup = () => {
-    mergeBtn?.removeEventListener('click', handleMerge);
-    replaceBtn?.removeEventListener('click', handleReplace);
-    cancelBtn?.removeEventListener('click', handleCancel);
-    overlay?.removeEventListener('click', handleCancel);
-    dialog?.removeEventListener('keydown', handleKeydown);
-  };
-
-  const hideDialog = () => {
-    dialog.classList.remove('ai-confirm-open');
-    cleanup();
-  };
-
-  const handleKeydown = (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      handleCancel();
-    }
-  };
-  
   function createImportedTodo(item, order) {
     const todo = { ...item };
     todo.completed = !!item.completed;
@@ -3931,7 +3884,7 @@ function showImportDialog(importedTodos) {
     return addedCount;
   }
 
-  const handleMerge = () => {
+  const onMerge = () => {
     const existingTodos = cloneTodos(todos);
     existingTodos.forEach((t, i) => {
       if (t.order === undefined) t.order = i;
@@ -3941,7 +3894,6 @@ function showImportDialog(importedTodos) {
     closeAllInlineDatePickers();
     if (!saveTodos(existingTodos)) {
       showTodoSaveError();
-      hideDialog();
       return;
     }
 
@@ -3955,16 +3907,14 @@ function showImportDialog(importedTodos) {
     } else {
       showToast(window.translate('importNoNewTodos', 'No new todos to import.'), 'info');
     }
-    hideDialog();
   };
 
-  const handleReplace = () => {
+  const onReplace = () => {
     const newTodos = importedTodos.map((item, index) => createImportedTodo(item, index));
     
     closeAllInlineDatePickers();
     if (!saveTodos(newTodos)) {
       showTodoSaveError();
-      hideDialog();
       return;
     }
 
@@ -3974,18 +3924,15 @@ function showImportDialog(importedTodos) {
     scheduleTodoReminderCheck();
     const msg = window.translate('importSuccess', 'Imported ' + newTodos.length + ' todos successfully.', { count: newTodos.length });
     showToast(msg, 'success');
-    hideDialog();
   };
-  
-  const handleCancel = () => {
-    hideDialog();
-  };
-  
-  mergeBtn?.addEventListener('click', handleMerge);
-  replaceBtn?.addEventListener('click', handleReplace);
-  cancelBtn?.addEventListener('click', handleCancel);
-  overlay?.addEventListener('click', handleCancel);
-  dialog?.addEventListener('keydown', handleKeydown);
+
+  window.openConfirmDialog({
+    dialogId: 'import-todos-dialog',
+    mergeBtnId: 'import-merge-btn',
+    replaceBtnId: 'import-replace-btn',
+    onMerge,
+    onReplace
+  });
 }
 
 // Custom Date Picker Functionality

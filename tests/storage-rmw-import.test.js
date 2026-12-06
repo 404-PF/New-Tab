@@ -59,6 +59,7 @@ describe('settings import merge-base reseeding (issue #904)', () => {
     nativeSetItemAsync = localStorage.setItemAsync.bind(localStorage);
     nativeRemoveItemAsync = localStorage.removeItemAsync.bind(localStorage);
     injectScript('src/core/toast.js');
+    injectScript('src/core/confirm-dialog.js');
     injectScript('src/core/storage-rmw.js');
     injectScript('src/features/data-manager.js');
   });

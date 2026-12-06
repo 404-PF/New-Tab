@@ -1209,46 +1209,7 @@
   }
 
   function showImportDialog(importedData) {
-    let dialog = document.getElementById('data-import-dialog');
-    if (!dialog) return;
-
-    // Clone to clear old listeners
-    const newDialog = dialog.cloneNode(true);
-    dialog.parentNode.replaceChild(newDialog, dialog);
-    dialog = document.getElementById('data-import-dialog');
-
-    const overlay = dialog.querySelector('.ai-confirm-overlay');
-    const cancelBtn = dialog.querySelector('.ai-confirm-cancel');
-    const mergeBtn = document.getElementById('data-import-merge-btn');
-    const replaceBtn = document.getElementById('data-import-replace-btn');
-
-    dialog.classList.add('ai-confirm-open');
-
-    requestAnimationFrame(function () {
-      const firstBtn = dialog.querySelector('button');
-      if (firstBtn) firstBtn.focus();
-    });
-
-    const cleanup = function () {
-      mergeBtn.removeEventListener('click', handleMerge);
-      replaceBtn.removeEventListener('click', handleReplace);
-      cancelBtn.removeEventListener('click', handleCancel);
-      overlay.removeEventListener('click', handleCancel);
-      dialog.removeEventListener('keydown', handleKeydown);
-    };
-
-    const hideDialog = function () {
-      dialog.classList.remove('ai-confirm-open');
-      cleanup();
-    };
-
-    const handleKeydown = function (e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        handleCancel();
-      }
-    };
+    if (!document.getElementById('data-import-dialog')) return;
 
     // Writes the settings keys themselves. Runs only after the backup's
     // custom background media has been restored to IndexedDB, so an imported
@@ -1357,25 +1318,21 @@
     };
 
 
-    const handleMerge = function () {
+    const onMerge = function () {
       void applyData('merge');
-      hideDialog();
     };
 
-    const handleReplace = function () {
+    const onReplace = function () {
       void applyData('replace');
-      hideDialog();
     };
 
-    const handleCancel = function () {
-      hideDialog();
-    };
-
-    mergeBtn.addEventListener('click', handleMerge);
-    replaceBtn.addEventListener('click', handleReplace);
-    cancelBtn.addEventListener('click', handleCancel);
-    overlay.addEventListener('click', handleCancel);
-    dialog.addEventListener('keydown', handleKeydown);
+    window.openConfirmDialog({
+      dialogId: 'data-import-dialog',
+      mergeBtnId: 'data-import-merge-btn',
+      replaceBtnId: 'data-import-replace-btn',
+      onMerge,
+      onReplace
+    });
   }
 
   // --- Init ---
