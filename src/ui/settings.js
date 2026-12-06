@@ -565,8 +565,7 @@ function applyInteractiveBackground(bgData, loadVersion, thumbnailEl, fullEl) {
     hideBackgroundOverlay();
     thumbnailEl.classList.add('clearing');
 
-    // Belt-and-suspenders: crossfadeDelayMs collapses the delay if the
-    // reduced-motion preference flips between scheduling and firing.
+    // crossfadeDelayMs is evaluated once here, so the delay is fixed at scheduling time.
     backgroundTransitionTimeout = window.scheduleThumbnailHide(
       thumbnailEl,
       crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),

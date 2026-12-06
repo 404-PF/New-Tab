@@ -2,8 +2,8 @@
   const SCRIPT_BOOTSTRAP_TIMEOUT_MS = 8000;
 
   // Safe fallbacks for motion helpers. `src/core/motion.js` overwrites these
-  // with the real implementation once it loads, but keeping no-ops here lets
-  // the rest of the bootstrap pipeline tolerate a motion.js load failure.
+  // with the real implementation once it loads, but these keep the rest of the
+  // bootstrap pipeline working if motion.js fails to load.
   window.crossfadeDelayMs = window.crossfadeDelayMs || function (duration) {
     return duration;
   };
@@ -12,6 +12,13 @@
   };
   window.onReducedMotionChange = window.onReducedMotionChange || function () {
     return function () {};
+  };
+  window.scheduleThumbnailHide = window.scheduleThumbnailHide || function (thumbnailEl, delayMs, isStale) {
+    return setTimeout(function () {
+      if (isStale()) return;
+      thumbnailEl.classList.add('hidden');
+      thumbnailEl.classList.remove('clearing');
+    }, delayMs);
   };
 
   const scriptSources = [
