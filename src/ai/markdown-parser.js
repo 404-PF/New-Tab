@@ -334,7 +334,7 @@ const MarkdownParser = (function() {
 
       const text = html.slice(textStart, textEnd);
       const target = decodeHTML(html.slice(urlStart, cursor - 1)).trim();
-      const titleMatch = target.match(/^(<(?:\\.|[^<>\\\n])*>|(?:\\.|[^\s\\])+)(?:\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\.|[^()\\])*)\)))?$/);
+      const titleMatch = target.match(/^(<(?:\\.|[^<>\\\n])*>|(?:\\.|[^ \t\n\r\f\v\\])+)(?:[ \t\n\r\f\v]+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\.|[^()\\])*)\)))?$/);
       const url = unescapeMarkdownUrl((titleMatch ? titleMatch[1] : target).replace(/^<(.*)>$/, '$1'));
       const title = titleMatch ? unescapeMarkdownUrl(titleMatch[2] ?? titleMatch[3] ?? titleMatch[4] ?? '') : '';
       const titleAttr = title ? ` title="${escapeAttribute(title)}"` : '';
@@ -491,19 +491,21 @@ const MarkdownParser = (function() {
     // scan inside href/src attributes.
     html = replaceMarkdownLinksAndImages(html, applyEmphasis);
 
-    // Image alt attributes must stay plain text — injecting <code> HTML there
-    // would corrupt the markup — so restore placeholders inside alt="..." with
-    // the raw code text first (attribute-escaped).
+    // Image alt and link/image title attributes must stay plain text — injecting
+    // <code> HTML there would corrupt the markup — so restore placeholders inside
+    // alt="..." and title="..." with the raw code text first (attribute-escaped).
+    // Titles keep their backticks as literal text.
     if (codeSpans.length) {
-      html = html.replace(/alt="([^"]*)"/g, (match, altContent) => {
-        let fixed = altContent;
+      html = html.replace(/\b(alt|title)="([^"]*)"/g, (match, attrName, attrContent) => {
+        let fixed = attrContent;
+        const wrap = attrName === 'title' ? '`' : '';
         for (let i = 0; i < codeSpanTexts.length; i++) {
           const token = `\uE000${tokenNamespace}INLINE${i}\uE000`;
           if (fixed.includes(token)) {
-            fixed = fixed.split(token).join(codeSpanTexts[i].replaceAll('"', '&quot;'));
+            fixed = fixed.split(token).join(`${wrap}${codeSpanTexts[i].replaceAll('"', '&quot;')}${wrap}`);
           }
         }
-        return `alt="${fixed}"`;
+        return `${attrName}="${fixed}"`;
       });
     }
 

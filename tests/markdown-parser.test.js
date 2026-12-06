@@ -38,6 +38,22 @@ describe('MarkdownParser URL sanitization', () => {
     expect(bracketed).toContain('<a href="https://a.test/p" title="title"');
   });
 
+  it('treats only CommonMark whitespace as a title separator', () => {
+    const html = MarkdownParser.parse('[x](https://a.test/p\u00A0"q")');
+
+    expect(html).toContain('href="https://a.test/p%C2%A0%22q%22"');
+    expect(html).not.toContain('title=');
+  });
+
+  it('unescapes markdown punctuation and restores inline code inside titles', () => {
+    const escaped = MarkdownParser.parse('[x](https://a.test "a \\* b")');
+    const code = MarkdownParser.parse('[x](https://a.test/p "Use `code`")');
+
+    expect(escaped).toContain('title="a * b"');
+    expect(code).toContain('title="Use `code`"');
+    expect(code).not.toContain('<code');
+  });
+
   it('rejects unsafe link and image protocols', () => {
     const html = MarkdownParser.parse('Bad [link](javascript:alert(1)) and ![img](javascript:alert(1))');
 
