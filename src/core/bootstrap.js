@@ -26,6 +26,8 @@
     // toast.js must load before app-grid-storage.js and every feature module:
     // it is the single showToast provider all in-app notifications rely on.
     'src/core/toast.js',
+    // Shared .ai-confirm-* dialog lifecycle used by todo.js and data-manager.js.
+    'src/core/confirm-dialog.js',
     'src/core/app-grid-storage.js',
     'src/core/main.js',
     'src/features/timezone-clocks.js',

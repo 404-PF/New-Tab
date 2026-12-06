@@ -28,6 +28,7 @@ async function exportDataForTest() {
 beforeAll(() => {
   injectScript('src/core/utils.js');
   injectScript('src/core/toast.js');
+  injectScript('src/core/confirm-dialog.js');
   injectScript('src/features/timezone-clocks.js');
   injectScript('src/ai/conversation-validator.js');
   injectScript('src/features/data-manager.js');

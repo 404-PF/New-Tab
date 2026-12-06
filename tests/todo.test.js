@@ -9,6 +9,7 @@ beforeAll(() => {
   injectScript('src/core/utils.js');
   // toast.js provides window.showToast for todo save-error notifications.
   injectScript('src/core/toast.js');
+  injectScript('src/core/confirm-dialog.js');
   injectScript('src/features/todo.js');
 });
 
