@@ -18,6 +18,42 @@ describe('MarkdownParser URL sanitization', () => {
     expect(html).toMatch(/<img src="https:\/\/example.com\/logo.png" alt="logo" class="md-image"\s*\/?>/);
   });
 
+  it('strips link and image titles from the URL and emits them as title attributes', () => {
+    const link = MarkdownParser.parse('[x](https://a.test/p "Home page")');
+    const image = MarkdownParser.parse('![a](https://a.test/x.png "title")');
+
+    expect(link).toContain('<a href="https://a.test/p" title="Home page"');
+    expect(image).toMatch(/<img src="https:\/\/a.test\/x.png" alt="a" title="title"/);
+    expect(link).not.toContain('%20');
+    expect(image).not.toContain('%20');
+  });
+
+  it('handles escaped quotes, parentheses inside titles, and angle-bracket destinations', () => {
+    const escaped = MarkdownParser.parse('[x](https://a.test/p \'John\\\'s link\')');
+    const parens = MarkdownParser.parse('[x](https://a.test/p "a ) b")');
+    const bracketed = MarkdownParser.parse('[x](<https://a.test/p> "title")');
+
+    expect(escaped).toContain('<a href="https://a.test/p" title="John\'s link"');
+    expect(parens).toContain('<a href="https://a.test/p" title="a ) b"');
+    expect(bracketed).toContain('<a href="https://a.test/p" title="title"');
+  });
+
+  it('treats only CommonMark whitespace as a title separator', () => {
+    const html = MarkdownParser.parse('[x](https://a.test/p\u00A0"q")');
+
+    expect(html).toContain('href="https://a.test/p%C2%A0%22q%22"');
+    expect(html).not.toContain('title=');
+  });
+
+  it('unescapes markdown punctuation and restores inline code inside titles', () => {
+    const escaped = MarkdownParser.parse('[x](https://a.test "a \\* b")');
+    const code = MarkdownParser.parse('[x](https://a.test/p "Use `code`")');
+
+    expect(escaped).toContain('title="a * b"');
+    expect(code).toContain('title="Use `code`"');
+    expect(code).not.toContain('<code');
+  });
+
   it('rejects unsafe link and image protocols', () => {
     const html = MarkdownParser.parse('Bad [link](javascript:alert(1)) and ![img](javascript:alert(1))');
 

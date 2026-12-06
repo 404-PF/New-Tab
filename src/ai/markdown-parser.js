@@ -210,6 +210,29 @@ const MarkdownParser = (function() {
   }
 
   /**
+   * Find the closing quote for a link title whose opening quote precedes `start`.
+   * @param {string} html - HTML-escaped inline text
+   * @param {number} start - Index just after the opening quote
+   * @param {string} quote - The quote character (' or ")
+   * @returns {number} Index of the matching quote, or -1 if unterminated
+   */
+  function findClosingQuote(html, start, quote) {
+    let cursor = start;
+    while (cursor < html.length) {
+      const ch = html[cursor];
+      if (ch === '\\' && cursor + 1 < html.length) {
+        cursor += 2;
+        continue;
+      }
+      if (ch === quote) {
+        return cursor;
+      }
+      cursor++;
+    }
+    return -1;
+  }
+
+  /**
    * Find the closing parenthesis for a group whose opening '(' precedes `start`.
    * @param {string} html - HTML-escaped inline text
    * @param {number} start - Index just after the opening '('
@@ -223,6 +246,13 @@ const MarkdownParser = (function() {
       if (ch === '\\' && cursor + 1 < html.length) {
         cursor += 2;
         continue;
+      }
+      if ((ch === '"' || ch === '\'') && /\s/.test(html[cursor - 1] || '')) {
+        const quoteEnd = findClosingQuote(html, cursor + 1, ch);
+        if (quoteEnd !== -1) {
+          cursor = quoteEnd + 1;
+          continue;
+        }
       }
       if (ch === '(') {
         depth++;
@@ -303,16 +333,20 @@ const MarkdownParser = (function() {
       }
 
       const text = html.slice(textStart, textEnd);
-      const url = unescapeMarkdownUrl(decodeHTML(html.slice(urlStart, cursor - 1)));
+      const target = decodeHTML(html.slice(urlStart, cursor - 1)).trim();
+      const titleMatch = target.match(/^(<(?:\\.|[^<>\\\n])*>|(?:\\.|[^ \t\n\r\f\v\\])+)(?:[ \t\n\r\f\v]+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|\(((?:\\.|[^()\\])*)\)))?$/);
+      const url = unescapeMarkdownUrl((titleMatch ? titleMatch[1] : target).replace(/^<(.*)>$/, '$1'));
+      const title = titleMatch ? unescapeMarkdownUrl(titleMatch[2] ?? titleMatch[3] ?? titleMatch[4] ?? '') : '';
+      const titleAttr = title ? ` title="${escapeAttribute(title)}"` : '';
       const safeUrl = sanitizeMarkdownUrl(url, isImage);
 
       if (safeUrl) {
         if (isImage) {
-          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(decodeHTML(text))}" class="md-image" />`;
+          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(decodeHTML(text))}"${titleAttr} class="md-image" />`;
         } else {
           const innerWithImages = replaceMarkdownLinksAndImages(text, formatLabel, depth + 1);
           const linkContent = formatLabel(innerWithImages);
-          result += `<a href="${escapeAttribute(safeUrl)}" target="_blank" rel="noopener noreferrer" class="md-link">${linkContent}</a>`;
+          result += `<a href="${escapeAttribute(safeUrl)}"${titleAttr} target="_blank" rel="noopener noreferrer" class="md-link">${linkContent}</a>`;
         }
       } else {
         result += !isImage ? formatLabel(replaceMarkdownLinksAndImages(text, formatLabel, depth + 1)) : text;
@@ -457,19 +491,21 @@ const MarkdownParser = (function() {
     // scan inside href/src attributes.
     html = replaceMarkdownLinksAndImages(html, applyEmphasis);
 
-    // Image alt attributes must stay plain text — injecting <code> HTML there
-    // would corrupt the markup — so restore placeholders inside alt="..." with
-    // the raw code text first (attribute-escaped).
+    // Image alt and link/image title attributes must stay plain text — injecting
+    // <code> HTML there would corrupt the markup — so restore placeholders inside
+    // alt="..." and title="..." with the raw code text first (attribute-escaped).
+    // Titles keep their backticks as literal text.
     if (codeSpans.length) {
-      html = html.replace(/alt="([^"]*)"/g, (match, altContent) => {
-        let fixed = altContent;
+      html = html.replace(/\b(alt|title)="([^"]*)"/g, (match, attrName, attrContent) => {
+        let fixed = attrContent;
+        const wrap = attrName === 'title' ? '`' : '';
         for (let i = 0; i < codeSpanTexts.length; i++) {
           const token = `\uE000${tokenNamespace}INLINE${i}\uE000`;
           if (fixed.includes(token)) {
-            fixed = fixed.split(token).join(codeSpanTexts[i].replaceAll('"', '&quot;'));
+            fixed = fixed.split(token).join(`${wrap}${codeSpanTexts[i].replaceAll('"', '&quot;')}${wrap}`);
           }
         }
-        return `alt="${fixed}"`;
+        return `${attrName}="${fixed}"`;
       });
     }
 
@@ -1076,8 +1112,8 @@ const MarkdownParser = (function() {
    * Tags not listed here allow only the global set.
    */
   const ALLOWED_ATTRS = {
-    a: ['href', 'target', 'rel', 'class'],
-    img: ['src', 'alt', 'class'],
+    a: ['href', 'target', 'rel', 'class', 'title'],
+    img: ['src', 'alt', 'class', 'title'],
     input: ['type', 'checked', 'disabled', 'class'],
     ol: ['class', 'start'],
     '*': ['class']
