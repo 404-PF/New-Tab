@@ -308,7 +308,7 @@ const MarkdownParser = (function() {
 
       if (safeUrl) {
         if (isImage) {
-          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(text)}" class="md-image" />`;
+          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(decodeHTML(text))}" class="md-image" />`;
         } else {
           const innerWithImages = replaceMarkdownLinksAndImages(text, formatLabel, depth + 1);
           const linkContent = formatLabel(innerWithImages);
