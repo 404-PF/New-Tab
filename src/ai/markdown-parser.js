@@ -303,16 +303,20 @@ const MarkdownParser = (function() {
       }
 
       const text = html.slice(textStart, textEnd);
-      const url = unescapeMarkdownUrl(decodeHTML(html.slice(urlStart, cursor - 1)));
+      const target = decodeHTML(html.slice(urlStart, cursor - 1)).trim();
+      const titleMatch = target.match(/^(\S+?)(?:\s+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?$/);
+      const url = unescapeMarkdownUrl(titleMatch ? titleMatch[1] : target);
+      const title = titleMatch ? (titleMatch[2] ?? titleMatch[3] ?? titleMatch[4] ?? '') : '';
+      const titleAttr = title ? ` title="${escapeAttribute(title)}"` : '';
       const safeUrl = sanitizeMarkdownUrl(url, isImage);
 
       if (safeUrl) {
         if (isImage) {
-          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(decodeHTML(text))}" class="md-image" />`;
+          result += `<img src="${escapeAttribute(safeUrl)}" alt="${escapeAttribute(decodeHTML(text))}"${titleAttr} class="md-image" />`;
         } else {
           const innerWithImages = replaceMarkdownLinksAndImages(text, formatLabel, depth + 1);
           const linkContent = formatLabel(innerWithImages);
-          result += `<a href="${escapeAttribute(safeUrl)}" target="_blank" rel="noopener noreferrer" class="md-link">${linkContent}</a>`;
+          result += `<a href="${escapeAttribute(safeUrl)}"${titleAttr} target="_blank" rel="noopener noreferrer" class="md-link">${linkContent}</a>`;
         }
       } else {
         result += !isImage ? formatLabel(replaceMarkdownLinksAndImages(text, formatLabel, depth + 1)) : text;
@@ -1076,8 +1080,8 @@ const MarkdownParser = (function() {
    * Tags not listed here allow only the global set.
    */
   const ALLOWED_ATTRS = {
-    a: ['href', 'target', 'rel', 'class'],
-    img: ['src', 'alt', 'class'],
+    a: ['href', 'target', 'rel', 'class', 'title'],
+    img: ['src', 'alt', 'class', 'title'],
     input: ['type', 'checked', 'disabled', 'class'],
     ol: ['class', 'start'],
     '*': ['class']

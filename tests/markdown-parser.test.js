@@ -18,6 +18,16 @@ describe('MarkdownParser URL sanitization', () => {
     expect(html).toMatch(/<img src="https:\/\/example.com\/logo.png" alt="logo" class="md-image"\s*\/?>/);
   });
 
+  it('strips link and image titles from the URL and emits them as title attributes', () => {
+    const link = MarkdownParser.parse('[x](https://a.test/p "Home page")');
+    const image = MarkdownParser.parse('![a](https://a.test/x.png "title")');
+
+    expect(link).toContain('<a href="https://a.test/p" title="Home page"');
+    expect(image).toMatch(/<img src="https:\/\/a.test\/x.png" alt="a" title="title"/);
+    expect(link).not.toContain('%20');
+    expect(image).not.toContain('%20');
+  });
+
   it('rejects unsafe link and image protocols', () => {
     const html = MarkdownParser.parse('Bad [link](javascript:alert(1)) and ![img](javascript:alert(1))');
 
