@@ -1460,9 +1460,7 @@ const AIStore = (function() {
   }
 
   // Same local-date shape as the todo/settings export filenames.
-  function formatExportDate(date) {
-    return window.formatLocalDateISO(date);
-  }
+  const formatExportDate = window.formatLocalDateISO;
 
   // Role labels stay untranslated so exported files read consistently when shared.
   function serializeConversationToMarkdown(conversation) {

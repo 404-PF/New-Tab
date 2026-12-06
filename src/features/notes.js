@@ -1943,9 +1943,7 @@
     renderNotes();
   }
 
-  function formatDateISO(date) {
-    return window.formatLocalDateISO(date);
-  }
+  const formatDateISO = window.formatLocalDateISO;
 
   function exportNotes() {
     flushPendingSaves();
