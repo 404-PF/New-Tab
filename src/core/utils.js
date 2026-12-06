@@ -141,33 +141,6 @@
     return key ? translateFn(key) : message;
   }
 
-  // Check if input is a valid URL (simple boolean version)
-  function isValidUrl(string) {
-    const result = validateUrl(string);
-    return result.status === 'valid';
-  }
-
-  // Check if input looks like a URL but is malformed
-  function isMalformedUrl(string) {
-    const result = validateUrl(string);
-    return result.status === 'malformed';
-  }
-
-  // Check if input doesn't look like a URL at all
-  function isSearchQuery(string) {
-    const result = validateUrl(string);
-    return result.status === 'undetectable';
-  }
-
-  // Get the normalized URL (with protocol)
-  function normalizeUrl(input) {
-    const result = validateUrl(input);
-    if (result.status === 'valid' && result.url) {
-      return result.url.href;
-    }
-    return null;
-  }
-
   // Icon cache bounds. Entries older than the TTL or beyond the count cap are
   // pruned so abandoned icons do not accumulate in localStorage (and, via the
   // storage bridge, chrome.storage.local) indefinitely.
@@ -962,10 +935,6 @@
   window.VisibilityInterval = VisibilityInterval;
   window.createVisibilityTimer = createVisibilityTimer;
   window.validateUrl = validateUrl;
-  window.isValidUrl = isValidUrl;
-  window.isMalformedUrl = isMalformedUrl;
-  window.isSearchQuery = isSearchQuery;
-  window.normalizeUrl = normalizeUrl;
   window.hasHttpScheme = hasHttpScheme;
   window.isCustomScheme = isCustomScheme;
   window.normalizeCustomAppUrl = normalizeCustomAppUrl;

@@ -130,42 +130,6 @@ describe('URL validation', () => {
   });
 });
 
-describe('URL boolean helpers', () => {
-  it('isValidUrl returns true for valid URL', () => {
-    expect(isValidUrl('https://example.com')).toBe(true);
-  });
-
-  it('isValidUrl returns false for search query', () => {
-    expect(isValidUrl('hello world')).toBe(false);
-  });
-
-  it('isMalformedUrl returns true for malformed URL', () => {
-    expect(isMalformedUrl('example.c')).toBe(true);
-  });
-
-  it('isMalformedUrl returns false for valid URL', () => {
-    expect(isMalformedUrl('https://example.com')).toBe(false);
-  });
-
-  it('isSearchQuery returns true for plain text', () => {
-    expect(isSearchQuery('hello world')).toBe(true);
-  });
-
-  it('isSearchQuery returns false for valid URL', () => {
-    expect(isSearchQuery('https://example.com')).toBe(false);
-  });
-});
-
-describe('normalizeUrl', () => {
-  it('returns normalized URL for valid input', () => {
-    expect(normalizeUrl('example.com')).toBe('https://example.com/');
-  });
-
-  it('returns null for invalid input', () => {
-    expect(normalizeUrl('hello world')).toBeNull();
-  });
-});
-
 describe('translate', () => {
   it('delegates to window.i18n.t with args when i18n is loaded', () => {
     const originalI18n = window.i18n;
