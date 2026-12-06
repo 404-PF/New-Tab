@@ -371,7 +371,7 @@ window.i18n.__registerLocale('de', {
   releaseNotes061MarkdownLinks: 'KI: Links und Bildtitel in Antworten werden jetzt korrekt angezeigt',
   releaseNotes061ProviderQuery: 'Suche: Anbieter-Suchlinks übernehmen deine Suchanfrage jetzt überall',
   releaseNotes061TimezoneOffsets: 'Zeitzonen: Die Auswahl zeigt UTC-Abweichungen als Stunden und Minuten an',
-  releaseNotes061CorruptDataBackup: 'Daten: Beschädigte Notizen, Todos und Spielstände werden gesichert statt überschrieben',
+  releaseNotes061CorruptDataBackup: 'Daten: Ein beschädigter Speicher für Notizen, Todos oder Spielstände wird gesichert statt überschrieben',
   releaseNotes060SyncDeletes: 'Sync: In einem Fenster gelöschte Einträge kehren aus einem anderen Fenster nicht mehr zurück',
   releaseNotes060BackgroundSync: 'Hintergründe: Änderungen an eigenen Hintergründen werden in allen offenen Tab-Fenstern synchronisiert',
   releaseNotes060EyeCareSleep: 'Augenschutz-Erinnerung: Ruhezeiten des Computers und Zeitsprünge zählen nicht mehr als aktive Zeit',

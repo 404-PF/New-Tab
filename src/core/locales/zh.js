@@ -412,7 +412,7 @@ window.i18n.__registerLocale('zh', {
   releaseNotes061MarkdownLinks: 'AI：回答中的链接和图片标题现在可以正确显示',
   releaseNotes061ProviderQuery: '搜索：搜索服务商链接在所有位置都会填入你的查询内容',
   releaseNotes061TimezoneOffsets: '时区：选择器以小时和分钟显示 UTC 偏移',
-  releaseNotes061CorruptDataBackup: '数据：损坏的笔记、待办和游戏存档会先备份，不再被覆盖',
+  releaseNotes061CorruptDataBackup: '数据：损坏的笔记、待办或游戏存档存储会先备份，不再被覆盖',
   releaseNotes060SyncDeletes: '同步：在一个窗口中删除的项目不会再从另一个窗口恢复',
   releaseNotes060BackgroundSync: '背景：自定义背景的更改会同步到所有已打开的新标签页窗口',
   releaseNotes060EyeCareSleep: '护眼提醒：电脑休眠和时钟跳变不再计入活动时间',

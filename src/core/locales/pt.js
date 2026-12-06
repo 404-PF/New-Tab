@@ -371,7 +371,7 @@ window.i18n.__registerLocale('pt', {
   releaseNotes061MarkdownLinks: 'IA: links e títulos de imagens nas respostas agora são exibidos corretamente',
   releaseNotes061ProviderQuery: 'Pesquisa: os links de busca dos provedores preenchem sua consulta em todos os casos',
   releaseNotes061TimezoneOffsets: 'Fusos horários: o seletor mostra os deslocamentos UTC em horas e minutos',
-  releaseNotes061CorruptDataBackup: 'Dados: notas, tarefas e jogos salvos corrompidos são copiados em backup em vez de sobrescritos',
+  releaseNotes061CorruptDataBackup: 'Dados: se o armazenamento de notas, tarefas ou jogos salvos estiver corrompido, ele é salvo em backup em vez de sobrescrito',
   releaseNotes060SyncDeletes: 'Sincronização: itens excluídos em uma janela não voltam mais de outra',
   releaseNotes060BackgroundSync: 'Fundos: alterações nos seus fundos personalizados são sincronizadas em todas as abas abertas',
   releaseNotes060EyeCareSleep: 'Lembrete para os olhos: suspensão do computador e saltos do relógio não contam mais como tempo ativo',

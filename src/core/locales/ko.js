@@ -384,7 +384,7 @@ window.i18n.__registerLocale('ko', {
   releaseNotes061MarkdownLinks: 'AI: 답변의 링크와 이미지 제목이 이제 올바르게 표시됩니다',
   releaseNotes061ProviderQuery: '검색: 검색 제공업체 링크가 모든 위치에서 검색어를 채웁니다',
   releaseNotes061TimezoneOffsets: '시간대: 선택 화면에 UTC 오프셋이 시·분 단위로 표시됩니다',
-  releaseNotes061CorruptDataBackup: '데이터: 손상된 메모, 할 일, 게임 저장 데이터는 덮어쓰지 않고 백업됩니다',
+  releaseNotes061CorruptDataBackup: '데이터: 손상된 메모, 할 일, 게임 저장 데이터 저장소는 덮어쓰지 않고 백업됩니다',
   releaseNotes060SyncDeletes: '동기화: 한 창에서 삭제한 항목이 다른 창에서 다시 나타나지 않습니다',
   releaseNotes060BackgroundSync: '배경: 사용자 지정 배경의 변경 사항이 열려 있는 모든 새 탭에 동기화됩니다',
   releaseNotes060EyeCareSleep: '눈 휴식 알림: 절전 모드나 시계 변경 시간이 활동 시간으로 계산되지 않습니다',

@@ -497,7 +497,7 @@ const translations = {
     releaseNotes061MarkdownLinks: 'AI: links and image titles in answers now render correctly',
     releaseNotes061ProviderQuery: 'Search: provider search links fill in your query everywhere',
     releaseNotes061TimezoneOffsets: 'Time zones: the picker shows UTC offsets as hours and minutes',
-    releaseNotes061CorruptDataBackup: 'Data: corrupt notes, todos, and game saves are backed up instead of overwritten',
+    releaseNotes061CorruptDataBackup: 'Data: a corrupt notes, todos, or game saves store is backed up instead of overwritten',
     releaseNotes060SyncDeletes: 'Sync: items deleted in one window no longer come back from another',
     releaseNotes060BackgroundSync: 'Backgrounds: custom background changes sync across open new-tab windows',
     releaseNotes060EyeCareSleep: 'Eye-care reminder: sleep and wall-clock gaps no longer count as active time',

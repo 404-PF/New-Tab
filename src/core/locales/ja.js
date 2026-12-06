@@ -384,7 +384,7 @@ window.i18n.__registerLocale('ja', {
   releaseNotes061MarkdownLinks: 'AI：回答内のリンクと画像のタイトルが正しく表示されるようにしました',
   releaseNotes061ProviderQuery: '検索：検索プロバイダーのリンクで、すべての箇所に検索語が入るようにしました',
   releaseNotes061TimezoneOffsets: 'タイムゾーン：選択画面でUTCオフセットを時間と分で表示するようにしました',
-  releaseNotes061CorruptDataBackup: 'データ：破損したメモ・Todo・ゲームのセーブデータは、上書きせずバックアップされるようにしました',
+  releaseNotes061CorruptDataBackup: 'データ：破損したメモ・Todo・ゲームのセーブデータの保存領域は、上書きせずバックアップされるようにしました',
   releaseNotes060SyncDeletes: '同期：ウィンドウで削除した項目が、別のウィンドウから復活しないようにしました',
   releaseNotes060BackgroundSync: '背景：カスタム背景の変更を、開いているすべての新しいタブに同期するようにしました',
   releaseNotes060EyeCareSleep: '目の休憩リマインダー：スリープ中や時計の飛びをアクティブ時間に数えないようにしました',
