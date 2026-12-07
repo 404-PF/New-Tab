@@ -880,6 +880,16 @@ const AIStore = (function() {
       previousState
     );
 
+    const fail = (error, written, storageFull) => handleSaveFailure(
+      error,
+      written,
+      persistedValues,
+      rollbackState,
+      saveGeneration,
+      storageFull
+    );
+    const rejectedWriteError = (outcome, fallbackMessage) => outcome.error || new Error(fallbackMessage);
+
     // Rebase on the persisted array so a save from this page's in-memory
     // snapshot never overwrites conversations another tab wrote since the
     // snapshot was taken (#948). Content ownership is decided against what
@@ -905,7 +915,7 @@ const AIStore = (function() {
       try {
         serializedConversations = JSON.stringify(rebasedConversations);
       } catch (error) {
-        return handleSaveFailure(error, [], persistedValues, rollbackState, saveGeneration, false);
+        return fail(error, [], false);
       }
     }
     nextConversations = rebasedConversations;
@@ -947,12 +957,12 @@ const AIStore = (function() {
         return true;
       }
       const error = conversations.ok
-        ? currentId.error || new Error('Current conversation storage write was rejected')
-        : conversations.error || new Error('Conversation storage write was rejected');
+        ? rejectedWriteError(currentId, 'Current conversation storage write was rejected')
+        : rejectedWriteError(conversations, 'Conversation storage write was rejected');
       const written = [];
       if (conversations.ok) written.push(STORAGE_KEYS.conversations);
       if (currentId.ok) written.push(STORAGE_KEYS.currentId);
-      return handleSaveFailure(error, written, persistedValues, rollbackState, saveGeneration, recoveryAttempted);
+      return fail(error, written, recoveryAttempted);
     };
 
     // Used after a successful trimmed re-save, where the conversations write
@@ -962,14 +972,7 @@ const AIStore = (function() {
       return settlePersistence(
         currentIdOutcome,
         currentId => finish(conversationsOutcome, currentId),
-        error => handleSaveFailure(
-          error,
-          conversationsOutcome.ok ? [STORAGE_KEYS.conversations] : [],
-          persistedValues,
-          rollbackState,
-          saveGeneration,
-          recoveryAttempted
-        )
+        error => fail(error, conversationsOutcome.ok ? [STORAGE_KEYS.conversations] : [], recoveryAttempted)
       );
     };
 
@@ -977,28 +980,14 @@ const AIStore = (function() {
     if (!isPromiseLike(conversationsOutcome) && !conversationsOutcome.ok) {
       const retryOutcome = retryConversationsWrite();
       if (retryOutcome === null) {
-        return handleSaveFailure(
-          conversationsOutcome.error || new Error('Conversation storage write was rejected'),
-          [],
-          persistedValues,
-          rollbackState,
-          saveGeneration,
-          false
-        );
+        return fail(rejectedWriteError(conversationsOutcome, 'Conversation storage write was rejected'), [], false);
       }
       return settlePersistence(
         retryOutcome,
         retried => (retried.ok
           ? writeCurrentIdAndFinish(retried)
-          : handleSaveFailure(
-            retried.error || new Error('Conversation storage write was rejected'),
-            [],
-            persistedValues,
-            rollbackState,
-            saveGeneration,
-            true
-          )),
-        error => handleSaveFailure(error, [], persistedValues, rollbackState, saveGeneration, true)
+          : fail(rejectedWriteError(retried, 'Conversation storage write was rejected'), [], true)),
+        error => fail(error, [], true)
       );
     }
 
