@@ -662,18 +662,15 @@
     'urn',
     'bitcoin'
   ]);
+  const IPV4_HOST_RE = /^(\d{1,3}\.){3}\d{1,3}$/;
+  const LOCALHOST_RE = /^localhost$/i;
 
   function isCustomScheme(url) {
     const trimmed = String(url || '').trim();
     if (!trimmed || trimmed === '#' || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return true;
     if (hasHttpScheme(trimmed)) return false;
     if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return false;
-    const colonIdx = trimmed.indexOf(':');
-    const before = trimmed.slice(0, colonIdx);
-    const after = trimmed.slice(colonIdx + 1);
-    const lowerBefore = before.toLowerCase();
-    const looksLikeHostPort = (before.includes('.') || /^localhost$/i.test(before) || /^(\d{1,3}\.){3}\d{1,3}$/.test(before) || (/^[a-zA-Z0-9-]+$/.test(before) && !SAFE_CUSTOM_APP_SCHEMES.has(lowerBefore))) && /^\d+(\/|$|\?|#)/.test(after);
-    return !looksLikeHostPort;
+    return !looksLikeLegacyHostPort(trimmed);
   }
 
   function isSafeCustomAppScheme(url) {
@@ -692,8 +689,8 @@
     const lowerHost = hostPart.toLowerCase();
     return /^\d+(\/|$|\?|#)/.test(rest) && (
       hostPart.includes('.') ||
-      /^localhost$/i.test(hostPart) ||
-      /^(\d{1,3}\.){3}\d{1,3}$/.test(hostPart) ||
+      LOCALHOST_RE.test(hostPart) ||
+      IPV4_HOST_RE.test(hostPart) ||
       (/^[a-zA-Z0-9-]+$/.test(hostPart) && !SAFE_CUSTOM_APP_SCHEMES.has(lowerHost))
     );
   }
@@ -712,8 +709,8 @@
       if (parsed.hostname.includes(' ') || parsed.hostname.includes('/')) return false;
       if (
         !parsed.hostname.includes('.') &&
-        !/^(\d{1,3}\.){3}\d{1,3}$/.test(parsed.hostname) &&
-        !/^localhost$/i.test(parsed.hostname) &&
+        !IPV4_HOST_RE.test(parsed.hostname) &&
+        !LOCALHOST_RE.test(parsed.hostname) &&
         !/^[a-zA-Z0-9-]+:\d+/.test(trimmed)
       ) {
         return false;
