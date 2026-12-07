@@ -236,22 +236,29 @@
     e.stopImmediatePropagation();
   }
 
+  // Resolves the auto-theme controls and restores their persisted values.
+  // Returns null when the toggle is absent.
+  function syncControlsFromStorage() {
+    const toggle = document.getElementById('auto-theme-toggle');
+    const lightInput = document.getElementById('auto-theme-light-time');
+    const darkInput = document.getElementById('auto-theme-dark-time');
+    if (!toggle) return null;
+
+    toggle.checked = loadEnabled();
+    if (lightInput) lightInput.value = loadLightTime();
+    if (darkInput) darkInput.value = loadDarkTime();
+    updateTimesVisibility();
+
+    return { toggle, lightInput, darkInput };
+  }
+
   function init() {
     if (isInitialized) return;
     isInitialized = true;
 
-    const toggle = document.getElementById('auto-theme-toggle');
-    const lightInput = document.getElementById('auto-theme-light-time');
-    const darkInput = document.getElementById('auto-theme-dark-time');
-
-    if (!toggle) return;
-
-    // Restore saved state
-    toggle.checked = loadEnabled();
-    if (lightInput) lightInput.value = loadLightTime();
-    if (darkInput) darkInput.value = loadDarkTime();
-
-    updateTimesVisibility();
+    const controls = syncControlsFromStorage();
+    if (!controls) return;
+    const { toggle, lightInput, darkInput } = controls;
 
     if (loadEnabled()) {
       disableManualRadios();
@@ -308,15 +315,7 @@
       init();
       return;
     }
-    const toggle = document.getElementById('auto-theme-toggle');
-    const lightInput = document.getElementById('auto-theme-light-time');
-    const darkInput = document.getElementById('auto-theme-dark-time');
-    if (!toggle) return;
-
-    toggle.checked = loadEnabled();
-    if (lightInput) lightInput.value = loadLightTime();
-    if (darkInput) darkInput.value = loadDarkTime();
-    updateTimesVisibility();
+    if (!syncControlsFromStorage()) return;
 
     if (loadEnabled()) {
       disableManualRadios();
