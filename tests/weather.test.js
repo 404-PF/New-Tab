@@ -468,6 +468,27 @@ describe('Weather widget', () => {
     expect(document.querySelector('.weather-error')).not.toBeNull();
   });
 
+  it('refetches instead of trusting a cache whose timestamp is ahead of a rolled-back clock', async () => {
+    await configureAutoWeather({ cacheData: createWeatherDataWithTemperature(19) });
+    const cachedAt = JSON.parse(localStorage.getItem('weatherCache')).timestamp;
+
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(cachedAt - 60 * 60 * 1000);
+    let fetchCalled = false;
+    try {
+      installWeatherFetch({
+        onCall: () => {
+          fetchCalled = true;
+        }
+      });
+
+      await window.WeatherWidget.refresh();
+    } finally {
+      nowSpy.mockRestore();
+    }
+
+    expect(fetchCalled).toBe(true);
+  });
+
   describe('manual city geocoding response handling', () => {
     async function refreshManualCityWith(geocodingResponse) {
       const manualInput = document.getElementById('weather-manual-city');

@@ -167,7 +167,7 @@
   function isCacheValid(cache) {
     if (!cache || !cache.timestamp || !cache.data) return false;
     const age = Date.now() - cache.timestamp;
-    return age < CACHE_TTL_MS;
+    return age >= 0 && age < CACHE_TTL_MS;
   }
 
   function getDistanceKm(lat1, lon1, lat2, lon2) {
