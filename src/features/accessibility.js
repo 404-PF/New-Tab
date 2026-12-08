@@ -6,9 +6,9 @@
     { id: 'ai-confirm-dialog', openClass: 'ai-confirm-open' },
     { id: 'todo-edit-modal', openClass: 'modal-open', close: () => window.closeEditModal?.() },
     { id: 'add-app-modal', openClass: 'modal-open', close: () => window.closeAddAppModal?.() },
-    { id: 'rename-app-modal', openClass: 'modal-open' },
-    { id: 'thumbnail-app-modal', openClass: 'modal-open' },
-    { id: 'delete-app-modal', openClass: 'modal-open' },
+    { id: 'rename-app-modal', openClass: 'modal-open', cancelButtonId: 'rename-app-cancel' },
+    { id: 'thumbnail-app-modal', openClass: 'modal-open', cancelButtonId: 'thumbnail-app-cancel' },
+    { id: 'delete-app-modal', openClass: 'modal-open', cancelButtonId: 'delete-app-cancel' },
     { id: 'clear-completed-dialog', openClass: 'ai-confirm-open', close: () => window.hideClearCompletedDialog?.() },
     { id: 'import-todos-dialog', openClass: 'ai-confirm-open' },
     { id: 'data-import-dialog', openClass: 'ai-confirm-open' },
@@ -240,13 +240,8 @@
     if (typeof def.close === 'function') {
       def.close();
     } else {
-      const cancelButtonIds = {
-        'rename-app-modal': 'rename-app-cancel',
-        'thumbnail-app-modal': 'thumbnail-app-cancel',
-        'delete-app-modal': 'delete-app-cancel'
-      };
-      const cancelButton = cancelButtonIds[def.id]
-        ? modal.querySelector('#' + cancelButtonIds[def.id])
+      const cancelButton = def.cancelButtonId
+        ? modal.querySelector('#' + def.cancelButtonId)
         : modal.querySelector('.ai-confirm-cancel');
 
       if (cancelButton && typeof cancelButton.click === 'function') {
@@ -279,6 +274,12 @@
     return null;
   }
 
+  function forgetModal(id, closedOpeners) {
+    closedOpeners.push(modalState.get(id).opener);
+    modalState.delete(id);
+    modalStack = modalStack.filter(stackId => stackId !== id);
+  }
+
   function syncModals() {
     const currentlyOpen = [];
     const closedOpeners = [];
@@ -295,9 +296,7 @@
       if (open && !previous?.open) {
         openModal(modal, def);
       } else if (!open && previous?.open) {
-        modalState.delete(def.id);
-        modalStack = modalStack.filter(id => id !== def.id);
-        closedOpeners.push(previous.opener);
+        forgetModal(def.id, closedOpeners);
       }
 
       if (open) currentlyOpen.push(def.id);
@@ -306,9 +305,7 @@
     modalState.forEach((state, id) => {
       if (currentlyOpen.includes(id)) return;
       if (document.getElementById(id)) return;
-      modalState.delete(id);
-      modalStack = modalStack.filter(stackId => stackId !== id);
-      closedOpeners.push(state.opener);
+      forgetModal(id, closedOpeners);
     });
 
     const top = getTopOpenModal();
