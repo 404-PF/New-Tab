@@ -468,6 +468,24 @@ describe('Weather widget', () => {
     expect(document.querySelector('.weather-error')).not.toBeNull();
   });
 
+  it('does not treat a cache timestamped in the future as fresh', async () => {
+    await configureAutoWeather({ cacheData: createWeatherDataWithTemperature(19) });
+    const cache = JSON.parse(localStorage.getItem('weatherCache'));
+    cache.timestamp = Date.now() + 60 * 60 * 1000;
+    localStorage.setItem('weatherCache', JSON.stringify(cache));
+
+    let fetchCalled = false;
+    installWeatherFetch({
+      onCall: () => {
+        fetchCalled = true;
+      }
+    });
+
+    await window.WeatherWidget.refresh();
+
+    expect(fetchCalled).toBe(true);
+  });
+
   describe('manual city geocoding response handling', () => {
     async function refreshManualCityWith(geocodingResponse) {
       const manualInput = document.getElementById('weather-manual-city');
