@@ -188,6 +188,34 @@ describe('iconCache', () => {
     expect(typeof iconCache.isOffline()).toBe('boolean');
   });
 
+  it('aborts a hung icon fetch after the timeout and resolves to null', async () => {
+    vi.useFakeTimers();
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const originalFetch = globalThis.fetch;
+    let receivedSignal;
+    globalThis.fetch = vi.fn((url, options) => {
+      receivedSignal = options && options.signal;
+      return new Promise((_resolve, reject) => {
+        receivedSignal.addEventListener('abort', () => {
+          reject(new DOMException('Aborted', 'AbortError'));
+        });
+      });
+    });
+    try {
+      const pending = iconCache.fetchIconAsDataUrl('https://cdn.example/slow.svg');
+      await vi.advanceTimersByTimeAsync(5999);
+      expect(receivedSignal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(receivedSignal.aborted).toBe(true);
+      await expect(pending).resolves.toBeNull();
+      expect(globalThis.fetch).toHaveBeenCalledWith('https://cdn.example/slow.svg', expect.objectContaining({ signal: receivedSignal }));
+    } finally {
+      globalThis.fetch = originalFetch;
+      warnSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('preserves app changes while caching icons', async () => {
     AppGridStorage.saveCustomApps([
       {
