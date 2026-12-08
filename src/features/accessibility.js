@@ -997,24 +997,15 @@
       let shouldAnnounceTodoList = false;
 
       records.forEach(record => {
-        if (record.type === 'attributes') {
-          if (recordTouchesModal(record)) shouldSyncModals = true;
-          if (recordTouchesSelector(record, '#app-grid, #folder-popup-apps')) shouldRefreshGrid = true;
-          if (recordTouchesSelector(record, '.filter-pill')) shouldRefreshFilters = true;
-          if (recordTouchesSelector(record, '#calendar-days, .inline-calendar-days')) shouldRefreshCalendars = true;
-          if (recordTouchesSelector(record, '#app-context-menu') ||
-              (record.target === document.body && record.attributeName === 'class')) {
-            shouldRefreshContextMenu = true;
-          }
-          if (recordTouchesSelector(record, '#todo-list')) shouldAnnounceTodoList = true;
-        } else if (record.type === 'childList') {
-          if (recordTouchesModal(record)) shouldSyncModals = true;
-          if (recordTouchesSelector(record, '#app-grid, #folder-popup-apps')) shouldRefreshGrid = true;
-          if (recordTouchesSelector(record, '.filter-pill')) shouldRefreshFilters = true;
-          if (recordTouchesSelector(record, '#calendar-days, .inline-calendar-days')) shouldRefreshCalendars = true;
-          if (recordTouchesSelector(record, '#app-context-menu')) shouldRefreshContextMenu = true;
-          if (recordTouchesSelector(record, '#todo-list')) shouldAnnounceTodoList = true;
+        if (recordTouchesModal(record)) shouldSyncModals = true;
+        if (recordTouchesSelector(record, '#app-grid, #folder-popup-apps')) shouldRefreshGrid = true;
+        if (recordTouchesSelector(record, '.filter-pill')) shouldRefreshFilters = true;
+        if (recordTouchesSelector(record, '#calendar-days, .inline-calendar-days')) shouldRefreshCalendars = true;
+        if (recordTouchesSelector(record, '#app-context-menu') ||
+            (record.type === 'attributes' && record.target === document.body && record.attributeName === 'class')) {
+          shouldRefreshContextMenu = true;
         }
+        if (recordTouchesSelector(record, '#todo-list')) shouldAnnounceTodoList = true;
       });
 
       if (shouldSyncModals) syncModals();
