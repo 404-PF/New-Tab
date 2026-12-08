@@ -327,19 +327,7 @@
     renderReleaseNotesModal(version);
   }
 
-  function renderReleaseNotesModal(version) {
-    removeExistingModal();
-
-    const title = t('releaseNotesTitle');
-    const body = t('releaseNotesBody', { version: version });
-    const viewFullLabel = t('viewFullChangelog');
-    const closeLabel = t('dismiss');
-
-    const notes = getNotesForVersion(version);
-
-    const overlay = document.createElement('div');
-    overlay.className = 'release-notes-modal';
-
+  function buildReleaseNotesMarkup(version, title, body, closeLabel, viewFullLabel, notes) {
     const notesHtml = notes.length
       ? '<ul class="release-notes-list">' +
           notes.map(function (note) {
@@ -348,7 +336,7 @@
         '</ul>'
       : '';
 
-    overlay.innerHTML = `
+    return `
       <div class="release-notes-dialog" data-liquid-glass="panel" role="dialog" aria-modal="true" aria-labelledby="release-notes-title">
         <div class="release-notes-header">
           <div class="release-notes-icon">🎉</div>
@@ -368,6 +356,46 @@
         </div>
       </div>
     `;
+  }
+
+  function getFocusableIn(overlay) {
+    return Array.prototype.filter.call(
+      overlay.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (el) {
+        return el.offsetParent !== null || el === document.activeElement;
+      }
+    );
+  }
+
+  function trapTabInside(event, overlay) {
+    const focusable = getFocusableIn(overlay);
+    if (!focusable.length) {
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  function renderReleaseNotesModal(version) {
+    removeExistingModal();
+
+    const title = t('releaseNotesTitle');
+    const body = t('releaseNotesBody', { version: version });
+    const viewFullLabel = t('viewFullChangelog');
+    const closeLabel = t('dismiss');
+
+    const notes = getNotesForVersion(version);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'release-notes-modal';
+    overlay.innerHTML = buildReleaseNotesMarkup(version, title, body, closeLabel, viewFullLabel, notes);
 
     document.body.appendChild(overlay);
 
@@ -405,15 +433,6 @@
       }
     });
 
-    const getFocusable = function () {
-      return Array.prototype.filter.call(
-        overlay.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
-        function (el) {
-          return el.offsetParent !== null || el === document.activeElement;
-        }
-      );
-    };
-
     document.addEventListener('keydown', function onKeydown(event) {
       if (!overlay.isConnected) {
         document.removeEventListener('keydown', onKeydown);
@@ -424,23 +443,11 @@
         return;
       }
       if (event.key === 'Tab') {
-        const focusable = getFocusable();
-        if (!focusable.length) {
-          return;
-        }
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+        trapTabInside(event, overlay);
       }
     });
 
-    const focusable = getFocusable();
+    const focusable = getFocusableIn(overlay);
     if (focusable.length) {
       focusable[0].focus();
     }
