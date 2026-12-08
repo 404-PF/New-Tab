@@ -166,17 +166,20 @@
   }
 
   // Icon caching utilities
+  const ICON_FETCH_TIMEOUT_MS = 6000;
   const iconCache = {
     // Fetch an icon and convert to data URL
     async fetchIconAsDataUrl(iconUrl) {
       if (!iconUrl || typeof iconUrl !== 'string' || (!iconUrl.startsWith('http') && !iconUrl.startsWith('data:'))) {
         return null;
       }
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), ICON_FETCH_TIMEOUT_MS);
       try {
-        const response = await fetch(iconUrl);
+        const response = await fetch(iconUrl, { signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
-        return new Promise((resolve, reject) => {
+        return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result);
           reader.onerror = reject;
@@ -185,6 +188,8 @@
       } catch (error) {
         console.warn('Failed to fetch icon:', iconUrl, error);
         return null;
+      } finally {
+        clearTimeout(timeoutId);
       }
     },
 
