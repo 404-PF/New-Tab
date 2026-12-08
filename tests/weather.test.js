@@ -468,20 +468,23 @@ describe('Weather widget', () => {
     expect(document.querySelector('.weather-error')).not.toBeNull();
   });
 
-  it('does not treat a cache timestamped in the future as fresh', async () => {
+  it('refetches instead of trusting a cache whose timestamp is ahead of a rolled-back clock', async () => {
     await configureAutoWeather({ cacheData: createWeatherDataWithTemperature(19) });
-    const cache = JSON.parse(localStorage.getItem('weatherCache'));
-    cache.timestamp = Date.now() + 60 * 60 * 1000;
-    localStorage.setItem('weatherCache', JSON.stringify(cache));
+    const cachedAt = JSON.parse(localStorage.getItem('weatherCache')).timestamp;
 
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(cachedAt - 60 * 60 * 1000);
     let fetchCalled = false;
-    installWeatherFetch({
-      onCall: () => {
-        fetchCalled = true;
-      }
-    });
+    try {
+      installWeatherFetch({
+        onCall: () => {
+          fetchCalled = true;
+        }
+      });
 
-    await window.WeatherWidget.refresh();
+      await window.WeatherWidget.refresh();
+    } finally {
+      nowSpy.mockRestore();
+    }
 
     expect(fetchCalled).toBe(true);
   });
