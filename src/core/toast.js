@@ -247,24 +247,14 @@ function resyncWeatherSettings() {
   }
 }
 
-// Shared resync callers for the #1149 entries below. Reusing one function
-// reference per helper keeps the map free of copy-pasted blocks (Sonar
-// duplication gate) while preserving the typeof guard for modules that
-// failed to load.
-function resyncClockDateStyleSafe() {
-  if (typeof window.resyncClockDateStyle === 'function') {
-    window.resyncClockDateStyle();
-  }
-}
-function resyncVideoPlaybackSafe() {
-  if (typeof window.applyVideoPlaybackSettings === 'function') {
-    window.applyVideoPlaybackSettings();
-  }
-}
-function resyncBgOverlaySafe() {
-  if (typeof window.applyBgOverlaySettings === 'function') {
-    window.applyBgOverlaySettings();
-  }
+// Builds a resync callback that calls window[name]() only if it is a function
+// at call time, so a module that failed to load degrades to "no resync".
+function callWindowHook(name) {
+  return function () {
+    if (typeof window[name] === 'function') {
+      window[name]();
+    }
+  };
 }
 
 // Shared semantic-search resync (issue #1332): the Settings checkbox reads
@@ -326,48 +316,20 @@ function resyncSemanticEnabledSetting() {
 // Controls that must resync when the bridge rolls a rejected write back after
 // setItem already returned true (the async runtime.lastError path, #969).
 const FEATURE_TOGGLE_RESYNC = {
-  simpleMode: function () {
-    if (typeof window.applySimpleMode === 'function') {
-      window.applySimpleMode();
-    }
-  },
-  focusMode: function () {
-    if (typeof window.applyFocusMode === 'function') {
-      window.applyFocusMode();
-    }
-  },
-  todoEnabled: function () {
-    if (typeof window.applyTodoEnabled === 'function') {
-      window.applyTodoEnabled();
-    }
-  },
+  simpleMode: callWindowHook('applySimpleMode'),
+  focusMode: callWindowHook('applyFocusMode'),
+  todoEnabled: callWindowHook('applyTodoEnabled'),
   // #1167: the sort change is applied optimistically to the select and the
   // in-memory order, so an async rollback must repaint both from storage.
-  todoSortOrder: function () {
-    if (typeof window.resyncTodoSort === 'function') {
-      window.resyncTodoSort();
-    }
-  },
-  notesEnabled: function () {
-    if (typeof window.applyNotesEnabled === 'function') {
-      window.applyNotesEnabled();
-    }
-  },
+  todoSortOrder: callWindowHook('resyncTodoSort'),
+  notesEnabled: callWindowHook('applyNotesEnabled'),
   notesSemanticEnabled: resyncSemanticEnabledSetting,
   // Issue #1332: the shared `semanticEnabled` master flag is written through
   // the same checkbox, so an async runtime.lastError rollback of either key
   // must resync the same control.
   semanticEnabled: resyncSemanticEnabledSetting,
-  mottoEnabled: function () {
-    if (typeof window.applyMottoEnabled === 'function') {
-      window.applyMottoEnabled();
-    }
-  },
-  searchBoxEnabled: function () {
-    if (typeof window.applySearchBoxEnabled === 'function') {
-      window.applySearchBoxEnabled();
-    }
-  },
+  mottoEnabled: callWindowHook('applyMottoEnabled'),
+  searchBoxEnabled: callWindowHook('applySearchBoxEnabled'),
   eyeCareReminder: function () {
     if (typeof window.applyEyeCareReminderSettings === 'function') {
       window.applyEyeCareReminderSettings();
@@ -387,26 +349,10 @@ const FEATURE_TOGGLE_RESYNC = {
       window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: window.resolveTheme(window.loadTheme()) } }));
     }
   },
-  liquidGlassEnabled: function () {
-    if (typeof window.applyLiquidGlassEnabled === 'function') {
-      window.applyLiquidGlassEnabled();
-    }
-  },
-  autoTheme: function () {
-    if (typeof window.refreshAutoTheme === 'function') {
-      window.refreshAutoTheme();
-    }
-  },
-  autoThemeLightTime: function () {
-    if (typeof window.refreshAutoTheme === 'function') {
-      window.refreshAutoTheme();
-    }
-  },
-  autoThemeDarkTime: function () {
-    if (typeof window.refreshAutoTheme === 'function') {
-      window.refreshAutoTheme();
-    }
-  },
+  liquidGlassEnabled: callWindowHook('applyLiquidGlassEnabled'),
+  autoTheme: callWindowHook('refreshAutoTheme'),
+  autoThemeLightTime: callWindowHook('refreshAutoTheme'),
+  autoThemeDarkTime: callWindowHook('refreshAutoTheme'),
   weatherEnabled: resyncWeatherSettings,
   weatherUnit: resyncWeatherSettings,
   weatherLocationMode: resyncWeatherSettings,
@@ -414,16 +360,8 @@ const FEATURE_TOGGLE_RESYNC = {
   // Settings added by #1089 (search provider, search history, language,
   // update check). All helpers resolve through window with typeof guards so
   // a module that failed to load degrades to "no resync" instead of a throw.
-  searchProvider: function () {
-    if (typeof window.refreshProviderBar === 'function') {
-      window.refreshProviderBar();
-    }
-  },
-  searchHistoryEnabled: function () {
-    if (typeof window.resyncSearchHistorySetting === 'function') {
-      window.resyncSearchHistorySetting();
-    }
-  },
+  searchProvider: callWindowHook('refreshProviderBar'),
+  searchHistoryEnabled: callWindowHook('resyncSearchHistorySetting'),
   language: function () {
     // A missing key is the default English profile (#1089), so a rollback
     // that leaves no key still resyncs the UI back to English.
@@ -454,56 +392,32 @@ const FEATURE_TOGGLE_RESYNC = {
   // controls after an async rollback like every other feature toggle.
   // Helpers resolve through window with typeof guards so a module that
   // failed to load degrades to "no resync" instead of a throw.
-  openAppsInNewTab: function () {
-    if (typeof window.applyOpenNewTabSetting === 'function') {
-      window.applyOpenNewTabSetting();
-    }
-  },
-  iconSize: function () {
-    if (typeof window.applyIconSize === 'function') {
-      window.applyIconSize();
-    }
-  },
-  appsButtonCurvature: function () {
-    if (typeof window.applyCurvature === 'function') {
-      window.applyCurvature();
-    }
-  },
+  openAppsInNewTab: callWindowHook('applyOpenNewTabSetting'),
+  iconSize: callWindowHook('applyIconSize'),
+  appsButtonCurvature: callWindowHook('applyCurvature'),
     // #1149: the Settings-modal clock/date, video, background, overlay/stats
     // and Games writes below check the bridge result on the sync path; these
     // entries cover the async runtime.lastError rollback the same way.
     // Clock/date style and format share one resync helper (settings.js)
     // that also re-renders the clock from the restored format.
-    clockColor: resyncClockDateStyleSafe,
-    clockFont: resyncClockDateStyleSafe,
-    clockSize: resyncClockDateStyleSafe,
-    clockFormat: resyncClockDateStyleSafe,
-    dateColor: resyncClockDateStyleSafe,
-    dateFont: resyncClockDateStyleSafe,
-    dateSize: resyncClockDateStyleSafe,
-    dateFormat: resyncClockDateStyleSafe,
-    videoAutoplay: resyncVideoPlaybackSafe,
-    videoMuted: resyncVideoPlaybackSafe,
-    videoPauseHidden: resyncVideoPlaybackSafe,
-    homepageBg: function () {
-      if (typeof window.applyBg === 'function') {
-        window.applyBg();
-      }
-    },
-    bgOverlayOpacity: resyncBgOverlaySafe,
-    bgOverlayBlur: resyncBgOverlaySafe,
-    bgTint: resyncBgOverlaySafe,
-    bgTintStrength: resyncBgOverlaySafe,
-    pomodoroStatsEnabled: function () {
-      if (typeof window.applyPomodoroStatsEnabled === 'function') {
-        window.applyPomodoroStatsEnabled();
-      }
-    },
-    games_enabled: function () {
-      if (typeof window.applyGamesEnabled === 'function') {
-        window.applyGamesEnabled();
-      }
-    },
+    clockColor: callWindowHook('resyncClockDateStyle'),
+    clockFont: callWindowHook('resyncClockDateStyle'),
+    clockSize: callWindowHook('resyncClockDateStyle'),
+    clockFormat: callWindowHook('resyncClockDateStyle'),
+    dateColor: callWindowHook('resyncClockDateStyle'),
+    dateFont: callWindowHook('resyncClockDateStyle'),
+    dateSize: callWindowHook('resyncClockDateStyle'),
+    dateFormat: callWindowHook('resyncClockDateStyle'),
+    videoAutoplay: callWindowHook('applyVideoPlaybackSettings'),
+    videoMuted: callWindowHook('applyVideoPlaybackSettings'),
+    videoPauseHidden: callWindowHook('applyVideoPlaybackSettings'),
+    homepageBg: callWindowHook('applyBg'),
+    bgOverlayOpacity: callWindowHook('applyBgOverlaySettings'),
+    bgOverlayBlur: callWindowHook('applyBgOverlaySettings'),
+    bgTint: callWindowHook('applyBgOverlaySettings'),
+    bgTintStrength: callWindowHook('applyBgOverlaySettings'),
+    pomodoroStatsEnabled: callWindowHook('applyPomodoroStatsEnabled'),
+    games_enabled: callWindowHook('applyGamesEnabled'),
     games_keymap: function () {
       // The no-override path is write-free, so rollback never issues a
       // second storage write for the rolled-back value.
@@ -511,11 +425,7 @@ const FEATURE_TOGGLE_RESYNC = {
         window.applyGamesKeymap();
       }
     },
-    games_fps_enabled: function () {
-      if (typeof window.applyGamesFps === 'function') {
-        window.applyGamesFps();
-      }
-    }
+    games_fps_enabled: callWindowHook('applyGamesFps')
   };
 
 // Pure-read helpers for the desync comparison below (#1149 review). The
