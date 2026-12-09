@@ -594,3 +594,54 @@ describe('rejected storage bridge writes', () => {
     expect(persisted.get('ai_conversations')).toBe(JSON.stringify([{ id: 'conv-1' }]));
   });
 });
+
+describe('cross-window merges of id-less legacy entries', () => {
+  function openWindow(persisted) {
+    const fakeStorage = {
+      getItem(key) {
+        return persisted.has(key) ? persisted.get(key) : null;
+      },
+      setItem(key, value) {
+        persisted.set(key, String(value));
+        return true;
+      }
+    };
+    const context = vm.createContext({ localStorage: fakeStorage, console });
+    injectScript('src/core/storage-rmw.js', context);
+    return context;
+  }
+
+  it('does not duplicate an id-less todo edited in one window and renamed in another', () => {
+    const persisted = new Map([['todos', JSON.stringify([{ text: 'Buy milk', done: false }])]]);
+    const windowA = openWindow(persisted);
+    const windowB = openWindow(persisted);
+    const snapshotA = JSON.parse(windowA.observeStorageItem('todos'));
+    const snapshotB = JSON.parse(windowB.observeStorageItem('todos'));
+
+    windowB.localStorage.setItem('todos', JSON.stringify([{ ...snapshotB[0], text: 'Buy oat milk' }]));
+    windowA.localStorage.setItem('todos', JSON.stringify([{ ...snapshotA[0], done: true }]));
+
+    const merged = JSON.parse(persisted.get('todos'));
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ text: 'Buy oat milk', done: true });
+  });
+
+  it('keeps a concurrent addition when the base holds duplicate id-less entries', () => {
+    const persisted = new Map([[
+      'todos',
+      JSON.stringify([{ text: 'Buy milk', done: false }, { text: 'Buy milk', done: false }])
+    ]]);
+    const windowA = openWindow(persisted);
+    const windowB = openWindow(persisted);
+    const snapshotA = JSON.parse(windowA.observeStorageItem('todos'));
+    const snapshotB = JSON.parse(windowB.observeStorageItem('todos'));
+
+    windowB.localStorage.setItem('todos', JSON.stringify([...snapshotB, { id: 'other', text: 'Call Bob' }]));
+    windowA.localStorage.setItem('todos', JSON.stringify([{ ...snapshotA[0], done: true }, snapshotA[1]]));
+
+    const merged = JSON.parse(persisted.get('todos'));
+    expect(merged.map(todo => todo.text)).toEqual(expect.arrayContaining(['Call Bob']));
+    expect(merged).toHaveLength(3);
+    expect(merged.filter(todo => todo.done)).toHaveLength(1);
+  });
+});

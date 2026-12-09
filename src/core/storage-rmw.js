@@ -126,6 +126,43 @@
     return legacyKey;
   }
 
+  /** Hash a string into a short, deterministic 64-bit-ish hex token. */
+  function hashIdentity(text) {
+    let first = 0x811c9dc5;
+    let second = 0x9e3779b9;
+    for (let index = 0; index < text.length; index++) {
+      const code = text.charCodeAt(index);
+      first = Math.imul(first ^ code, 0x01000193);
+      second = Math.imul(second ^ code, 0x85ebca6b);
+    }
+    return (first >>> 0).toString(16).padStart(8, '0') + (second >>> 0).toString(16).padStart(8, '0');
+  }
+
+  /**
+   * Give id-less array entries a deterministic ID derived from their content and
+   * occurrence index. Every window that loads the same legacy data derives the
+   * same IDs, so later merges can key entries by ID instead of by content.
+   * Returns the serialized array when anything changed, otherwise null.
+   */
+  function assignLegacyIds(parsed) {
+    if (!Array.isArray(parsed)) return null;
+
+    const occurrences = new Map();
+    let changed = false;
+    const result = parsed.map(entry => {
+      if (!isPlainObject(entry) || getId(entry)) return entry;
+      const identity = getDeterministicIdentity(entry);
+      if (!identity) return entry;
+
+      const occurrence = occurrences.get(identity) || 0;
+      occurrences.set(identity, occurrence + 1);
+      changed = true;
+      return { id: 'legacy-' + hashIdentity(identity + '#' + occurrence), ...entry };
+    });
+
+    return changed ? JSON.stringify(result) : null;
+  }
+
   /** Index array entries by stable IDs or deterministic legacy identities. */
   function createArrayMap(values, baseKeys = null) {
     const map = new Map();
@@ -369,8 +406,18 @@
    * treated as having deleted items another window added since.
    */
   function observeItem(key) {
-    const value = nativeGetItem(key);
+    let value = nativeGetItem(key);
     if (TARGET_KEYS.has(key)) {
+      const withIds = assignLegacyIds(parseJson(value));
+      if (withIds !== null) {
+        // Persist the assigned IDs so other windows observe the same entries.
+        try {
+          nativeSetItem(key, withIds);
+          value = withIds;
+        } catch (error) {
+          console.warn('Failed to persist legacy IDs; continuing without them:', error);
+        }
+      }
       lastLocalValues.set(key, value);
     }
     return value;
