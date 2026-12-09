@@ -115,34 +115,48 @@
     Promise.resolve(result).then(onFulfilled).catch(onRejected);
   }
 
+  // Runs a chrome.storage call and resolves once, whether it settles through its
+  // callback or through a promise. `invoke` receives a `settle` function to pass
+  // to the callback. `onSettle` maps every outcome (including failureValue) to the
+  // resolved value, and `toPromiseValue` maps a promise's fulfilment value.
+  function callStorageArea(invoke, options) {
+    return new Promise(function (resolve) {
+      let settled = false;
+      const settle = function (value) {
+        if (settled) return;
+        settled = true;
+        resolve(options.onSettle(value));
+      };
+      const fail = function (error) {
+        console.warn(options.warnLabel, error);
+        settle(options.failureValue);
+      };
+
+      try {
+        const result = invoke(settle);
+        observeStoragePromise(result, function (value) {
+          settle(options.toPromiseValue ? options.toPromiseValue(value) : value);
+        }, fail);
+      } catch (error) {
+        fail(error);
+      }
+    });
+  }
+
   function loadTimerStateAsync() {
     const storageArea = globalThis.chrome?.storage?.local;
     if (!storageArea || typeof storageArea.get !== 'function') {
       return Promise.resolve(loadTimerState());
     }
 
-    return new Promise(function (resolve) {
-      let settled = false;
-      const finish = function (items) {
-        if (settled) return;
-        settled = true;
+    return callStorageArea(function (settle) {
+      return storageArea.get(TIMER_STATE_KEY, settle);
+    }, {
+      warnLabel: 'Failed to load Pomodoro timer state from chrome.storage:',
+      failureValue: null,
+      onSettle: function (items) {
         const raw = items ? items[TIMER_STATE_KEY] : null;
-        resolve(parseTimerState(raw));
-      };
-
-      let result;
-      try {
-        result = storageArea.get(TIMER_STATE_KEY, finish);
-        observeStoragePromise(result, function (items) {
-          finish(items);
-        }, function (error) {
-          console.warn('Failed to load Pomodoro timer state from chrome.storage:', error);
-          finish(null);
-        });
-      } catch (error) {
-        console.warn('Failed to load Pomodoro timer state from chrome.storage:', error);
-        finish(null);
-        return;
+        return parseTimerState(raw);
       }
     });
   }
@@ -175,37 +189,24 @@
       }
     }
 
-    return new Promise(function (resolve) {
-      let settled = false;
-      const finish = function (success) {
-        if (settled) return;
-        settled = true;
+    // The cache is written before the promise resolves, for every outcome.
+    return callStorageArea(function (settle) {
+      return storageArea.set({ [TIMER_STATE_KEY]: serialized }, function () {
+        settle(!globalThis.chrome.runtime?.lastError);
+      });
+    }, {
+      warnLabel: 'Failed to save Pomodoro timer state to chrome.storage:',
+      failureValue: false,
+      toPromiseValue: function () {
+        return true;
+      },
+      onSettle: function (success) {
         try {
           localStorage.setItem(TIMER_STATE_KEY, serialized);
         } catch (error) {
           console.warn('Failed to update Pomodoro timer cache:', error);
         }
-        resolve(success);
-      };
-
-      let result;
-      try {
-        result = storageArea.set({ [TIMER_STATE_KEY]: serialized }, function () {
-          finish(!globalThis.chrome.runtime?.lastError);
-        });
-        // Same normalisation as the load path above: a callback-style area
-        // returns undefined and settles through the callback, so only a defined
-        // return value (i.e. a promise-style area) settles here.
-        observeStoragePromise(result, function () {
-          finish(true);
-        }, function (error) {
-          console.warn('Failed to save Pomodoro timer state to chrome.storage:', error);
-          finish(false);
-        });
-      } catch (error) {
-        console.warn('Failed to save Pomodoro timer state to chrome.storage:', error);
-        finish(false);
-        return;
+        return success;
       }
     });
   }
