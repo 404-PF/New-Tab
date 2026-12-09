@@ -205,6 +205,93 @@ function lastUserText(messages) {
   return '';
 }
 
+/**
+ * Read and parse the JSON request body.
+ * @param {Request} request - Incoming request
+ * @returns {Promise<{body?: object, error?: Response}>} Parsed body, or an error response
+ */
+async function parseJsonBody(request) {
+  let bodyRead;
+  try {
+    bodyRead = await readBodyText(request);
+  } catch {
+    return { error: errorJson(400, INVALID_JSON_MESSAGE) };
+  }
+
+  if (bodyRead.tooLarge) {
+    return { error: errorJson(413, BODY_TOO_LARGE_MESSAGE) };
+  }
+
+  let body;
+  try {
+    body = JSON.parse(bodyRead.text);
+  } catch {
+    return { error: errorJson(400, INVALID_JSON_MESSAGE) };
+  }
+
+  if (!body || typeof body !== 'object') {
+    return { error: errorJson(400, INVALID_JSON_MESSAGE) };
+  }
+
+  return { body };
+}
+
+/**
+ * Validate the chat body shape.
+ * @param {object} body - Parsed request body
+ * @returns {string|null} Error message, or null when valid
+ */
+function validateChatBody(body) {
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  if (messages.length === 0) {
+    return 'messages is required';
+  }
+  if (messages.length > MAX_MESSAGES) {
+    return `messages exceeds limit of ${MAX_MESSAGES}`;
+  }
+  if (!messages.every(m =>
+    m
+    && typeof m === 'object'
+    && !Array.isArray(m)
+    && ['user', 'assistant', 'system'].includes(m.role)
+    && typeof m.content === 'string'
+  )) {
+    return 'each message must have a supported role and string content';
+  }
+  return null;
+}
+
+/**
+ * Run the web search for a `web` plugin and splice the results into the messages.
+ * @param {Array<object>} messages - Validated chat messages
+ * @param {object|undefined} webPlugin - The `web` plugin entry from the request, if any
+ * @returns {Promise<{grounding: string, messages: Array<object>}>} Grounding status and outgoing messages
+ */
+async function applyWebGrounding(messages, webPlugin) {
+  if (!webPlugin) {
+    return { grounding: 'off', messages };
+  }
+
+  const query = lastUserText(messages).trim();
+  const maxResults = Math.min(Math.max(Number(webPlugin.max_results) || 5, 1), MAX_RESULTS_CAP);
+  const results = query
+    ? await tavilySearch(query, maxResults)
+    : null;
+
+  if (!results || results.length === 0) {
+    return { grounding: 'unavailable', messages };
+  }
+
+  const ctx = groundingMessage(results, webPlugin.search_prompt);
+  // Keep the extension's own system prompt first, then the search context.
+  const firstNonSystem = messages.findIndex(m => m.role !== 'system');
+  const at = firstNonSystem === -1 ? messages.length : firstNonSystem;
+  return {
+    grounding: 'used',
+    messages: [...messages.slice(0, at), ctx, ...messages.slice(at)]
+  };
+}
+
 async function tavilySearch(query, maxResults) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SEARCH_TIMEOUT_MS);
@@ -291,70 +378,22 @@ export default {
       return errorJson(413, BODY_TOO_LARGE_MESSAGE);
     }
 
-    let bodyRead;
-    try {
-      bodyRead = await readBodyText(request);
-    } catch {
-      return errorJson(400, INVALID_JSON_MESSAGE);
+    const parsed = await parseJsonBody(request);
+    if (parsed.error) {
+      return parsed.error;
+    }
+    const { body } = parsed;
+
+    const validationError = validateChatBody(body);
+    if (validationError) {
+      return errorJson(400, validationError);
     }
 
-    if (bodyRead.tooLarge) {
-      return errorJson(413, BODY_TOO_LARGE_MESSAGE);
-    }
-
-    let body;
-    try {
-      body = JSON.parse(bodyRead.text);
-    } catch {
-      return errorJson(400, INVALID_JSON_MESSAGE);
-    }
-
-    if (!body || typeof body !== 'object') {
-      return errorJson(400, INVALID_JSON_MESSAGE);
-    }
-
-    const messages = Array.isArray(body.messages) ? body.messages : [];
-    if (messages.length === 0) {
-      return errorJson(400, 'messages is required');
-    }
-    if (messages.length > MAX_MESSAGES) {
-      return errorJson(400, `messages exceeds limit of ${MAX_MESSAGES}`);
-    }
-    if (!messages.every(m =>
-      m
-      && typeof m === 'object'
-      && !Array.isArray(m)
-      && ['user', 'assistant', 'system'].includes(m.role)
-      && typeof m.content === 'string'
-    )) {
-      return errorJson(400, 'each message must have a supported role and string content');
-    }
-
+    const messages = body.messages;
     const model = ALLOWED_MODELS.has(body.model) ? body.model : 'openrouter/free';
     const plugins = Array.isArray(body.plugins) ? body.plugins : [];
     const webPlugin = plugins.find(p => p && p.id === 'web');
-
-    let grounding = 'off';
-    let outMessages = messages;
-
-    if (webPlugin) {
-      const query = lastUserText(messages).trim();
-      const maxResults = Math.min(Math.max(Number(webPlugin.max_results) || 5, 1), MAX_RESULTS_CAP);
-      const results = query
-        ? await tavilySearch(query, maxResults)
-        : null;
-
-      if (results && results.length > 0) {
-        grounding = 'used';
-        const ctx = groundingMessage(results, webPlugin.search_prompt);
-        // Keep the extension's own system prompt first, then the search context.
-        const firstNonSystem = messages.findIndex(m => m.role !== 'system');
-        const at = firstNonSystem === -1 ? messages.length : firstNonSystem;
-        outMessages = [...messages.slice(0, at), ctx, ...messages.slice(at)];
-      } else {
-        grounding = 'unavailable';
-      }
-    }
+    const { grounding, messages: outMessages } = await applyWebGrounding(messages, webPlugin);
 
     // Never forward plugins: OpenRouter bills web search, and the key's budget is $0.
     const requestedMaxTokens = Number(body.max_tokens);
