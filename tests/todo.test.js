@@ -3233,6 +3233,21 @@ describe('Todo subtasks', () => {
     }
   });
 
+  it('Enter in the edit text input is ignored during IME composition', () => {
+    addTodo('Parent');
+    const todoId = loadTodos()[0].id;
+    openEditModal(todoId);
+
+    const textInput = document.getElementById('todo-edit-text');
+    textInput.value = 'Composed text';
+    textInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }));
+    textInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }));
+    expect(loadTodos()[0].text).toBe('Parent');
+
+    textInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(loadTodos()[0].text).toBe('Composed text');
+  });
+
   it('closeEditModal clears pending state and subtask input', () => {
     addTodo('Parent');
     const todoId = loadTodos()[0].id;

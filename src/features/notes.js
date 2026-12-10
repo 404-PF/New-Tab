@@ -1632,6 +1632,7 @@
     };
 
     input.addEventListener('keydown', (e) => {
+      if (window.isImeComposingKeyEvent(e)) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         cancelBlur();

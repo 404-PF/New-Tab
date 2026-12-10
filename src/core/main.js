@@ -1558,6 +1558,8 @@ function initSearchEngine() {
   });
 
   searchInputElement.addEventListener('keydown', function (event) {
+    if (window.isImeComposingKeyEvent(event)) return;
+
     if (event.key === 'Escape') {
       cancelSearchSuggestionsFetch();
       hideSearchHistorySuggestions();

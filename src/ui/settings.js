@@ -3009,6 +3009,7 @@ function initCustomSearchProvidersSettings() {
 
   [nameInput, urlInput, suggestionsUrlInput].filter(Boolean).forEach(function (input) {
     input.addEventListener('keydown', function (e) {
+      if (window.isImeComposingKeyEvent(e)) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         handleAdd();

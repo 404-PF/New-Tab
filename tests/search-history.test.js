@@ -698,3 +698,30 @@ describe('semantic app launcher matches (#1329)', () => {
     expect(dropdownLabels()).toEqual(['email newsletters']);
   });
 });
+
+// ------------------------------------------------------------------
+// Regression: IME composition Enter must not trigger a search
+// ------------------------------------------------------------------
+describe('search Enter during IME composition', () => {
+  it('ignores Enter while composing and runs search on a normal Enter', async () => {
+    const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const input = focusSearchInput();
+    input.value = 'ime query';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true }));
+    await flush();
+    expect(JSON.parse(localStorage.getItem('searchHistory') || '[]')).not.toContain('ime query');
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await flush();
+    expect(JSON.parse(localStorage.getItem('searchHistory') || '[]')).toContain('ime query');
+  });
+
+  it('ignores Enter with keyCode 229 when isComposing is not set', async () => {
+    const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const input = focusSearchInput();
+    input.value = 'keycode query';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }));
+    await flush();
+    expect(JSON.parse(localStorage.getItem('searchHistory') || '[]')).not.toContain('keycode query');
+  });
+});
