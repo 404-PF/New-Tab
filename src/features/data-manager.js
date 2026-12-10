@@ -561,9 +561,13 @@
     return Number.isInteger(n) && n >= 0;
   }
 
+  function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
   function isValidDayEntry(val) {
     if (typeof val === 'number') return isNonNegativeInteger(val);
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
+    if (isPlainObject(val)) {
       return isNonNegativeInteger(val.sessions) && isNonNegativeInteger(val.minutes);
     }
     return false;
@@ -719,7 +723,7 @@
     openAppsInNewTab: function (v) { return typeof v === 'boolean'; },
     iconSize: function (v) { return typeof v === 'string' || typeof v === 'number'; },
     appsButtonCurvature: function (v) { return typeof v === 'string' || typeof v === 'number'; },
-    customShortcuts: function (v) { return typeof v === 'object' && v !== null && !Array.isArray(v); },
+    customShortcuts: function (v) { return isPlainObject(v); },
     appShortcutsEnabled: function (v) { return typeof v === 'boolean'; },
     onboardingCompleted: function (v) { return typeof v === 'boolean'; },
     onboardingStep: function (v) { return typeof v === 'string' || typeof v === 'number'; },
@@ -751,8 +755,8 @@
     // Per-game blobs keyed by game id; the games helpers re-validate each
     // entry at read time (src/features/games/game-registry.js), so only the
     // container shape is enforced here.
-    games_saves: function (v) { return typeof v === 'object' && v !== null && !Array.isArray(v); },
-    games_stats: function (v) { return typeof v === 'object' && v !== null && !Array.isArray(v); },
+    games_saves: function (v) { return isPlainObject(v); },
+    games_stats: function (v) { return isPlainObject(v); },
     // Hub MRU list of game-id strings (loadMRU keeps Array.isArray results).
     // GameRegistry caps MRU at 20 on every launch, so a longer list is not a
     // real hub state and must not be persisted from a backup.
@@ -1039,14 +1043,19 @@
     return merged;
   }
 
-  // `currentObj` is already a shallow copy of the stored object and is
-  // updated in place by the stats helpers below.
-  function mergeTodoStats(currentObj, incoming) {
-    // days, completedIds, and the scalar fields are merged
-    // independently: the backup validator permits a valid stats
-    // object without `days`, and requiring both `days` maps made
-    // the completedIds union unreachable, so the generic merge
-    // replaced the local map and dropped its ids (issue #1143).
+  // Local storage is never validated, so drop non-string ids
+  // before unioning: a stray number or null would otherwise
+  // survive into the merged backup and fail
+  // isValidTodoCompletedIds when that backup is re-imported.
+  function keepStringIds(ids) {
+    const cleaned = [];
+    (Array.isArray(ids) ? ids : []).forEach(function (id) {
+      if (typeof id === 'string' && cleaned.indexOf(id) === -1) cleaned.push(id);
+    });
+    return cleaned;
+  }
+
+  function mergeTodoStatsDays(currentObj, incoming) {
     if (currentObj.days && incoming.days) {
       // Deep-merge todoStats.days: take the higher count per date
       const mergedDays = Object.assign({}, currentObj.days);
@@ -1061,42 +1070,42 @@
       // same adoption the generic object merge performed.
       currentObj.days = incoming.days;
     }
+  }
+
+  function mergeTodoStatsCompletedIds(currentObj, incoming) {
     // Union completedIds per date so same-day dedupe recorded by
     // either profile survives the import (issue #1143). The
     // backup validator already rejects malformed maps; these
     // guards only keep a bad local entry from poisoning the merge.
-    if (incoming.completedIds && typeof incoming.completedIds === 'object' && !Array.isArray(incoming.completedIds)) {
-      const localIdsRoot = currentObj.completedIds && typeof currentObj.completedIds === 'object' && !Array.isArray(currentObj.completedIds)
-        ? currentObj.completedIds
-        : {};
-      const mergedIds = Object.assign({}, localIdsRoot);
-      // Local storage is never validated, so drop non-string ids
-      // before unioning: a stray number or null would otherwise
-      // survive into the merged backup and fail
-      // isValidTodoCompletedIds when that backup is re-imported.
-      const keepStringIds = function (ids) {
-        const cleaned = [];
-        (Array.isArray(ids) ? ids : []).forEach(function (id) {
-          if (typeof id === 'string' && cleaned.indexOf(id) === -1) cleaned.push(id);
-        });
-        return cleaned;
-      };
-      Object.keys(mergedIds).forEach(function (date) {
-        if (!isValidISODate(date)) {
-          delete mergedIds[date];
-          return;
-        }
-        mergedIds[date] = keepStringIds(mergedIds[date]);
+    if (!isPlainObject(incoming.completedIds)) return;
+    const mergedIds = Object.assign({}, isPlainObject(currentObj.completedIds) ? currentObj.completedIds : {});
+    Object.keys(mergedIds).forEach(function (date) {
+      if (!isValidISODate(date)) {
+        delete mergedIds[date];
+        return;
+      }
+      mergedIds[date] = keepStringIds(mergedIds[date]);
+    });
+    Object.keys(incoming.completedIds).forEach(function (date) {
+      const union = keepStringIds(mergedIds[date]);
+      keepStringIds(incoming.completedIds[date]).forEach(function (id) {
+        if (union.indexOf(id) === -1) union.push(id);
       });
-      Object.keys(incoming.completedIds).forEach(function (date) {
-        const union = keepStringIds(mergedIds[date]);
-        keepStringIds(incoming.completedIds[date]).forEach(function (id) {
-          if (union.indexOf(id) === -1) union.push(id);
-        });
-        mergedIds[date] = union;
-      });
-      currentObj.completedIds = mergedIds;
-    }
+      mergedIds[date] = union;
+    });
+    currentObj.completedIds = mergedIds;
+  }
+
+  // `currentObj` is already a shallow copy of the stored object and is
+  // updated in place by the stats helpers below.
+  function mergeTodoStats(currentObj, incoming) {
+    // days, completedIds, and the scalar fields are merged
+    // independently: the backup validator permits a valid stats
+    // object without `days`, and requiring both `days` maps made
+    // the completedIds union unreachable, so the generic merge
+    // replaced the local map and dropped its ids (issue #1143).
+    mergeTodoStatsDays(currentObj, incoming);
+    mergeTodoStatsCompletedIds(currentObj, incoming);
     // Fold in the remaining incoming fields (currentStreak,
     // longestStreak, ...) the way the pomodoroStats branch does,
     // so a backup's stats are not silently discarded (issue #1143).
@@ -1136,8 +1145,8 @@
       const mergedTodos = Object.assign({}, currentObj.byDateTodos || {});
       const incTodos = incoming.byDateTodos || {};
       Object.keys(incTodos).forEach(function (date) {
-        const curMap = mergedTodos[date] && typeof mergedTodos[date] === 'object' && !Array.isArray(mergedTodos[date]) ? Object.assign({}, mergedTodos[date]) : {};
-        const incMap = incTodos[date] && typeof incTodos[date] === 'object' && !Array.isArray(incTodos[date]) ? incTodos[date] : {};
+        const curMap = isPlainObject(mergedTodos[date]) ? Object.assign({}, mergedTodos[date]) : {};
+        const incMap = isPlainObject(incTodos[date]) ? incTodos[date] : {};
         Object.keys(incMap).forEach(function (tid) {
           const cv = curMap[tid];
           const iv = incMap[tid];
@@ -1166,8 +1175,8 @@
     Object.keys(incoming).forEach(function (id) {
       const localEntry = mergedStats[id];
       const incEntry = incoming[id];
-      const localOk = localEntry && typeof localEntry === 'object' && !Array.isArray(localEntry);
-      const incOk = incEntry && typeof incEntry === 'object' && !Array.isArray(incEntry);
+      const localOk = isPlainObject(localEntry);
+      const incOk = isPlainObject(incEntry);
       if (!localOk || !incOk) {
         // Nothing comparable on one side: take a valid imported
         // value as-is, matching the generic object merge. A
@@ -1201,7 +1210,7 @@
   // Shallow-merges an imported object onto the stored one, using the
   // key-specific strategy when one exists.
   function mergeImportedObject(key, current, incoming) {
-    const currentObj = (typeof current === 'object' && current !== null && !Array.isArray(current)) ? Object.assign({}, current) : {};
+    const currentObj = isPlainObject(current) ? Object.assign({}, current) : {};
     if (key === 'todoStats') return mergeTodoStats(currentObj, incoming);
     if (key === 'pomodoroStats') return mergePomodoroStats(currentObj, incoming);
     if (key === 'games_stats') return mergeGamesStats(currentObj, incoming);
@@ -1275,7 +1284,7 @@
                 writeStorage(key, mergedArr, pendingWrites);
                 count++;
               }
-            } else if (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) {
+            } else if (isPlainObject(incoming)) {
               writeStorage(key, mergeImportedObject(key, current, incoming), pendingWrites);
               count++;
             } else {
