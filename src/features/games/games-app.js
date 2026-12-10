@@ -73,6 +73,68 @@
 
   // ===================== Hub Rendering =====================
 
+  function sortGamesByMRU(games, mru) {
+    const mruIndex = new Map();
+    mru.forEach(function (id, i) {
+      if (!mruIndex.has(id)) mruIndex.set(id, i);
+    });
+
+    return games.slice().sort(function (a, b) {
+      const ia = mruIndex.has(a.id) ? mruIndex.get(a.id) : Infinity;
+      const ib = mruIndex.has(b.id) ? mruIndex.get(b.id) : Infinity;
+      if (ia === Infinity && ib === Infinity) return 0;
+      return ia - ib;
+    });
+  }
+
+  function buildGameCard(game, stats, hasSavedGame) {
+    const card = document.createElement('div');
+    card.className = 'games-hub-card';
+
+    const iconEl = document.createElement('div');
+    iconEl.className = 'games-hub-card-icon';
+    iconEl.textContent = game.icon || '🎮';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'games-hub-card-name';
+    nameEl.textContent = t(game.name) || game.name;
+
+    const descEl = document.createElement('div');
+    descEl.className = 'games-hub-card-desc';
+    descEl.textContent = t(game.description) || game.description || '';
+
+    const statsEl = document.createElement('div');
+    statsEl.className = 'games-hub-card-stats';
+    if (stats.highScore !== undefined) {
+      statsEl.textContent = t('gamesHighScore') + ': ' + stats.highScore;
+    } else if (stats.bestMoves !== undefined) {
+      statsEl.textContent = t('gamesBestMoves') + ': ' + stats.bestMoves;
+    }
+
+    const playBtn = document.createElement('button');
+    playBtn.className = 'games-hub-card-play';
+    playBtn.textContent = t(hasSavedGame ? 'gamesContinue' : 'gamesPlay');
+    if (hasSavedGame) {
+      playBtn.classList.add('games-hub-card-play-continue');
+    }
+    playBtn.addEventListener('click', function () {
+      launchGame(game.id);
+    });
+
+    card.appendChild(iconEl);
+    card.appendChild(nameEl);
+    card.appendChild(descEl);
+    card.appendChild(statsEl);
+    if (hasSavedGame) {
+      const savedEl = document.createElement('div');
+      savedEl.className = 'games-hub-card-saved';
+      savedEl.textContent = t('gamesSaved');
+      card.appendChild(savedEl);
+    }
+    card.appendChild(playBtn);
+    return card;
+  }
+
   function renderHub() {
     const container = document.getElementById('games-hub-content');
     if (!container) return;
@@ -96,75 +158,19 @@
       ? window.GameRegistry.getAllSaves()
       : {};
 
-    const mruIndex = new Map();
-    mru.forEach(function (id, i) {
-      if (!mruIndex.has(id)) mruIndex.set(id, i);
-    });
-
-    const sorted = games.slice().sort(function (a, b) {
-      const ia = mruIndex.has(a.id) ? mruIndex.get(a.id) : Infinity;
-      const ib = mruIndex.has(b.id) ? mruIndex.get(b.id) : Infinity;
-      if (ia === Infinity && ib === Infinity) return 0;
-      return ia - ib;
-    });
-
     const grid = document.createElement('div');
     grid.className = 'games-hub-grid';
 
-    sorted.forEach(function (game) {
-      const card = document.createElement('div');
-      card.className = 'games-hub-card';
-
-      const iconEl = document.createElement('div');
-      iconEl.className = 'games-hub-card-icon';
-      iconEl.textContent = game.icon || '🎮';
-
-      const nameEl = document.createElement('div');
-      nameEl.className = 'games-hub-card-name';
-      nameEl.textContent = t(game.name) || game.name;
-
-      const descEl = document.createElement('div');
-      descEl.className = 'games-hub-card-desc';
-      descEl.textContent = t(game.description) || game.description || '';
-
-      // Stats summary — batch-read via allStats (single parse, O(1) lookup)
+    sortGamesByMRU(games, mru).forEach(function (game) {
+      // Stats are batch-read via allStats (single parse, O(1) lookup)
       const stats = allStats[game.id] || {};
-      const statsEl = document.createElement('div');
-      statsEl.className = 'games-hub-card-stats';
-      if (stats.highScore !== undefined) {
-        statsEl.textContent = t('gamesHighScore') + ': ' + stats.highScore;
-      } else if (stats.bestMoves !== undefined) {
-        statsEl.textContent = t('gamesBestMoves') + ': ' + stats.bestMoves;
-      }
-
-      const playBtn = document.createElement('button');
-      playBtn.className = 'games-hub-card-play';
       const entry = allSaves[game.id];
       const hasSavedGame = window.GameRegistry && typeof window.GameRegistry.isValidSaveEnvelope === 'function'
         ? window.GameRegistry.isValidSaveEnvelope(entry)
         : entry && typeof entry === 'object' && !Array.isArray(entry)
           && entry.state !== null && typeof entry.state === 'object' && !Array.isArray(entry.state)
           && Number.isFinite(entry.savedAt);
-      playBtn.textContent = t(hasSavedGame ? 'gamesContinue' : 'gamesPlay');
-      if (hasSavedGame) {
-        playBtn.classList.add('games-hub-card-play-continue');
-      }
-      playBtn.addEventListener('click', function () {
-        launchGame(game.id);
-      });
-
-      card.appendChild(iconEl);
-      card.appendChild(nameEl);
-      card.appendChild(descEl);
-      card.appendChild(statsEl);
-      if (hasSavedGame) {
-        const savedEl = document.createElement('div');
-        savedEl.className = 'games-hub-card-saved';
-        savedEl.textContent = t('gamesSaved');
-        card.appendChild(savedEl);
-      }
-      card.appendChild(playBtn);
-      grid.appendChild(card);
+      grid.appendChild(buildGameCard(game, stats, hasSavedGame));
     });
 
     container.appendChild(grid);
