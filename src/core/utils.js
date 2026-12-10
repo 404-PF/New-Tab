@@ -866,7 +866,14 @@
     return secondLabel;
   }
 
+  // Enter during IME composition must not submit. keyCode 229 is the fallback for
+  // browsers that do not set isComposing on keydown.
+  function isImeComposingKeyEvent(event) {
+    return Boolean(event.isComposing) || event.keyCode === 229; // NOSONAR deprecated keyCode is the intended fallback
+  }
+
   // Make utilities available globally
+  window.isImeComposingKeyEvent = isImeComposingKeyEvent;
   window.generateUuidV4 = generateUuidV4;
   window.formatLocalDateISO = formatLocalDateISO;
   window.parseTimeMinutes = parseTimeMinutes;

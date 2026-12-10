@@ -3689,7 +3689,7 @@ function bindEditModalListeners() {
   const editTextInput = document.getElementById('todo-edit-text');
   if (editTextInput) {
     editTextInput.addEventListener('keydown', function(event) {
-      if (event.isComposing || event.keyCode === 229) return;
+      if (window.isImeComposingKeyEvent(event)) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         saveEdit();
@@ -3704,7 +3704,7 @@ function bindEditModalListeners() {
   const subtaskInput = document.getElementById('todo-edit-subtask-input');
   if (subtaskInput) {
     subtaskInput.addEventListener('keydown', function(event) {
-      if (event.isComposing || event.keyCode === 229) return;
+      if (window.isImeComposingKeyEvent(event)) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         if (editModalState.currentTodoId && subtaskInput.value.trim()) {

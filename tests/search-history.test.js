@@ -715,4 +715,13 @@ describe('search Enter during IME composition', () => {
     await flush();
     expect(JSON.parse(localStorage.getItem('searchHistory') || '[]')).toContain('ime query');
   });
+
+  it('ignores Enter with keyCode 229 when isComposing is not set', async () => {
+    const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+    const input = focusSearchInput();
+    input.value = 'keycode query';
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }));
+    await flush();
+    expect(JSON.parse(localStorage.getItem('searchHistory') || '[]')).not.toContain('keycode query');
+  });
 });
