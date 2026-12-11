@@ -2729,79 +2729,50 @@ function getSelectedPriority() {
   return activeBtn ? activeBtn.dataset.priority : 'medium';
 }
 
+// Expand/collapse the free-form details block under the row (issue #1228)
+function toggleTodoDetails(toggleEl) {
+  const detailsContainer = toggleEl.closest('.todo-details');
+  const detailsBody = detailsContainer ? detailsContainer.querySelector('.todo-details-body') : null;
+  if (!detailsBody) return;
+  const expanded = detailsBody.hidden;
+  detailsBody.hidden = !expanded;
+  toggleEl.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  if (expanded) {
+    expandedDetailsIds.add(toggleEl.dataset.todoId);
+  } else {
+    expandedDetailsIds.delete(toggleEl.dataset.todoId);
+  }
+}
+
+// Ordered: the first matching entry wins, so order preserves precedence.
+const TODO_LIST_CLICK_HANDLERS = [
+  // Selection checkbox (issue #942)
+  { selector: '.todo-select', handle: (el, event) => handleTodoSelect(el.dataset.id, event) },
+  // Circular bullet
+  { selector: '.todo-bullet', handle: (el) => toggleTodo(el.dataset.id) },
+  { selector: '.todo-delete-btn', handle: (el) => deleteTodo(el.dataset.id) },
+  { selector: '.todo-edit-btn', handle: (el) => openEditModal(el.dataset.id) },
+  {
+    selector: '.todo-subtask-checkbox',
+    handle: (el) => toggleSubtask(el.dataset.todoId, el.dataset.subtaskId)
+  },
+  {
+    selector: '.todo-subtask-delete',
+    handle: (el) => deleteSubtask(el.dataset.todoId, el.dataset.subtaskId)
+  },
+  { selector: '.todo-details-toggle', handle: (el) => toggleTodoDetails(el) }
+];
+
 function handleTodoListClick(event) {
   const target = event.target;
 
-  // Selection checkbox (issue #942)
-  const selectBox = target.closest('.todo-select');
-  if (selectBox) {
-    event.stopPropagation();
-    handleTodoSelect(selectBox.dataset.id, event);
-    return;
-  }
-
-  // Handle bullet click (new circular bullet)
-  const bullet = target.closest('.todo-bullet');
-  if (bullet) {
-    event.stopPropagation();
-    const id = bullet.dataset.id;
-    toggleTodo(id);
-    return;
-  }
-
-  // Handle delete button
-  if (target.closest('.todo-delete-btn')) {
-    event.stopPropagation();
-    const id = target.closest('.todo-delete-btn').dataset.id;
-    deleteTodo(id);
-    return;
-  }
-
-  // Handle edit button
-  if (target.closest('.todo-edit-btn')) {
-    event.stopPropagation();
-    const id = target.closest('.todo-edit-btn').dataset.id;
-    openEditModal(id);
-    return;
-  }
-
-  // Handle subtask checkbox click
-  const subtaskCheckbox = target.closest('.todo-subtask-checkbox');
-  if (subtaskCheckbox) {
-    event.stopPropagation();
-    const todoId = subtaskCheckbox.dataset.todoId;
-    const subtaskId = subtaskCheckbox.dataset.subtaskId;
-    toggleSubtask(todoId, subtaskId);
-    return;
-  }
-
-  // Handle subtask delete button
-  const subtaskDelete = target.closest('.todo-subtask-delete');
-  if (subtaskDelete) {
-    event.stopPropagation();
-    const todoId = subtaskDelete.dataset.todoId;
-    const subtaskId = subtaskDelete.dataset.subtaskId;
-    deleteSubtask(todoId, subtaskId);
-    return;
-  }
-
-  // Expand/collapse the free-form details block under the row (issue #1228)
-  const detailsToggle = target.closest('.todo-details-toggle');
-  if (detailsToggle) {
-    event.stopPropagation();
-    const detailsContainer = detailsToggle.closest('.todo-details');
-    const detailsBody = detailsContainer ? detailsContainer.querySelector('.todo-details-body') : null;
-    if (detailsBody) {
-      const expanded = detailsBody.hidden;
-      detailsBody.hidden = !expanded;
-      detailsToggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      if (expanded) {
-        expandedDetailsIds.add(detailsToggle.dataset.todoId);
-      } else {
-        expandedDetailsIds.delete(detailsToggle.dataset.todoId);
-      }
+  for (const { selector, handle } of TODO_LIST_CLICK_HANDLERS) {
+    const el = target.closest(selector);
+    if (el) {
+      event.stopPropagation();
+      handle(el, event);
+      return;
     }
-    return;
   }
 
   // Ctrl/Cmd or Shift click on the row body selects instead of activating a
