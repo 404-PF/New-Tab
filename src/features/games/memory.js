@@ -75,6 +75,19 @@
     pendingTimeouts = [];
   }
 
+  // Applies a settled pair's outcome to its cards. Callers own the `flipped`
+  // bookkeeping: a match timeout must not clear a pair flipped during its
+  // 200 ms window.
+  function applyPairOutcome(a, b, isMatch) {
+    if (!isMatch) {
+      a.flipped = false;
+      b.flipped = false;
+    }
+    renderCard(a.id);
+    renderCard(b.id);
+    if (isMatch && matched === PAIRS) endGame();
+  }
+
   function checkMatch() {
     // Settle a pair still waiting on its reveal timeout before this pair can
     // overwrite pendingResolve, otherwise the earlier pair's face-up render is
@@ -99,9 +112,7 @@
         if (gameOver) return;
         if (pendingResolve !== resolve) return;
         pendingResolve = null;
-        renderCard(a.id);
-        renderCard(b.id);
-        if (matched === PAIRS) endGame();
+        applyPairOutcome(a, b, true);
       }, 200));
     } else {
       const resolve = { a: a, b: b, match: false };
@@ -110,10 +121,7 @@
         if (gameOver) return;
         if (pendingResolve !== resolve) return;
         pendingResolve = null;
-        a.flipped = false;
-        b.flipped = false;
-        renderCard(a.id);
-        renderCard(b.id);
+        applyPairOutcome(a, b, false);
         flipped = [];
       }, 800));
     }
@@ -479,15 +487,10 @@
             fa.matched = true;
             fb.matched = true;
             matched++;
-            renderCard(fa.id);
-            renderCard(fb.id);
             flipped = [];
-            if (matched === PAIRS) endGame();
+            applyPairOutcome(fa, fb, true);
           } else {
-            fa.flipped = false;
-            fb.flipped = false;
-            renderCard(fa.id);
-            renderCard(fb.id);
+            applyPairOutcome(fa, fb, false);
             flipped = [];
           }
         }
@@ -496,17 +499,8 @@
     }
     const resolve = pendingResolve;
     pendingResolve = null;
-    if (resolve.match) {
-      renderCard(resolve.a.id);
-      renderCard(resolve.b.id);
-      if (matched === PAIRS) endGame();
-    } else {
-      resolve.a.flipped = false;
-      resolve.b.flipped = false;
-      renderCard(resolve.a.id);
-      renderCard(resolve.b.id);
-      flipped = [];
-    }
+    applyPairOutcome(resolve.a, resolve.b, resolve.match);
+    if (!resolve.match) flipped = [];
   }
 
   function pause() {
