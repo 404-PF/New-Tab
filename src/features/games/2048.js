@@ -95,52 +95,43 @@
     return merged;
   }
 
-  function moveLeft() {
+  // Slides each line (row or column) in order, optionally reversed, and reports whether any line changed.
+  function slideLines(readLine, writeLine, reverse) {
     let changed = false;
-    for (let r = 0; r < SIZE; r++) {
-      const before = board[r].slice();
-      board[r] = slideRow(board[r]);
-      if (board[r].join(',') !== before.join(',')) changed = true;
+    for (let i = 0; i < SIZE; i++) {
+      const before = readLine(i);
+      let line = before.slice();
+      if (reverse) line.reverse();
+      line = slideRow(line);
+      if (reverse) line.reverse();
+      writeLine(i, line);
+      if (line.join(',') !== before.join(',')) changed = true;
     }
     return changed;
+  }
+
+  function readColumn(c) {
+    return board.map(function (row) { return row[c]; });
+  }
+
+  function writeColumn(c, col) {
+    for (let r = 0; r < SIZE; r++) board[r][c] = col[r];
+  }
+
+  function moveLeft() {
+    return slideLines(function (r) { return board[r]; }, function (r, line) { board[r] = line; }, false);
   }
 
   function moveRight() {
-    let changed = false;
-    for (let r = 0; r < SIZE; r++) {
-      const before = board[r].slice();
-      board[r] = slideRow(board[r].slice().reverse()).reverse();
-      if (board[r].join(',') !== before.join(',')) changed = true;
-    }
-    return changed;
+    return slideLines(function (r) { return board[r]; }, function (r, line) { board[r] = line; }, true);
   }
 
   function moveUp() {
-    let changed = false;
-    for (let c = 0; c < SIZE; c++) {
-      let col = [];
-      for (let r = 0; r < SIZE; r++) col.push(board[r][c]);
-      const before = col.join(',');
-      col = slideRow(col);
-      for (let r = 0; r < SIZE; r++) board[r][c] = col[r];
-      if (col.join(',') !== before) changed = true;
-    }
-    return changed;
+    return slideLines(readColumn, writeColumn, false);
   }
 
   function moveDown() {
-    let changed = false;
-    for (let c = 0; c < SIZE; c++) {
-      let col = [];
-      for (let r = 0; r < SIZE; r++) col.push(board[r][c]);
-      const before = col.join(',');
-      const reversed = col.slice().reverse();
-      const slid = slideRow(reversed);
-      const result = slid.slice().reverse();
-      for (let r = 0; r < SIZE; r++) board[r][c] = result[r];
-      if (result.join(',') !== before) changed = true;
-    }
-    return changed;
+    return slideLines(readColumn, writeColumn, true);
   }
 
   // ===================== Rendering =====================
