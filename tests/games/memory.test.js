@@ -504,6 +504,39 @@ describe('Memory reveal-window race (#1087)', () => {
       container.remove();
     }
   });
+
+  it('settles a pending mismatch reveal on pause and leaves the board playable', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const game = window.GameRegistry.get('memory');
+    game.init(container, makeFaceDownState());
+    expect(window.__memoryReady.isStarted()).toBe(true);
+
+    vi.useFakeTimers();
+    try {
+      const cards = container.querySelectorAll('.games-memory-card');
+      cards[0].click();
+      cards[2].click(); // 🐶 vs 🐱 mismatch; flip-back waits 800 ms.
+      game.pause();
+
+      expect(cards[0].classList.contains('games-memory-card-flipped')).toBe(false);
+      expect(cards[2].classList.contains('games-memory-card-flipped')).toBe(false);
+
+      game.resume();
+      vi.advanceTimersByTime(1000);
+      cards[4].click();
+      cards[6].click(); // 🐭 vs 🐻 mismatch after pause: a fresh pair must still resolve.
+      expect(cards[4].classList.contains('games-memory-card-flipped')).toBe(true);
+      expect(cards[6].classList.contains('games-memory-card-flipped')).toBe(true);
+      vi.advanceTimersByTime(900);
+      expect(cards[4].classList.contains('games-memory-card-flipped')).toBe(false);
+      expect(cards[6].classList.contains('games-memory-card-flipped')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+      game.destroy();
+      container.remove();
+    }
+  });
 });
 
 describe('Memory pausedAt lifecycle (review #654 round 2)', () => {
