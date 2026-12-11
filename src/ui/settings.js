@@ -2121,6 +2121,30 @@ let semanticStartGeneration = 0;
 // via startSemanticDownload so a fresh gesture always wins over a passive
 // resume.;
 
+// Passive warm/resume failures must not turn the opt-in off: clearing the flag
+// and the 'ready' marker strands the cached ~300MB bytes with no Delete control
+// (PR #1187). A leftover 'loading' marker is cleared to the not-downloaded hint
+// so Settings does not show "Starting download…" forever; 'ready' is kept so
+// cached bytes stay purgable (cubic P2 on PR #1187). Returns true when handled.
+function releaseStrandedDownloadState(passive) {
+  if (!passive) return false;
+  try {
+    if (readSemanticDownloadState() === 'loading') clearSemanticDownloadState();
+  } catch { /* ignore */ }
+  renderNotesSemanticSettings();
+  return true;
+}
+
+// Gestured failures reset the opt-in so the toggle does not stay on with
+// "Starting…" forever after a denied grant or a dead runtime. Returns whether
+// the flag was persisted.
+function resetSemanticOptIn() {
+  const persisted = persistSemanticEnabled(false);
+  clearSemanticDownloadState();
+  applyNotesSemanticEnabled();
+  return persisted;
+}
+
 function startSemanticDownload(requestPermission) {
   const els = getSemanticSettingsElements();
   // Passive resumes (page load, no gesture) must stay silent: an error toast
@@ -2148,25 +2172,8 @@ function startSemanticDownload(requestPermission) {
     if (startGeneration !== semanticStartGeneration) return;
     if (!loadNotesSemanticEnabled()) return;
     if (!granted) {
-      // Passive warm/resume with no host grant must not turn the opt-in
-      // off: clearing the flag and the 'ready' marker strands the cached
-      // ~300MB bytes with no Delete control (PR #1187). Leave both intact
-      // and stay on the keyword path until an explicit Settings opt-in;
-      // only the gestured path resets the flag/marker. A leftover
-      // 'loading' marker would show "Starting download…" forever with no
-      // resume (nothing re-kicks without a gesture) and hidden Cancel /
-      // Delete, so clear it to the not-downloaded hint; keep 'ready' so
-      // cached bytes stay purgable (cubic P2 on PR #1187).
-      if (passive) {
-        try {
-          if (readSemanticDownloadState() === 'loading') clearSemanticDownloadState();
-        } catch { /* ignore */ }
-        renderNotesSemanticSettings();
-        return;
-      }
-      const persisted = persistSemanticEnabled(false);
-      clearSemanticDownloadState();
-      applyNotesSemanticEnabled();
+      if (releaseStrandedDownloadState(passive)) return;
+      const persisted = resetSemanticOptIn();
       if (!persisted) {
         window.reportFeatureToggleSaveError();
       }
@@ -2186,24 +2193,8 @@ function startSemanticDownload(requestPermission) {
     // the flag (PR #1187 human review).
     if (startGeneration !== semanticStartGeneration) return;
     console.warn('Failed to load embedding modules:', err);
-    // Passive warm/resume failures (no grant on this device, offline
-    // scripts) must not turn the opt-in off either: same stranded-bytes
-    // reason as above (PR #1187). Only the gestured path resets. Clear a
-    // leftover 'loading' marker so Settings shows the not-downloaded hint
-    // instead of "Starting download…" forever; keep 'ready' so cached
-    // bytes stay purgable (cubic P2 on PR #1187).
-    if (passive) {
-      try {
-        if (readSemanticDownloadState() === 'loading') clearSemanticDownloadState();
-      } catch { /* ignore */ }
-      renderNotesSemanticSettings();
-      return;
-    }
-    // A dead runtime must not strand the toggle on with "Starting…"
-    // forever: reset the flag (and toast only on the gestured path).
-    persistSemanticEnabled(false);
-    clearSemanticDownloadState();
-    applyNotesSemanticEnabled();
+    if (releaseStrandedDownloadState(passive)) return;
+    resetSemanticOptIn();
     if (!passive && typeof window.showToast === 'function') {
       window.showToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
     }
