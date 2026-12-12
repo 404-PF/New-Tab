@@ -816,6 +816,10 @@ describe('todo reminder notification actions (issue #1233)', () => {
     await checkReminders();
     expect(chrome.notifications._notifications['todo_reminder_stale']).toBeTruthy();
 
+    // Clear the control's initial notification so the final assertion proves it is re-created.
+    delete chrome.notifications._notifications['todo_reminder_control'];
+    await chrome.storage.local.set({ todoReminderNotified: {} });
+
     // Mark done is queued first; the stale snapshot check runs behind it.
     chrome.notifications.onButtonClicked._listeners[0]('todo_reminder_stale', 0);
     const staleCheck = checkReminders(JSON.stringify([stale, control]), { sentAt: new Date(2026, 7, 11, 23, 30, 0).getTime() });
