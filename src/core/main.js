@@ -249,32 +249,41 @@ if (globalThis.chrome?.storage?.onChanged?.addListener) {
   chrome.storage.onChanged.addListener(refreshClockSettingsOnStorageChange);
 }
 
+// Get mottos for current language, fallback to English
+function getMottosForCurrentLanguage() {
+  const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
+  return mottos[currentLang] || mottos.en;
+}
+
+// Fade the motto in; onDone runs immediately with reduced motion, otherwise after the fade starts
+function fadeInMottoText(mottoText, transition, onDone) {
+  if (window.prefersReducedMotion && window.prefersReducedMotion()) {
+    mottoText.style.transition = 'none';
+    mottoText.style.opacity = '1';
+    if (onDone) onDone();
+  } else {
+    mottoText.style.opacity = '0';
+    setTimeout(() => {
+      mottoText.style.transition = transition;
+      mottoText.style.opacity = '1';
+      if (onDone) onDone();
+    }, 50);
+  }
+}
+
 // Display a motto that stays the same for each day
 function displayDailyMotto() {
   try {
     const now = new Date();
     // Use year, month, and day to get a unique number for the day
     const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-    // Get current language
-    const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
-    // Get mottos for current language, fallback to English
-    const currentMottos = mottos[currentLang] || mottos.en;
+    const currentMottos = getMottosForCurrentLanguage();
     // Deterministically pick a motto for the day
     const index = daySeed % currentMottos.length;
     const mottoText = document.getElementById('motto-text');
     if (mottoText) {
       mottoText.textContent = currentMottos[index];
-      // Add fade-in effect
-      if (window.prefersReducedMotion && window.prefersReducedMotion()) {
-        mottoText.style.transition = 'none';
-        mottoText.style.opacity = '1';
-      } else {
-        mottoText.style.opacity = '0';
-        setTimeout(() => {
-          mottoText.style.transition = 'opacity 0.5s';
-          mottoText.style.opacity = '1';
-        }, 50);
-      }
+      fadeInMottoText(mottoText, 'opacity 0.5s');
     }
   } catch (e) {
     console.error('Error displaying motto:', e);
@@ -288,10 +297,7 @@ function setupRefreshMotto() {
     refreshBtn.addEventListener('click', () => {
       const mottoText = document.getElementById('motto-text');
       if (mottoText) {
-        // Get current language
-        const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
-        // Get mottos for current language, fallback to English
-        const currentMottos = mottos[currentLang] || mottos.en;
+        const currentMottos = getMottosForCurrentLanguage();
         // Pick a random motto
         const randomValue = new Uint32Array(1);
         const maxUnbiasedValue = Math.floor(0x100000000 / currentMottos.length) * currentMottos.length;
@@ -300,19 +306,7 @@ function setupRefreshMotto() {
         } while (randomValue[0] >= maxUnbiasedValue);
         const randomIndex = randomValue[0] % currentMottos.length;
         mottoText.textContent = currentMottos[randomIndex];
-        // Add refresh animation
-        if (window.prefersReducedMotion && window.prefersReducedMotion()) {
-          mottoText.style.transition = 'none';
-          mottoText.style.opacity = '1';
-          checkFooterOverlap();
-        } else {
-          mottoText.style.opacity = '0';
-          setTimeout(() => {
-            mottoText.style.transition = 'opacity 0.3s ease';
-            mottoText.style.opacity = '1';
-            checkFooterOverlap();
-          }, 50);
-        }
+        fadeInMottoText(mottoText, 'opacity 0.3s ease', checkFooterOverlap);
       }
     });
   }
