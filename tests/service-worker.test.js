@@ -807,6 +807,28 @@ describe('todo reminder notification actions (issue #1233)', () => {
     expect(chrome.notifications._notifications['todo_reminder_stale']).toBeUndefined();
   });
 
+  it('drops a stale reminder snapshot queued behind Mark done', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
+    const stale = { id: 'stale', text: 'Stale', completed: false, completedAt: null, dueDate: '2026-08-11', recurrence: null };
+    const control = { id: 'control', text: 'Control', completed: false, completedAt: null, dueDate: '2026-08-11', recurrence: null };
+    await seedReminder([stale, control]);
+    await checkReminders();
+    expect(chrome.notifications._notifications['todo_reminder_stale']).toBeTruthy();
+
+    // Mark done is queued first; the stale snapshot check runs behind it.
+    chrome.notifications.onButtonClicked._listeners[0]('todo_reminder_stale', 0);
+    const staleCheck = checkReminders(JSON.stringify([stale, control]), { sentAt: new Date(2026, 7, 11, 23, 30, 0).getTime() });
+    await Promise.all([staleCheck, flushAction()]);
+    await flushAction();
+
+    const data = await chrome.storage.local.get(['todos', 'todoReminderNotified']);
+    expect(JSON.parse(data.todos).find((t) => t.id === 'stale').completed).toBe(true);
+    expect(chrome.notifications._notifications['todo_reminder_stale']).toBeUndefined();
+    expect(Object.keys(data.todoReminderNotified).some((key) => key.startsWith('stale_'))).toBe(false);
+    expect(chrome.notifications._notifications['todo_reminder_control']).toBeTruthy();
+  });
+
   it('does not clear another todo whose id only shares a prefix on Mark done', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
