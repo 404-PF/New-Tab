@@ -352,6 +352,7 @@
           type: 'syncTodos',
           todoId: todoId || undefined,
           todos: JSON.stringify(todos),
+          sentAt: Date.now(),
           resetNotified: resetNotified || undefined
         }).catch((err) => {
           console.warn('Reminder sync message failed, falling back to alarm:', err);

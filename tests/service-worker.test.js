@@ -779,6 +779,34 @@ describe('todo reminder notification actions (issue #1233)', () => {
     expect(chrome.notifications._notifications['todo_reminder_plain']).toBeUndefined();
   });
 
+  it('keeps a reopened todo whose stored completion predates the page snapshot', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
+    const reopened = { id: 'reopened', text: 'Reopened', completed: false, completedAt: null, dueDate: '2026-08-11', recurrence: null };
+    await chrome.storage.local.set({
+      todoReminderEnabled: 'true',
+      todoReminderLeadTime: '30',
+      todoReminderNotified: {},
+      todos: JSON.stringify([{ ...reopened, completed: true, completedAt: new Date(2026, 7, 11, 23, 0, 0).toISOString() }])
+    });
+    await checkReminders(JSON.stringify([reopened]), { sentAt: new Date(2026, 7, 11, 23, 30, 0).getTime() });
+    expect(chrome.notifications._notifications['todo_reminder_reopened']).toBeTruthy();
+  });
+
+  it('drops a todo marked done after the page snapshot was taken', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
+    const stale = { id: 'stale', text: 'Stale', completed: false, completedAt: null, dueDate: '2026-08-11', recurrence: null };
+    await chrome.storage.local.set({
+      todoReminderEnabled: 'true',
+      todoReminderLeadTime: '30',
+      todoReminderNotified: {},
+      todos: JSON.stringify([{ ...stale, completed: true, completedAt: new Date(2026, 7, 11, 23, 40, 0).toISOString() }])
+    });
+    await checkReminders(JSON.stringify([stale]), { sentAt: new Date(2026, 7, 11, 23, 30, 0).getTime() });
+    expect(chrome.notifications._notifications['todo_reminder_stale']).toBeUndefined();
+  });
+
   it('does not clear another todo whose id only shares a prefix on Mark done', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));

@@ -407,11 +407,17 @@ async function runReminderCheck(todosJson, options = {}) {
   const data = await getFromStorage(keys);
   let todos = parseTodosPayload(todosJson, data.todos);
   const storedTodos = parseTodosPayload(data.todos, null);
-  if (Array.isArray(todos) && Array.isArray(storedTodos)) {
+  if (Array.isArray(todos) && Array.isArray(storedTodos) && Number.isFinite(options.sentAt)) {
     // The page snapshot may predate a notification "Mark done" write that
-    // completed while this check was queued; trust the fresh storage state.
-    const completedIds = new Set(storedTodos.filter((t) => t && t.completed).map((t) => t.id));
-    todos = todos.filter((t) => !(t && completedIds.has(t.id)));
+    // completed after the snapshot was taken; drop only those todos. A
+    // completion at or before sentAt is already reflected in the snapshot, so
+    // a reopened todo (whose storage write may still be pending) is kept.
+    const completedAfterSnapshot = new Set(
+      storedTodos
+        .filter((t) => t && t.completed && Date.parse(t.completedAt) > options.sentAt)
+        .map((t) => t.id)
+    );
+    todos = todos.filter((t) => !(t && completedAfterSnapshot.has(t.id)));
   }
   const leadTime = getLeadTime(data.todoReminderLeadTime);
   const snoozedUntil = data.todoReminderSnoozedUntil || {};
@@ -757,7 +763,8 @@ if (chrome?.runtime?.onMessage) {
       // overwrite the handler's results with its stale copy.
       const run = checkReminders(message.todos, {
         resetNotified: !!message.resetNotified,
-        todoId: message.todoId || null
+        todoId: message.todoId || null,
+        sentAt: typeof message.sentAt === 'number' ? message.sentAt : null
       });
       run.then(() => sendResponse({ ok: true })).catch(() => sendResponse({ ok: false }));
       return true;
