@@ -41,8 +41,12 @@ let cachedLocale = null;
 let cachedClockFormat = null;
 let cachedDateFormat = null;
 
+function getCurrentLanguage() {
+  return window.i18n ? window.i18n.currentLanguage() : 'en';
+}
+
 function resolveDisplayLocale() {
-  const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
+  const currentLang = getCurrentLanguage();
   const displayLocales = {
     en: 'en-US',
     zh: 'zh-CN',
@@ -111,14 +115,22 @@ function formatClockTime(now, locale) {
   return now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
-function formatLocaleDefaultDate(now, locale) {
-  const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
+// Returns zh-CN date parts; weekday is only looked up for the long month style.
+function getZhDateParts(now, monthStyle) {
+  const parts = {
+    month: now.toLocaleDateString('zh-CN', { month: monthStyle }),
+    day: now.toLocaleDateString('zh-CN', { day: 'numeric' })
+  };
+  if (monthStyle === 'long') {
+    parts.weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
+  }
+  return parts;
+}
 
+function formatLocaleDefaultDate(now, locale) {
   // Keep the existing Chinese spacing, otherwise let the locale choose the default order.
-  if (currentLang === 'zh') {
-    const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
-    const month = now.toLocaleDateString('zh-CN', { month: 'long' });
-    const day = now.toLocaleDateString('zh-CN', { day: 'numeric' });
+  if (getCurrentLanguage() === 'zh') {
+    const { weekday, month, day } = getZhDateParts(now, 'long');
     return `${month}${day} ${weekday}`;
   }
 
@@ -126,12 +138,8 @@ function formatLocaleDefaultDate(now, locale) {
 }
 
 function formatLongDate(now, locale) {
-  const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
-
-  if (currentLang === 'zh') {
-    const weekday = now.toLocaleDateString('zh-CN', { weekday: 'long' });
-    const month = now.toLocaleDateString('zh-CN', { month: 'long' });
-    const day = now.toLocaleDateString('zh-CN', { day: 'numeric' });
+  if (getCurrentLanguage() === 'zh') {
+    const { weekday, month, day } = getZhDateParts(now, 'long');
     return `${weekday} ${month}${day}`;
   }
 
@@ -139,11 +147,8 @@ function formatLongDate(now, locale) {
 }
 
 function formatCompactDate(now, locale) {
-  const currentLang = window.i18n ? window.i18n.currentLanguage() : 'en';
-
-  if (currentLang === 'zh') {
-    const month = now.toLocaleDateString('zh-CN', { month: 'numeric' });
-    const day = now.toLocaleDateString('zh-CN', { day: 'numeric' });
+  if (getCurrentLanguage() === 'zh') {
+    const { month, day } = getZhDateParts(now, 'numeric');
     return `${month}月${day}日`;
   }
 
