@@ -403,9 +403,16 @@ async function runReminderCheck(todosJson, options = {}) {
     'todoReminderSnoozedUntil',
     'warnedInvalidDueDates'
   ];
-  if (!todosJson) keys.push('todos');
+  keys.push('todos');
   const data = await getFromStorage(keys);
-  const todos = parseTodosPayload(todosJson, data.todos);
+  let todos = parseTodosPayload(todosJson, data.todos);
+  const storedTodos = parseTodosPayload(data.todos, null);
+  if (Array.isArray(todos) && Array.isArray(storedTodos)) {
+    // The page snapshot may predate a notification "Mark done" write that
+    // completed while this check was queued; trust the fresh storage state.
+    const completedIds = new Set(storedTodos.filter((t) => t && t.completed).map((t) => t.id));
+    todos = todos.filter((t) => !(t && completedIds.has(t.id)));
+  }
   const leadTime = getLeadTime(data.todoReminderLeadTime);
   const snoozedUntil = data.todoReminderSnoozedUntil || {};
   const syncResult = applySyncMutations(data.todoReminderNotified || {}, snoozedUntil, options);
