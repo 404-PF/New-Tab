@@ -1901,7 +1901,7 @@ describe('Todo reminders', () => {
   it('scheduleTodoReminderCheck sends syncTodos message', () => {
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     addTodo('Remind me', '2026-12-25');
-    expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: expect.any(String), todos: expect.any(String) });
+    expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: expect.any(String), todos: expect.any(String), sentAt: expect.any(Number) });
     sendMessageSpy.mockRestore();
   });
 
@@ -1910,7 +1910,7 @@ describe('Todo reminders', () => {
     addTodo('Remind me', '2026-12-25');
     sendMessageSpy.mockClear();
     scheduleTodoReminderCheck(null, true);
-    expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: undefined, todos: expect.any(String), resetNotified: true });
+    expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: undefined, todos: expect.any(String), sentAt: expect.any(Number), resetNotified: true });
     sendMessageSpy.mockRestore();
   });
 
