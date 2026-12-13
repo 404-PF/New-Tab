@@ -757,6 +757,31 @@
     return normalizeCustomAppUrl(url) || '#';
   }
 
+  // Sets an app link's href plus the target/rel pair. Unsafe or unresolvable
+  // URLs fall back to '#', which never gets target/rel.
+  function applyAppLinkAttributes(element, url, openInNewTab) {
+    const safeAppUrl = getSafeCustomAppUrl(url);
+    element.setAttribute('href', safeAppUrl);
+    applyAppLinkTarget(element, openInNewTab && safeAppUrl !== '#');
+    return safeAppUrl;
+  }
+
+  function applyAppLinkTarget(element, openInNewTab) {
+    if (openInNewTab) {
+      element.setAttribute('target', '_blank');
+      element.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      element.removeAttribute('target');
+      element.removeAttribute('rel');
+    }
+  }
+
+  // Validated icon src for an app record, preferring the cached icon.
+  function getAppIconSrc(app) {
+    const iconUrl = app.cachedIcon || app.icon || '';
+    return (window.validateIconUrl ? window.validateIconUrl(iconUrl) : iconUrl) || '';
+  }
+
   // Shared guarded write for feature toggles (#969, #1081, #1142): toast.js
   // may fail to load, so resolve persistFeatureToggle at call time. The storage
   // bridge returns false instead of throwing on a rejected write, so the result
@@ -948,6 +973,9 @@
   window.isCustomScheme = isCustomScheme;
   window.normalizeCustomAppUrl = normalizeCustomAppUrl;
   window.getSafeCustomAppUrl = getSafeCustomAppUrl;
+  window.applyAppLinkAttributes = applyAppLinkAttributes;
+  window.applyAppLinkTarget = applyAppLinkTarget;
+  window.getAppIconSrc = getAppIconSrc;
   window.iconCache = iconCache;
   window.validateIconUrl = validateIconUrl;
   window.escapeHtml = escapeHtml;
