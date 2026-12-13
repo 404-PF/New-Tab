@@ -51,6 +51,57 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('OpenRouter system prompt language', () => {
+  const EN_PROMPT = 'You are a helpful AI assistant. Provide clear, concise, and accurate responses.';
+  const ZH_PROMPT = '你是一个有用的AI助手。请提供清晰、简洁和准确的回复。';
+
+  async function getSentSystemPrompt() {
+    globalThis.fetch = vi.fn().mockResolvedValue(createStreamingResponse(['data: [DONE]\n\n']));
+    try {
+      await OpenRouterAPI.sendMessageStreaming('Hi', [], () => {});
+      return JSON.parse(fetch.mock.calls[0][1].body).messages[0].content;
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  }
+
+  it('prefers window.i18n.currentLanguage over the stored language', async () => {
+    const originalI18n = window.i18n;
+    localStorage.setItem('language', 'en');
+    window.i18n = { ...originalI18n, currentLanguage: () => 'zh' };
+    try {
+      expect(OfflineMode.getCurrentLanguage()).toBe('zh');
+      expect(await getSentSystemPrompt()).toBe(ZH_PROMPT);
+    } finally {
+      window.i18n = originalI18n;
+    }
+  });
+
+  it('falls back to the stored language when i18n is unavailable', async () => {
+    const originalI18n = window.i18n;
+    localStorage.setItem('language', 'zh');
+    window.i18n = undefined;
+    try {
+      expect(OfflineMode.getCurrentLanguage()).toBe('zh');
+      expect(await getSentSystemPrompt()).toBe(ZH_PROMPT);
+    } finally {
+      window.i18n = originalI18n;
+    }
+  });
+
+  it('falls back to English when neither i18n nor storage provides a language', async () => {
+    const originalI18n = window.i18n;
+    localStorage.removeItem('language');
+    window.i18n = undefined;
+    try {
+      expect(OfflineMode.getCurrentLanguage()).toBe('en');
+      expect(await getSentSystemPrompt()).toBe(EN_PROMPT);
+    } finally {
+      window.i18n = originalI18n;
+    }
+  });
+});
+
 function createStreamingResponse(chunks, headers = {}) {
   const encoder = new TextEncoder();
   let index = 0;
