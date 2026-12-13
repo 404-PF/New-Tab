@@ -119,6 +119,7 @@ describe('retrieveNotesForAI', () => {
 
 describe('OpenRouterAPI local context prompt', () => {
   beforeAll(() => {
+    injectScript('src/ai/offline-mode.js');
     injectScript('src/ai/openrouter.js');
   });
 

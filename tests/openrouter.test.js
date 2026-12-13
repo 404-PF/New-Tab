@@ -4,6 +4,7 @@ import { failStorageWritesFor } from './helpers/storage-write-failures.js';
 const originalFetch = globalThis.fetch;
 
 beforeAll(() => {
+  injectScript('src/ai/offline-mode.js');
   injectScript('src/ai/openrouter.js');
 });
 

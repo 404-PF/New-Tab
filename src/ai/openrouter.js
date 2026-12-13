@@ -36,17 +36,6 @@ const OpenRouterAPI = (function() {
   };
 
   /**
-   * Get current language
-   * @returns {string} Current language code
-   */
-  function getCurrentLanguage() {
-    if (window.i18n && window.i18n.currentLanguage) {
-      return window.i18n.currentLanguage();
-    }
-    return localStorage.getItem('language') || 'en';
-  }
-
-  /**
    * Get translation for a key
    * @param {string} key - Translation key
    * @param {Object} [replacements] - Optional placeholder replacements
@@ -179,7 +168,7 @@ const OpenRouterAPI = (function() {
    * @returns {string} System prompt in the user's language
    */
   function getSystemPrompt() {
-    const lang = getCurrentLanguage();
+    const lang = window.OfflineMode.getCurrentLanguage();
     
     const prompts = {
       en: 'You are a helpful AI assistant. Provide clear, concise, and accurate responses.',

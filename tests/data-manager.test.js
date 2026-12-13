@@ -1502,6 +1502,7 @@ describe('DataManager import refresh (issue #824)', () => {
 
 describe('DataManager AI grounding preference (issue #1003)', () => {
   beforeAll(() => {
+    injectScript('src/ai/offline-mode.js');
     injectScript('src/ai/openrouter.js');
     injectScript('src/ai/ai-renderer.js');
   });
