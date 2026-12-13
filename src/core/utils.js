@@ -848,6 +848,21 @@
     };
   }
 
+  // Detaches a picker's popup and swatch from the DOM and restores the
+  // original input that the swatch replaced.
+  function removePickerDom(picker) {
+    if (picker.pickerElement && picker.pickerElement.parentNode) {
+      picker.pickerElement.parentNode.removeChild(picker.pickerElement);
+      picker.pickerElement = null;
+    }
+    if (picker.swatch && picker.swatch.parentNode) {
+      picker.swatch.parentNode.removeChild(picker.swatch);
+      if (picker.swatch._originalInput) {
+        picker.swatch._originalInput.style.display = '';
+      }
+    }
+  }
+
   // Local calendar date as YYYY-MM-DD (not UTC, so it matches the user's day).
   function formatLocalDateISO(date) {
     return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
@@ -965,6 +980,7 @@
   window.resetBackgroundVideoEl = resetBackgroundVideoEl;
   window.handleBackgroundVideoPause = handleBackgroundVideoPause;
   window.createPickerListenerManager = createPickerListenerManager;
+  window.removePickerDom = removePickerDom;
   window.visibilityManager = visibilityManager;
   window.VisibilityInterval = VisibilityInterval;
   window.createVisibilityTimer = createVisibilityTimer;

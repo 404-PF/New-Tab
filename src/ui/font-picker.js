@@ -301,17 +301,7 @@ class ModernFontPicker {
       fontPickerListeners.release();
     }
 
-    if (this.pickerElement && this.pickerElement.parentNode) {
-      this.pickerElement.parentNode.removeChild(this.pickerElement);
-      this.pickerElement = null;
-    }
-    if (this.swatch && this.swatch.parentNode) {
-      this.swatch.parentNode.removeChild(this.swatch);
-      // Restore original input
-      if (this.swatch._originalInput) {
-        this.swatch._originalInput.style.display = '';
-      }
-    }
+    window.removePickerDom(this);
   }
 }
 
