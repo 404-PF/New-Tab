@@ -389,8 +389,6 @@ async function cacheIconsAndRenderFallback() {
 
 window.onDomReady(cacheIconsAndRenderFallback);
 
-// Re-render function (export for other modules)
-window.renderCustomApps = renderAllApps;
 window.renderAllApps = renderAllApps;
 
 // Item-scoped mutators (export for other modules, issue #934)
