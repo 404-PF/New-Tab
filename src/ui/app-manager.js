@@ -89,31 +89,21 @@ function getInsertionReference(appGrid, addApp, id) {
 /** Builds one validated app icon anchor (shared by rebuild and mutators). */
 function createAppIconElement(app) {
   const a = document.createElement('a');
-  const safeAppUrl = typeof window.getSafeCustomAppUrl === 'function'
-    ? window.getSafeCustomAppUrl(app.url)
-    : '#';
-  a.href = safeAppUrl;
+  window.applyAppLinkAttributes(a, app.url, window.readDefaultOnFlag('openAppsInNewTab'));
   a.className = 'app-icon ' + app.className;
   a.id = app.id;
   a.draggable = true;
-  const openInNewTab = window.readDefaultOnFlag('openAppsInNewTab');
-  if (openInNewTab && safeAppUrl !== '#') {
-    a.setAttribute('target', '_blank');
-    a.setAttribute('rel', 'noopener noreferrer');
-  }
   // Get translated name (shared resolver keeps sort order in lockstep)
   const displayName = window.AppGridState.getAppDisplayName(app);
-  // Use cached icon if available, otherwise use original icon
-  const iconUrl = app.cachedIcon || app.icon;
   const shortcutCombo = window.Shortcuts && typeof window.Shortcuts.getAppShortcutForId === 'function'
     ? window.Shortcuts.getAppShortcutForId(app.id)
     : null;
   const labeledTitle = shortcutCombo ? displayName + ' (' + shortcutCombo + ')' : displayName;
   a.title = labeledTitle;
   a.setAttribute('aria-label', labeledTitle);
-  const safeIconUrl = window.validateIconUrl ? window.validateIconUrl(iconUrl) : iconUrl;
+  const safeIconUrl = window.getAppIconSrc(app);
   const badgeHtml = shortcutCombo ? `<span class="app-shortcut-badge">${escapeHtml(shortcutCombo)}</span>` : '';
-  const iconHtml = `<div class="icon"><img src="${window.escapeHtml(safeIconUrl || '')}" alt="${window.escapeHtml(displayName)}" data-app-icon>${badgeHtml}</div>`;
+  const iconHtml = `<div class="icon"><img src="${window.escapeHtml(safeIconUrl)}" alt="${window.escapeHtml(displayName)}" data-app-icon>${badgeHtml}</div>`;
   a.innerHTML = iconHtml + `<span class="app-name">${escapeHtml(displayName)}</span>`;
   return a;
 }
@@ -186,18 +176,7 @@ function updateAppIcon(id, iconUrl) {
 function updateAppLink(id, url) {
   const element = document.getElementById(id);
   if (!element) return false;
-  const safeAppUrl = typeof window.getSafeCustomAppUrl === 'function'
-    ? window.getSafeCustomAppUrl(url)
-    : '#';
-  element.setAttribute('href', safeAppUrl);
-  const openInNewTab = window.readDefaultOnFlag('openAppsInNewTab');
-  if (openInNewTab && safeAppUrl !== '#') {
-    element.setAttribute('target', '_blank');
-    element.setAttribute('rel', 'noopener noreferrer');
-  } else {
-    element.removeAttribute('target');
-    element.removeAttribute('rel');
-  }
+  window.applyAppLinkAttributes(element, url, window.readDefaultOnFlag('openAppsInNewTab'));
   invalidateDragIconCache();
   return true;
 }
@@ -504,13 +483,7 @@ function applyOpenNewTabSetting() {
   const appLinks = document.querySelectorAll('.app-grid .app-icon');
   appLinks.forEach((link) => {
     if (link.getAttribute('href') === '#') return;
-    if (openInNewTab) {
-      link.setAttribute('target', '_blank');
-      link.setAttribute('rel', 'noopener noreferrer');
-    } else {
-      link.removeAttribute('target');
-      link.removeAttribute('rel');
-    }
+    window.applyAppLinkTarget(link, openInNewTab);
   });
   const openNewTabSetting = document.getElementById('open-new-tab-setting');
   if (openNewTabSetting) openNewTabSetting.checked = openInNewTab;

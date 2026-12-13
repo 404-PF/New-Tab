@@ -408,6 +408,7 @@ describe('default app visibility review fixes', () => {
 
   it('does not show a hidden built-in app inside its folder', () => {
     window.escapeHtml = window.escapeHtml || ((s) => String(s));
+    injectScript('src/core/utils.js');
     injectScript('src/features/app-folders.js');
     const folder = { id: 'folder-2', name: 'F', apps: ['weather-app', 'feedback-app'] };
     localStorage.setItem('appFolders', JSON.stringify([folder]));

@@ -42,8 +42,7 @@
     }
 
     const previews = apps.slice(0, 3).map((app, i) => {
-      const iconUrl = app.cachedIcon || app.icon || '';
-      const safeIconUrl = window.validateIconUrl ? window.validateIconUrl(iconUrl) : iconUrl;
+      const safeIconUrl = window.getAppIconSrc(app);
       const offsetX = i * 3;
       const offsetY = i * 3;
       const size = count === 1 ? '100%' : '70%';
@@ -150,25 +149,15 @@
 
     apps.forEach(app => {
       const displayName = window.AppGridState.getAppDisplayName(app);
-      const iconUrl = app.cachedIcon || app.icon || '';
-
       const a = document.createElement('a');
-      const safeAppUrl = typeof window.getSafeCustomAppUrl === 'function'
-        ? window.getSafeCustomAppUrl(app.url)
-        : '#';
-      a.href = safeAppUrl;
+      window.applyAppLinkAttributes(a, app.url, openInNewTab);
       a.className = 'app-icon ' + (isBuiltInApp(app) ? 'default-app' : 'custom-app');
       a.id = 'popup-' + app.id;
       a.draggable = true;
       a.title = displayName;
 
-      if (openInNewTab && safeAppUrl !== '#') {
-        a.setAttribute('target', '_blank');
-        a.setAttribute('rel', 'noopener noreferrer');
-      }
-
-      const safeIconUrl = window.validateIconUrl ? window.validateIconUrl(iconUrl) : iconUrl;
-      a.innerHTML = `<div class="icon"><img src="${window.escapeHtml(safeIconUrl || '')}" alt="${window.escapeHtml(displayName)}" data-app-icon></div><span class="app-name">${window.escapeHtml(displayName)}</span>`;
+      const safeIconUrl = window.getAppIconSrc(app);
+      a.innerHTML = `<div class="icon"><img src="${window.escapeHtml(safeIconUrl)}" alt="${window.escapeHtml(displayName)}" data-app-icon></div><span class="app-name">${window.escapeHtml(displayName)}</span>`;
 
       grid.appendChild(a);
     });
