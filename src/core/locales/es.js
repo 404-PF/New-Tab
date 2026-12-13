@@ -369,7 +369,7 @@ window.i18n.__registerLocale('es', {
   releaseNotes062ReminderCompleted: 'Recordatorios: los recordatorios pendientes ya no se activan para tareas que ya completaste',
   releaseNotes062ImeEnter: 'Entrada: pulsar Intro mientras escribes con un IME ya no envía antes de tiempo',
   releaseNotes062IconTimeout: 'Iconos de apps: las descargas de iconos que se bloquean ahora caducan en lugar de esperar indefinidamente',
-  releaseNotes062CacheTimestamps: 'Caché: las entradas con marcas de tiempo futuras se actualizan en lugar de conservarse indefinidamente',
+  releaseNotes062CacheTimestamps: 'Caché del clima: las entradas con marcas de tiempo futuras se actualizan en lugar de conservarse indefinidamente',
   releaseNotes061LiquidGlassSearch: 'Cristal líquido: la barra de búsqueda ahora usa el estilo cristal líquido',
   releaseNotes061AppIconsWhite: 'Cristal líquido: los iconos de apps integradas se muestran en blanco en ambos temas',
   releaseNotes061MarkdownLinks: 'IA: los enlaces y títulos de imágenes en las respuestas ahora se muestran correctamente',

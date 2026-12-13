@@ -382,7 +382,7 @@ window.i18n.__registerLocale('ko', {
   releaseNotes062ReminderCompleted: '알림: 이미 완료한 할 일에 대해 대기 중인 알림이 더 이상 울리지 않습니다',
   releaseNotes062ImeEnter: '입력: IME로 조합 중일 때 Enter를 눌러도 너무 일찍 전송되지 않습니다',
   releaseNotes062IconTimeout: '앱 아이콘: 응답이 없는 아이콘 다운로드가 무한정 기다리지 않고 시간 초과됩니다',
-  releaseNotes062CacheTimestamps: '캐시: 미래 시각이 기록된 항목은 영구 보관되지 않고 새로 고쳐집니다',
+  releaseNotes062CacheTimestamps: '날씨 캐시: 미래 시각이 기록된 항목은 영구 보관되지 않고 새로 고쳐집니다',
   releaseNotes061LiquidGlassSearch: '리퀴드 글래스: 검색창에 리퀴드 글래스 스타일이 적용되었습니다',
   releaseNotes061AppIconsWhite: '리퀴드 글래스: 기본 앱 아이콘이 라이트/다크 테마 모두에서 흰색으로 표시됩니다',
   releaseNotes061MarkdownLinks: 'AI: 답변의 링크와 이미지 제목이 이제 올바르게 표시됩니다',

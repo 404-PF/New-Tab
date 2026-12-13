@@ -369,7 +369,7 @@ window.i18n.__registerLocale('fr', {
   releaseNotes062ReminderCompleted: 'Rappels : les rappels en file d\'attente ne se déclenchent plus pour les tâches déjà terminées',
   releaseNotes062ImeEnter: 'Saisie : appuyer sur Entrée pendant la composition avec un IME n\'envoie plus prématurément',
   releaseNotes062IconTimeout: 'Icônes d\'applications : les téléchargements d\'icônes bloqués expirent désormais au lieu d\'attendre indéfiniment',
-  releaseNotes062CacheTimestamps: 'Cache : les entrées avec des horodatages futurs sont actualisées au lieu d\'être conservées indéfiniment',
+  releaseNotes062CacheTimestamps: 'Cache météo : les entrées avec des horodatages futurs sont actualisées au lieu d\'être conservées indéfiniment',
   releaseNotes061LiquidGlassSearch: 'Verre liquide : la barre de recherche utilise désormais le style verre liquide',
   releaseNotes061AppIconsWhite: 'Verre liquide : les icônes des applications intégrées sont blanches dans les deux thèmes',
   releaseNotes061MarkdownLinks: 'IA : les liens et titres d\'images dans les réponses s\'affichent désormais correctement',

@@ -410,7 +410,7 @@ window.i18n.__registerLocale('zh', {
   releaseNotes062ReminderCompleted: '提醒：已完成的待办不再触发排队中的提醒',
   releaseNotes062ImeEnter: '输入：使用输入法组合文字时按 Enter 不再提前提交',
   releaseNotes062IconTimeout: '应用图标：长时间无响应的图标下载现在会超时，不再无限等待',
-  releaseNotes062CacheTimestamps: '缓存：时间戳在未来的条目会被刷新，而不是永久保留',
+  releaseNotes062CacheTimestamps: '天气缓存：时间戳在未来的条目会被刷新，而不是永久保留',
   releaseNotes061LiquidGlassSearch: '液态玻璃：搜索栏现在采用液态玻璃样式',
   releaseNotes061AppIconsWhite: '液态玻璃：内置应用图标在两种主题下都显示为白色',
   releaseNotes061MarkdownLinks: 'AI：回答中的链接和图片标题现在可以正确显示',

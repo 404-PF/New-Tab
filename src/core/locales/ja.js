@@ -382,7 +382,7 @@ window.i18n.__registerLocale('ja', {
   releaseNotes062ReminderCompleted: 'リマインダー：完了済みのTodoに対して待機中のリマインダーが通知されないようにしました',
   releaseNotes062ImeEnter: '入力：IMEで変換中にEnterを押しても、途中で送信されないようにしました',
   releaseNotes062IconTimeout: 'アプリアイコン：応答のないアイコンの取得がいつまでも待たされず、タイムアウトするようにしました',
-  releaseNotes062CacheTimestamps: 'キャッシュ：未来の日時が記録されたエントリを、放置せず更新するようにしました',
+  releaseNotes062CacheTimestamps: '天気のキャッシュ：未来の日時が記録されたエントリを、放置せず更新するようにしました',
   releaseNotes061LiquidGlassSearch: 'リキッドグラス：検索バーにリキッドグラスのスタイルを適用しました',
   releaseNotes061AppIconsWhite: 'リキッドグラス：内蔵アプリのアイコンを、ライト・ダークどちらのテーマでも白で表示するようにしました',
   releaseNotes061MarkdownLinks: 'AI：回答内のリンクと画像のタイトルが正しく表示されるようにしました',

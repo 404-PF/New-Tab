@@ -495,7 +495,7 @@ const translations = {
     releaseNotes062ReminderCompleted: 'Reminders: queued reminders no longer fire for todos you already completed',
     releaseNotes062ImeEnter: 'Input: pressing Enter while composing text with an IME no longer submits early',
     releaseNotes062IconTimeout: 'App icons: icon downloads that hang now time out instead of waiting forever',
-    releaseNotes062CacheTimestamps: 'Cache: entries with future timestamps are refreshed instead of being kept indefinitely',
+    releaseNotes062CacheTimestamps: 'Weather cache: entries with future timestamps are refreshed instead of being kept indefinitely',
     releaseNotes061LiquidGlassSearch: 'Liquid glass: the search bar now uses the liquid glass style',
     releaseNotes061AppIconsWhite: 'Liquid glass: built-in app icons appear white in both themes',
     releaseNotes061MarkdownLinks: 'AI: links and image titles in answers now render correctly',
