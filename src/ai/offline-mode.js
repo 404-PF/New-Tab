@@ -487,7 +487,8 @@ const OfflineMode = (function() {
     matchPattern,
     parseMath,
     parseConversion,
-    getRandomFact
+    getRandomFact,
+    getCurrentLanguage
   };
 
 })();
