@@ -170,7 +170,7 @@
       renderAppError(t('weatherError'));
       return;
     }
-    const { info, temp, tempUnit, label, icon } = conditions;
+    const { temp, tempUnit, label, icon } = conditions;
     const displayLocation = locationName || t('weatherUnknownLocation');
 
     // Extended current data

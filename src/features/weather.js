@@ -367,7 +367,7 @@
       renderError(t('weatherError'));
       return;
     }
-    const { info, temp, tempUnit, label, icon } = conditions;
+    const { temp, tempUnit, label, icon } = conditions;
     const displayLocation = locationName || t('weatherUnknownLocation');
 
     // Today's high/low from the daily block of the same cached payload the
