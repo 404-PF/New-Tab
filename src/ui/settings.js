@@ -2803,8 +2803,40 @@ function initCustomSearchProvidersSettings() {
     showFeedback('', '');
   }
 
+  function buildProviderItem(provider) {
+    const item = document.createElement('div');
+    item.className = 'custom-search-provider-item';
+
+    const info = document.createElement('div');
+    info.className = 'custom-search-provider-item-info';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'custom-search-provider-item-name';
+    nameEl.textContent = provider.name;
+
+    const urlEl = document.createElement('span');
+    urlEl.className = 'custom-search-provider-item-url';
+    urlEl.textContent = provider.url;
+    urlEl.title = provider.url;
+
+    info.appendChild(nameEl);
+    info.appendChild(urlEl);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'custom-search-provider-remove';
+    removeBtn.dataset.providerId = provider.id;
+    removeBtn.setAttribute('aria-label', t('searchProviderRemoveLabel', 'Remove ' + provider.name, { name: provider.name }));
+    removeBtn.title = t('searchProviderRemove', 'Remove');
+    removeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
+
+    item.appendChild(info);
+    item.appendChild(removeBtn);
+    return item;
+  }
+
   function renderCustomProvidersList() {
-      let providers = [];
+    let providers = [];
     try {
       if (typeof window.loadCustomProviders === 'function') {
         providers = window.loadCustomProviders() || [];
@@ -2824,35 +2856,7 @@ function initCustomSearchProvidersSettings() {
     if (emptyEl) emptyEl.style.display = 'none';
 
     providers.forEach(function (provider) {
-      const item = document.createElement('div');
-      item.className = 'custom-search-provider-item';
-
-      const info = document.createElement('div');
-      info.className = 'custom-search-provider-item-info';
-
-      const nameEl = document.createElement('span');
-      nameEl.className = 'custom-search-provider-item-name';
-      nameEl.textContent = provider.name;
-
-      const urlEl = document.createElement('span');
-      urlEl.className = 'custom-search-provider-item-url';
-      urlEl.textContent = provider.url;
-      urlEl.title = provider.url;
-
-      info.appendChild(nameEl);
-      info.appendChild(urlEl);
-
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'custom-search-provider-remove';
-      removeBtn.dataset.providerId = provider.id;
-      removeBtn.setAttribute('aria-label', t('searchProviderRemoveLabel', 'Remove ' + provider.name, { name: provider.name }));
-      removeBtn.title = t('searchProviderRemove', 'Remove');
-      removeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
-
-      item.appendChild(info);
-      item.appendChild(removeBtn);
-      listEl.appendChild(item);
+      listEl.appendChild(buildProviderItem(provider));
     });
   }
 
@@ -2902,6 +2906,18 @@ function initCustomSearchProvidersSettings() {
     renderCustomProvidersList();
   }
 
+  // Shows the URL error and focuses the offending input. blameSuggestions
+  // selects the suggestions URL instead of the main URL.
+  function reportInvalidUrls(blameSuggestions) {
+    if (blameSuggestions) {
+      showFeedback(t('searchProviderInvalidSuggestionsUrl', 'Enter a valid suggestions URL with {query} and http(s).'), 'error');
+      if (suggestionsUrlInput) suggestionsUrlInput.focus();
+    } else {
+      showFeedback(t('searchProviderInvalidUrl', 'Enter a valid URL with {query} and http(s).'), 'error');
+      urlInput.focus();
+    }
+  }
+
   function handleAdd() {
     // Enter in the inputs bypasses the disabled button; ignore it too.
     if (addBtn.disabled) return;
@@ -2916,14 +2932,12 @@ function initCustomSearchProvidersSettings() {
     }
 
     if (!url || !url.includes('{query}')) {
-      showFeedback(t('searchProviderInvalidUrl', 'Enter a valid URL with {query} and http(s).'), 'error');
-      urlInput.focus();
+      reportInvalidUrls(false);
       return;
     }
 
     if (suggestionsUrl && !suggestionsUrl.includes('{query}')) {
-      showFeedback(t('searchProviderInvalidSuggestionsUrl', 'Enter a valid suggestions URL with {query} and http(s).'), 'error');
-      if (suggestionsUrlInput) suggestionsUrlInput.focus();
+      reportInvalidUrls(true);
       return;
     }
 
@@ -2945,13 +2959,7 @@ function initCustomSearchProvidersSettings() {
           // Validation failure; the name was already checked above. Blame the
           // suggestions URL only when the main URL looks valid and the
           // suggestions URL does not (issue #1012).
-          if (suggestionsUrl && /^https?:\/\//i.test(url) && !/^https?:\/\//i.test(suggestionsUrl)) {
-            showFeedback(t('searchProviderInvalidSuggestionsUrl', 'Enter a valid suggestions URL with {query} and http(s).'), 'error');
-            suggestionsUrlInput.focus();
-          } else {
-            showFeedback(t('searchProviderInvalidUrl', 'Enter a valid URL with {query} and http(s).'), 'error');
-            urlInput.focus();
-          }
+          reportInvalidUrls(!!suggestionsUrl && /^https?:\/\//i.test(url) && !/^https?:\/\//i.test(suggestionsUrl));
           return;
         }
         if (!savedId) {
