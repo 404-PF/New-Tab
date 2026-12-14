@@ -199,6 +199,7 @@ describe('WeatherUtils', () => {
     it('returns null when temperature or weather code is not numeric', () => {
       expect(window.WeatherUtils.getCurrentConditions({}, 'celsius')).toBeNull();
       expect(window.WeatherUtils.getCurrentConditions({ current: { temperature_2m: '20', weather_code: 0 } }, 'celsius')).toBeNull();
+      expect(window.WeatherUtils.getCurrentConditions({ current: { temperature_2m: 20, weather_code: '0' } }, 'celsius')).toBeNull();
       expect(window.WeatherUtils.getCurrentConditions({ current: { temperature_2m: 20 } }, 'celsius')).toBeNull();
     });
   });
