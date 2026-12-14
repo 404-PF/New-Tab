@@ -22,6 +22,7 @@
     getTemp,
     getTempUnit,
     getWindSpeed,
+    getCurrentConditions,
     getLang,
     normalizeLang
   } = window.WeatherUtils;
@@ -164,17 +165,12 @@
     const body = getBodyElement();
     if (!body) return;
 
-    const current = data.current;
-    if (!current || typeof current.temperature_2m !== 'number' || typeof current.weather_code !== 'number') {
+    const conditions = getCurrentConditions(data, unit);
+    if (!conditions) {
       renderAppError(t('weatherError'));
       return;
     }
-
-    const info = getWeatherInfo(current.weather_code);
-    const temp = getTemp(current.temperature_2m, unit);
-    const tempUnit = getTempUnit(unit);
-    const label = getWeatherLabel(info);
-    const icon = getWeatherIcon(info.type);
+    const { info, temp, tempUnit, label, icon } = conditions;
     const displayLocation = locationName || t('weatherUnknownLocation');
 
     // Extended current data

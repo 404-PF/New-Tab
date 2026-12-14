@@ -182,4 +182,24 @@ describe('WeatherUtils', () => {
       expect(window.WeatherUtils.normalizeLang()).toBe('en');
     });
   });
+
+  describe('getCurrentConditions', () => {
+    it('derives display values from a valid current block', () => {
+      const result = window.WeatherUtils.getCurrentConditions(
+        { current: { temperature_2m: 20, weather_code: 0 } },
+        'fahrenheit'
+      );
+      expect(result.temp).toBe(68);
+      expect(result.tempUnit).toBe('°F');
+      expect(result.info.type).toBe('clear');
+      expect(result.label).toBe('Clear sky');
+      expect(result.icon).toBe(window.WeatherUtils.getWeatherIcon('clear'));
+    });
+
+    it('returns null when temperature or weather code is not numeric', () => {
+      expect(window.WeatherUtils.getCurrentConditions({}, 'celsius')).toBeNull();
+      expect(window.WeatherUtils.getCurrentConditions({ current: { temperature_2m: '20', weather_code: 0 } }, 'celsius')).toBeNull();
+      expect(window.WeatherUtils.getCurrentConditions({ current: { temperature_2m: 20 } }, 'celsius')).toBeNull();
+    });
+  });
 });

@@ -123,6 +123,23 @@
     return WEATHER_ICONS[type] || WEATHER_ICONS['clear'];
   }
 
+  // Derive the display values for the current conditions, or null when the
+  // payload's current block lacks a numeric temperature or weather code
+  function getCurrentConditions(data, unit) {
+    const current = data && data.current;
+    if (!current || typeof current.temperature_2m !== 'number' || typeof current.weather_code !== 'number') {
+      return null;
+    }
+    const info = getWeatherInfo(current.weather_code);
+    return {
+      info: info,
+      temp: getTemp(current.temperature_2m, unit),
+      tempUnit: getTempUnit(unit),
+      label: getWeatherLabel(info),
+      icon: getWeatherIcon(info.type)
+    };
+  }
+
   // Make helpers available globally to both consumers
   window.WeatherUtils = {
     getWeatherInfo: getWeatherInfo,
@@ -132,6 +149,7 @@
     getTempUnit: getTempUnit,
     getWindSpeed: getWindSpeed,
     getWindUnit: getWindUnit,
+    getCurrentConditions: getCurrentConditions,
     getLang: getLang,
     normalizeLang: normalizeLang
   };

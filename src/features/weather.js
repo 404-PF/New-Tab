@@ -14,11 +14,8 @@
     return;
   }
   const {
-    getWeatherInfo,
-    getWeatherLabel,
-    getWeatherIcon,
+    getCurrentConditions,
     getTemp,
-    getTempUnit,
     getLang,
     normalizeLang
   } = window.WeatherUtils;
@@ -365,16 +362,12 @@
     const el = getWidgetElement();
     if (!el) return;
 
-    const current = data.current;
-    if (!current || typeof current.temperature_2m !== 'number' || typeof current.weather_code !== 'number') {
+    const conditions = getCurrentConditions(data, unit);
+    if (!conditions) {
       renderError(t('weatherError'));
       return;
     }
-    const info = getWeatherInfo(current.weather_code);
-    const temp = getTemp(current.temperature_2m, unit);
-    const tempUnit = getTempUnit(unit);
-    const label = getWeatherLabel(info);
-    const icon = getWeatherIcon(info.type);
+    const { info, temp, tempUnit, label, icon } = conditions;
     const displayLocation = locationName || t('weatherUnknownLocation');
 
     // Today's high/low from the daily block of the same cached payload the
