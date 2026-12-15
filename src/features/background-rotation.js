@@ -121,11 +121,7 @@
 
   function showRotationSaveError() {
     const message = getRotationSaveErrorMessage();
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, 'error');
-      return;
-    }
-    console.warn(message);
+    window.notifyToast(message, 'error', 'background-rotation');
   }
 
   function saveEnabled(value) {

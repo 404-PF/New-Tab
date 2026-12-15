@@ -72,6 +72,7 @@ describe('context menu previews', () => {
     appIcon.className = 'app-icon custom-app';
 
     injectScript('src/core/utils.js');
+    injectScript('src/core/toast.js');
     injectScript('src/features/context-menu.js');
   });
 

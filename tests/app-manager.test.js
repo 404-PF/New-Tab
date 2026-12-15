@@ -5,6 +5,7 @@ import { failStorageWritesFor, flushDeferredFailureSync } from './helpers/storag
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
+  injectScript('src/core/toast.js');
   injectScript('src/core/app-grid-storage.js');
   window.escapeHtml = value => String(value).replace(/</g, '&lt;');
   window.validateIconUrl = value => value;

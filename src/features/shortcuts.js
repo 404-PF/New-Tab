@@ -247,11 +247,7 @@
       state.toastShown = true;
     }
     const message = t('shortcutSaveError');
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, 'error');
-    } else {
-      console.warn(message);
-    }
+    window.notifyToast(message, 'error', 'shortcuts');
   }
 
   // Resolves to whether the reset was persisted. The storage bridge's sync

@@ -127,11 +127,7 @@
   const formatDateISO = window.formatLocalDateISO;
 
   function showToast(message, type) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, type);
-      return;
-    }
-    console.warn('[data-manager] showToast unavailable; message dropped:', message);
+    window.notifyToast(message, type, 'data-manager');
   }
 
   function parseJsonSafe(str, fallback) {

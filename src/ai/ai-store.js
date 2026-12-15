@@ -236,11 +236,7 @@ const AIStore = (function() {
 
   function showRecoveryToast() {
     const message = getTranslation('aiConversationLoadError');
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, 'error');
-    } else {
-      console.warn(message);
-    }
+    window.notifyToast(message, 'error', 'ai-store');
   }
 
   // Quarantine first so the rejected payload is never lost, then tell the

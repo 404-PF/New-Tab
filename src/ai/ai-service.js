@@ -85,11 +85,7 @@ const AIService = (function() {
   }
 
   function showToast(message, type) {
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, type);
-      return;
-    }
-    console.warn('[ai-service] showToast unavailable; message dropped:', message);
+    window.notifyToast(message, type, 'ai-service');
   }
 
   function downloadMarkdownFile(filename, content) {

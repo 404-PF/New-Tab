@@ -222,12 +222,7 @@ function showFeatureToggleSaveError() {
     }
   }
 
-  // Resolve through window so tests can stub the toast provider.
-  if (typeof window.showToast === 'function') {
-    window.showToast(message, 'error');
-  } else {
-    console.warn(message);
-  }
+  window.notifyToast(message, 'error', 'toast');
 }
 
 // Weather rollback resync (#1081): re-applying the controls alone is not
@@ -770,5 +765,22 @@ window.addEventListener('storageBridgeWriteError', function (event) {
 });
 
 window.showToast = showToast;
+
+// Shows a toast when window.showToast is available (read at call time so
+// stubs see the call). Otherwise drops the message, warning with logTag if given.
+window.notifyToast = function notifyToast(message, type, logTag, options) {
+  if (typeof window.showToast === 'function') {
+    if (options) {
+      window.showToast(message, type, options);
+    } else {
+      window.showToast(message, type);
+    }
+    return;
+  }
+  if (logTag) {
+    console.warn('[' + logTag + '] showToast unavailable; message dropped:', message);
+  }
+};
+
 window.showFeatureToggleSaveError = showFeatureToggleSaveError;
 window.persistFeatureToggle = persistFeatureToggle;
