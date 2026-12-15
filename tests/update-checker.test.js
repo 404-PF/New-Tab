@@ -557,6 +557,31 @@ describe('UpdateChecker', () => {
         vi.useRealTimers();
       }
     });
+
+    it('clears the timeout when the request resolves with a release', async () => {
+      vi.useFakeTimers();
+      const originalFetch = window.fetch;
+      window.fetch = vi.fn(() => Promise.resolve({
+        ok: true,
+        json: async () => ({
+          tag_name: 'v2.0.0',
+          html_url: 'https://example.com/release',
+          published_at: '2026-01-01T00:00:00Z',
+          body: 'notes'
+        })
+      }));
+
+      try {
+        const pending = checker.fetchLatestRelease();
+        await vi.advanceTimersByTimeAsync(0);
+
+        await expect(pending).resolves.toMatchObject({ version: '2.0.0' });
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        window.fetch = originalFetch;
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe('formatMessage placeholder safety (issue #1092)', () => {
