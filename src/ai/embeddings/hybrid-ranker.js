@@ -301,12 +301,6 @@
     });
   }
 
-  // Chunked backfill for uncached collections (issue #1332): one cache pass,
-  // then embedTexts in BACKFILL_CHUNK_SIZE batches with a yield between
-  // chunks (same discipline as the Notes search path and the
-  // embedding-service EMBED_CHUNK_SIZE). Skips blank texts and keeps cached
-  // vectors on partial failure. options.isLive(item, text) guards the
-  // write-back the same way the Notes/Todo search paths do (skip when the
   function isUsableVector(v) {
     return Array.isArray(v) && v.length > 0;
   }
@@ -325,6 +319,12 @@
     }));
   }
 
+  // Chunked backfill for uncached collections (issue #1332): one cache pass,
+  // then embedTexts in BACKFILL_CHUNK_SIZE batches with a yield between
+  // chunks (same discipline as the Notes search path and the
+  // embedding-service EMBED_CHUNK_SIZE). Skips blank texts and keeps cached
+  // vectors on partial failure. options.isLive(item, text) guards the
+  // write-back the same way the Notes/Todo search paths do (skip when the
   // item was edited/deleted or the model was disabled mid-flight).
   // Returns { embedded, skipped, total }.
   function backfillMissingVectors(args) {
