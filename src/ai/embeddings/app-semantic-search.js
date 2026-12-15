@@ -133,10 +133,7 @@
     }
     if (!appCache) {
       return service.embedTexts(misses).then(function (vectors) {
-        misses.forEach(function (text, i) {
-          const vec = Array.isArray(vectors) ? vectors[i] : null;
-          if (Array.isArray(vec) && vec.length > 0) vectorCache.set(text, vec);
-        });
+        storeEmbeddedVectors(misses, vectors, docByText, modelId, null);
       });
     }
     // Persistent path: reuse IndexedDB rows before embedding, then write
@@ -163,20 +160,27 @@
         return null;
       }
       return service.embedTexts(stillMissing).then(function (vectors) {
-        stillMissing.forEach(function (text, i) {
-          const vec = Array.isArray(vectors) ? vectors[i] : null;
-          if (!Array.isArray(vec) || vec.length === 0) return;
-          vectorCache.set(text, vec);
-          const doc = docByText.get(text);
-          if (!doc) return;
-          try {
-            const put = appCache.putCachedVector(doc.id, text, modelId, vec);
-            if (put && typeof put.catch === 'function') put.catch(function () { /* ignore */ });
-          } catch { /* ignore */ }
-        });
+        storeEmbeddedVectors(stillMissing, vectors, docByText, modelId, appCache);
         maybePruneRemovedAppVectors(docs, modelId, appCache);
         return null;
       });
+    });
+  }
+
+  // Keeps only non-empty vectors in vectorCache; writes them to appCache
+  // (fire-and-forget) when one is provided.
+  function storeEmbeddedVectors(texts, vectors, docByText, modelId, appCache) {
+    texts.forEach(function (text, i) {
+      const vec = Array.isArray(vectors) ? vectors[i] : null;
+      if (!Array.isArray(vec) || vec.length === 0) return;
+      vectorCache.set(text, vec);
+      if (!appCache) return;
+      const doc = docByText.get(text);
+      if (!doc) return;
+      try {
+        const put = appCache.putCachedVector(doc.id, text, modelId, vec);
+        if (put && typeof put.catch === 'function') put.catch(function () { /* ignore */ });
+      } catch { /* ignore */ }
     });
   }
 
@@ -298,10 +302,11 @@
     if (!q || !service) return keywordOnly();
 
     return ensureVectors(docs, service).then(function () {
+      const getVector = function (doc) { return Promise.resolve(vectorCache.get(doc.embedText) || null); };
       const deps = {
         embedQuery: function (text) { return service.embedQuery(text); },
-        getItemVector: function (doc) { return Promise.resolve(vectorCache.get(doc.embedText) || null); },
-        getNoteVector: function (doc) { return Promise.resolve(vectorCache.get(doc.embedText) || null); }
+        getItemVector: getVector,
+        getNoteVector: getVector
       };
       return rankFn.call(ranker, docs, q, deps).then(function (ranked) {
         return toAppResults(prioritizeNameMatches(ranked, q, nameById), appsById);
