@@ -301,6 +301,24 @@
     });
   }
 
+  function isUsableVector(v) {
+    return Array.isArray(v) && v.length > 0;
+  }
+
+  // Index-aligned cached vectors (or null) using one cache read per item.
+  // Read failures, synchronous or async, count as a miss.
+  function readCachedVectors(list, cache, modelId, getKey, getText) {
+    return Promise.all(list.map(function (item, i) {
+      try {
+        return Promise.resolve(cache.getCachedVector(getKey(item, i), getText(item, i), modelId))
+          .then(function (record) { return record && isUsableVector(record.vector) ? record.vector : null; })
+          .catch(function () { return null; });
+      } catch {
+        return Promise.resolve(null);
+      }
+    }));
+  }
+
   // Chunked backfill for uncached collections (issue #1332): one cache pass,
   // then embedTexts in BACKFILL_CHUNK_SIZE batches with a yield between
   // chunks (same discipline as the Notes search path and the
@@ -326,16 +344,10 @@
     const inputs = items.map(function (item) {
       try { return String(toText(item) || ''); } catch { return ''; }
     });
-    return Promise.all(items.map(function (item, i) {
-      try {
-        return cache.getCachedVector(getId(item, i), inputs[i], modelId).catch(function () { return null; });
-      } catch {
-        return Promise.resolve(null);
-      }
-    })).then(function (cached) {
+    return readCachedVectors(items, cache, modelId, getId, function (item, i) { return inputs[i]; }).then(function (cached) {
       const missIndexes = [];
-      cached.forEach(function (record, i) {
-        if (record && Array.isArray(record.vector) && record.vector.length > 0) return;
+      cached.forEach(function (vector, i) {
+        if (isUsableVector(vector)) return;
         if (!inputs[i].trim()) return;
         missIndexes.push(i);
       });
@@ -452,12 +464,7 @@
     const cache = deps.cache;
     const service = deps.service;
     const modelId = deps.modelId;
-    return Promise.all(list.map(function (item) {
-      return cache.getCachedVector(item.key, item.cacheText, modelId).catch(function () { return null; });
-    })).then(function (cached) {
-      const vectors = cached.map(function (record) {
-        return record && Array.isArray(record.vector) && record.vector.length > 0 ? record.vector : null;
-      });
+    return readCachedVectors(list, cache, modelId, function (item) { return item.key; }, function (item) { return item.cacheText; }).then(function (vectors) {
       const misses = [];
       list.forEach(function (item, i) {
         if (!vectors[i] && String(item.embedText || '').trim()) misses.push(i);
@@ -466,7 +473,7 @@
       return service.embedTexts(misses.map(function (i) { return list[i].embedText; })).then(function (embedded) {
         misses.forEach(function (itemIndex, j) {
           const vector = Array.isArray(embedded) && Array.isArray(embedded[j]) ? embedded[j] : null;
-          if (!vector || vector.length === 0) return;
+          if (!isUsableVector(vector)) return;
           vectors[itemIndex] = vector;
           writeBackVector(list[itemIndex], vector, cache, modelId);
         });
