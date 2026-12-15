@@ -6,6 +6,7 @@ class UpdateChecker {
     this.apiUrl = `https://api.github.com/repos/${this.repo}/releases/latest`;
     this.currentVersion = typeof window !== 'undefined' ? window.CURRENT_VERSION || null : null;
     this.checkInterval = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+    this.fetchTimeoutMs = 10 * 1000;
     this._manualCheckResultTimeoutId = null; // Track manual-check-result auto-hide timeout
     this._manualCheckResultUnsubscribe = null; // Track manual-check-result visibility unsubscribe
     this._manualCheckResultGetRemaining = null; // Visible time left on the manual-check-result timer
@@ -93,8 +94,10 @@ class UpdateChecker {
 
   // Fetch latest release from GitHub API
   async fetchLatestRelease() {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.fetchTimeoutMs);
     try {
-      const response = await fetch(this.apiUrl);
+      const response = await fetch(this.apiUrl, { signal: controller.signal });
       if (!response.ok) {
         throw new Error(`GitHub API error: ${response.status}`);
       }
@@ -108,6 +111,8 @@ class UpdateChecker {
     } catch (error) {
       console.error('Failed to fetch latest release:', error);
       return null;
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
