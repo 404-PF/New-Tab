@@ -527,6 +527,38 @@ describe('UpdateChecker', () => {
     });
   });
 
+  describe('fetchLatestRelease timeout', () => {
+    it('aborts a pending request after fetchTimeoutMs and returns null', async () => {
+      vi.useFakeTimers();
+      const originalFetch = window.fetch;
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      let capturedSignal = null;
+      window.fetch = vi.fn((_url, options) => {
+        capturedSignal = options.signal;
+        return new Promise((_resolve, reject) => {
+          options.signal.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        });
+      });
+
+      try {
+        const pending = checker.fetchLatestRelease();
+        expect(capturedSignal).not.toBeNull();
+        expect(capturedSignal.aborted).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(checker.fetchTimeoutMs);
+
+        expect(capturedSignal.aborted).toBe(true);
+        await expect(pending).resolves.toBeNull();
+      } finally {
+        window.fetch = originalFetch;
+        errorSpy.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('formatMessage placeholder safety (issue #1092)', () => {
     it('keeps $&, $`, $\' and $$ in replacement values literal', () => {
       const originalT = window.i18n.t;
