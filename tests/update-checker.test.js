@@ -527,6 +527,63 @@ describe('UpdateChecker', () => {
     });
   });
 
+  describe('fetchLatestRelease timeout', () => {
+    it('aborts a pending request after fetchTimeoutMs and returns null', async () => {
+      vi.useFakeTimers();
+      const originalFetch = window.fetch;
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      let capturedSignal = null;
+      window.fetch = vi.fn((_url, options) => {
+        capturedSignal = options.signal;
+        return new Promise((_resolve, reject) => {
+          options.signal.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        });
+      });
+
+      try {
+        const pending = checker.fetchLatestRelease();
+        expect(capturedSignal).not.toBeNull();
+        expect(capturedSignal.aborted).toBe(false);
+
+        await vi.advanceTimersByTimeAsync(checker.fetchTimeoutMs);
+
+        expect(capturedSignal.aborted).toBe(true);
+        await expect(pending).resolves.toBeNull();
+      } finally {
+        window.fetch = originalFetch;
+        errorSpy.mockRestore();
+        vi.useRealTimers();
+      }
+    });
+
+    it('clears the timeout when the request resolves with a release', async () => {
+      vi.useFakeTimers();
+      const originalFetch = window.fetch;
+      window.fetch = vi.fn(() => Promise.resolve({
+        ok: true,
+        json: async () => ({
+          tag_name: 'v2.0.0',
+          html_url: 'https://example.com/release',
+          published_at: '2026-01-01T00:00:00Z',
+          body: 'notes'
+        })
+      }));
+
+      try {
+        const pending = checker.fetchLatestRelease();
+        await vi.advanceTimersByTimeAsync(0);
+
+        await expect(pending).resolves.toMatchObject({ version: '2.0.0' });
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        window.fetch = originalFetch;
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('formatMessage placeholder safety (issue #1092)', () => {
     it('keeps $&, $`, $\' and $$ in replacement values literal', () => {
       const originalT = window.i18n.t;
