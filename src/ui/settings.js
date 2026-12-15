@@ -2333,7 +2333,9 @@ function startSemanticModelDownload(els, passive, startGeneration) {
       // No direct rerank here: ensureModel emits 'embedding-status' ready on
       // both paths (including the already-ready early return), and notes.js
       // reranks from that event while a query is active (PR #1187 review).
-      if (!silent) window.notifyToast(tSemantic('notesSemanticReady', 'Semantic search ready (on-device).'), 'success');
+      if (!silent && typeof window.notifyToast === 'function') {
+        window.notifyToast(tSemantic('notesSemanticReady', 'Semantic search ready (on-device).'), 'success');
+      }
     }).catch(function (err) {
       if (downloadGeneration !== semanticStartGeneration) return;
       if (err && err.name === 'AbortError') {

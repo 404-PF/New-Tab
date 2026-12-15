@@ -124,7 +124,11 @@
         const translated = window.i18n.t(messageKey);
         if (translated && translated !== messageKey) message = translated;
       }
-      window.notifyToast(message, 'error', 'game-registry');
+      if (typeof window.notifyToast === 'function') {
+        window.notifyToast(message, 'error', 'game-registry');
+      } else {
+        console.warn(message);
+      }
     }
 
     function fail(error) {

@@ -14,7 +14,12 @@ function getAppGridSaveErrorMessage() {
 
 function showAppGridSaveError() {
   const message = getAppGridSaveErrorMessage();
-  window.notifyToast(message, 'error', 'app-grid-storage', { duration: 3000 });
+  if (typeof window.notifyToast === 'function') {
+    window.notifyToast(message, 'error', 'app-grid-storage', { duration: 3000 });
+    return;
+  }
+
+  console.warn('[app-grid-storage] Save error suppressed (notifyToast unavailable):', message);
 }
 
 // Async half of #1238: chrome.storage can reject hiddenDefaultApps and
