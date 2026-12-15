@@ -1936,6 +1936,10 @@ function tSemantic(key, fallback, replacements) {
   return fallback;
 }
 
+function notifySemanticToast(message, type) {
+  if (typeof window.notifyToast === 'function') window.notifyToast(message, type);
+}
+
 function getSemanticServiceStatus() {
   try {
     if (window.EmbeddingService && typeof window.EmbeddingService.getStatus === 'function') {
@@ -2178,7 +2182,7 @@ function startSemanticDownload(requestPermission) {
         window.reportFeatureToggleSaveError();
       }
       if (!passive) {
-        window.notifyToast(
+        notifySemanticToast(
           tSemantic('notesSemanticPermissionDenied', 'Model download needs Hugging Face access, which was not granted.'),
           'error'
         );
@@ -2195,7 +2199,7 @@ function startSemanticDownload(requestPermission) {
     console.warn('Failed to load embedding modules:', err);
     if (releaseStrandedDownloadState(passive)) return;
     resetSemanticOptIn();
-    if (!passive) window.notifyToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
+    if (!passive) notifySemanticToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
   });
 }
 
@@ -2309,7 +2313,7 @@ function startSemanticModelDownload(els, passive, startGeneration) {
       persistSemanticEnabled(false);
       writeSemanticDownloadState('error');
       renderNotesSemanticSettings();
-      if (!silent) window.notifyToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
+      if (!silent) notifySemanticToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
       return;
     }
     // Cache warm must not clobber a 'ready' marker: overwriting it with
@@ -2333,9 +2337,7 @@ function startSemanticModelDownload(els, passive, startGeneration) {
       // No direct rerank here: ensureModel emits 'embedding-status' ready on
       // both paths (including the already-ready early return), and notes.js
       // reranks from that event while a query is active (PR #1187 review).
-      if (!silent && typeof window.notifyToast === 'function') {
-        window.notifyToast(tSemantic('notesSemanticReady', 'Semantic search ready (on-device).'), 'success');
-      }
+      if (!silent) notifySemanticToast(tSemantic('notesSemanticReady', 'Semantic search ready (on-device).'), 'success');
     }).catch(function (err) {
       if (downloadGeneration !== semanticStartGeneration) return;
       if (err && err.name === 'AbortError') {
@@ -2348,7 +2350,7 @@ function startSemanticModelDownload(els, passive, startGeneration) {
       }
       renderNotesSemanticSettings();
       if (err && err.name === 'AbortError') return;
-      if (!silent) window.notifyToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
+      if (!silent) notifySemanticToast(tSemantic('notesSemanticError', 'Model failed to load. Check connection and retry.'), 'error');
     });
   } catch (e) {
     console.warn('Failed to start semantic model download:', e);
@@ -2436,7 +2438,7 @@ function bindSemanticDelete(els) {
       if (!persisted) window.reportFeatureToggleSaveError();
     };
     const reportDeleteError = function () {
-      window.notifyToast(tSemantic('notesSemanticDeleteError', 'Failed to delete the model. Check storage and try again.'), 'error');
+      notifySemanticToast(tSemantic('notesSemanticDeleteError', 'Failed to delete the model. Check storage and try again.'), 'error');
     };
     const settleDelete = function (ok) {
       finishDelete(ok !== false);
