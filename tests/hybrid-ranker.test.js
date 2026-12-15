@@ -124,6 +124,38 @@ describe('HybridRanker (issue #1332)', () => {
     expect(stored.has('2')).toBe(true);
   });
 
+  it('loadItemVectors treats sync throws and rejected reads as misses', async () => {
+    const cache = {
+      getCachedVector: (key) => {
+        if (key === 'hit') return Promise.resolve({ vector: [1, 0] });
+        if (key === 'sync-fail') throw new Error('sync read failure');
+        if (key === 'async-fail') return Promise.reject(new Error('read failure'));
+        return Promise.resolve(null);
+      },
+      putCachedVector: () => Promise.resolve(true)
+    };
+    const calls = [];
+    const service = {
+      embedTexts: (texts) => {
+        calls.push(texts.slice());
+        return Promise.resolve(texts.map((t) => [0, t.length]));
+      }
+    };
+    const isCurrent = () => true;
+    const list = [
+      { key: 'hit', cacheText: 'hit text', embedText: 'hit text', isCurrent },
+      { key: 'sync-fail', cacheText: 'sync text', embedText: 'sync text', isCurrent },
+      { key: 'blank', cacheText: 'blank', embedText: '   ', isCurrent },
+      { key: 'async-fail', cacheText: 'async text', embedText: 'async text', isCurrent }
+    ];
+    const vectors = await window.HybridRanker.loadItemVectors(list, { cache, service, modelId: 'm1' });
+    expect(calls).toEqual([['sync text', 'async text']]);
+    expect(vectors[0]).toEqual([1, 0]);
+    expect(vectors[1]).toEqual([0, 'sync text'.length]);
+    expect(vectors[2]).toBeNull();
+    expect(vectors[3]).toEqual([0, 'async text'.length]);
+  });
+
   it('scheduleIdleBackfill runs after the delay when not cancelled', async () => {
     vi.useFakeTimers();
     try {
