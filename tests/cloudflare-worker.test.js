@@ -314,4 +314,33 @@ describe('OpenRouter proxy hardening (#1086)', () => {
     });
     expect(groundingContent).toContain('&lt;'.repeat(1200) + '\n</web_search_results>');
   });
+
+  it('places web search results directly before the latest user turn (#1685)', async () => {
+    upstreamFetch.mockImplementation((url) => Promise.resolve(
+      String(url).startsWith('https://api.tavily.com')
+        ? { status: 200, ok: true, json: () => Promise.resolve({ results: [{ title: 'T', url: 'https://example.com', content: 'C' }] }) }
+        : upstreamResponse()
+    ));
+    const res = await postRequest(chatBody({
+      messages: [
+        { role: 'system', content: 'sys' },
+        { role: 'user', content: 'Q1' },
+        { role: 'assistant', content: 'A1' },
+        { role: 'user', content: 'Q2' }
+      ],
+      plugins: [{ id: 'web', max_results: 1 }]
+    }));
+    expect(res.status).toBe(200);
+    const upstreamCall = upstreamFetch.mock.calls.find(([url]) => url === UPSTREAM_URL);
+    const messages = JSON.parse(upstreamCall[1].body).messages;
+    const idx = messages.findIndex(m => m.content.includes('<web_search_results>'));
+    expect(messages.map(m => m.content)).toEqual([
+      'sys',
+      'Q1',
+      'A1',
+      expect.stringContaining('<web_search_results>'),
+      'Q2'
+    ]);
+    expect(messages[idx + 1].content).toBe('Q2');
+  });
 });

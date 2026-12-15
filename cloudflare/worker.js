@@ -283,9 +283,14 @@ async function applyWebGrounding(messages, webPlugin) {
   }
 
   const ctx = groundingMessage(results, webPlugin.search_prompt);
-  // Keep the extension's own system prompt first, then the search context.
-  const firstNonSystem = messages.findIndex(m => m.role !== 'system');
-  const at = firstNonSystem === -1 ? messages.length : firstNonSystem;
+  // Place the search context directly before the user turn it was searched for.
+  let at = messages.length;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i] && messages[i].role === 'user') {
+      at = i;
+      break;
+    }
+  }
   return {
     grounding: 'used',
     messages: [...messages.slice(0, at), ctx, ...messages.slice(at)]
