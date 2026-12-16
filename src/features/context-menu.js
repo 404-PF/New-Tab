@@ -251,6 +251,13 @@ function positionContextMenu(e) {
   document.body.classList.add('context-menu-open');
 }
 
+function openContextMenu(e, targetId, trigger) {
+  e.preventDefault();
+  contextTargetId = targetId;
+  setContextMenuItems(trigger);
+  positionContextMenu(e);
+}
+
 // Right-click to show context menu
 document.addEventListener('contextmenu', function (e) {
   const customAppIcon = e.target.closest('.app-icon.custom-app');
@@ -263,6 +270,7 @@ document.addEventListener('contextmenu', function (e) {
   const popupAppIcon = folderPopup
     ? e.target.closest('.app-icon.custom-app, .app-icon.default-app')
     : null;
+  const defaultAppIcon = e.target.closest('.app-icon.default-app');
 
   // Right-click on a custom or built-in app inside the folder popup
   if (folderPopup && popupAppIcon) {
@@ -279,37 +287,27 @@ document.addEventListener('contextmenu', function (e) {
   }
 
   if (customAppIcon) {
-    e.preventDefault();
-    contextTargetId = customAppIcon.id;
-    setContextMenuItems('custom-app');
-    positionContextMenu(e);
+    openContextMenu(e, customAppIcon.id, 'custom-app');
     return;
   }
 
   // Right-click on a hideable built-in app. Settings is the guaranteed
   // restore path, so it never gets this menu.
-  const defaultAppIcon = e.target.closest('.app-icon.default-app');
-  if (defaultAppIcon && window.AppGridState.canHideDefaultApp(defaultAppIcon.id)) {
+  if (defaultAppIcon && !customAppIcon && !folderIcon) {
     e.preventDefault();
-    contextTargetId = defaultAppIcon.id;
-    setContextMenuItems('default-app');
-    positionContextMenu(e);
+  }
+  if (defaultAppIcon && window.AppGridState.canHideDefaultApp(defaultAppIcon.id)) {
+    openContextMenu(e, defaultAppIcon.id, 'default-app');
     return;
   }
 
   if (folderIcon) {
-    e.preventDefault();
-    contextTargetId = folderIcon.id;
-    setContextMenuItems('folder-icon');
-    positionContextMenu(e);
+    openContextMenu(e, folderIcon.id, 'folder-icon');
     return;
   }
 
   if (appGrid && !e.target.closest('.app-icon')) {
-    e.preventDefault();
-    contextTargetId = null;
-    setContextMenuItems('grid');
-    positionContextMenu(e);
+    openContextMenu(e, null, 'grid');
     return;
   }
 });
@@ -930,14 +928,6 @@ window.clearContextMenuFolderState = function () {
 window.addEventListener('contextMenuClose', function () {
   contextTargetId = null;
   contextTargetFolderId = null;
-});
-
-// Prevent default context menu on default apps (not custom-app or folder-icon)
-document.addEventListener('contextmenu', function (e) {
-  const defaultIcon = e.target.closest('.app-icon.default-app');
-  if (defaultIcon && !e.target.closest('.app-icon.custom-app, .app-icon.folder-icon')) {
-    e.preventDefault();
-  }
 });
 
 runContextMenuOnDomReady(() => {
