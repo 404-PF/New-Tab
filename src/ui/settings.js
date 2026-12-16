@@ -1174,6 +1174,64 @@ function loadSavedTimeZones() {
   return window.loadTimeZones ? window.loadTimeZones() : [];
 }
 
+// Shared helpers come from timezone-clocks.js; these fallbacks keep the
+// chip list working when that script is not loaded.
+function getCityName(zoneId) {
+  return typeof window.getTimeZoneCityName === 'function'
+    ? window.getTimeZoneCityName(zoneId)
+    : zoneId.split('/').pop().replace(/_/g, ' ');
+}
+
+function createRemoveButton(zoneId, city) {
+  if (typeof window.createTimeZoneRemoveButton === 'function') {
+    return window.createTimeZoneRemoveButton(zoneId, city, 10);
+  }
+  const i18n = window.i18n;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.zone = zoneId;
+  btn.title = i18n && typeof i18n.t === 'function' ? i18n.t('removeTimezone') : 'Remove';
+  btn.setAttribute('aria-label', i18n && typeof i18n.t === 'function' ? i18n.t('removeTimezoneLabel', { city: city }) : 'Remove ' + city);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('width', '10');
+  svg.setAttribute('height', '10');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', 'M4 4l8 8M12 4l-8 8');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2');
+  path.setAttribute('stroke-linecap', 'round');
+  svg.appendChild(path);
+  btn.appendChild(svg);
+  return btn;
+}
+
+function getCurrentOffsetMinutes(zone) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone.id,
+      timeZoneName: 'shortOffset'
+    }).formatToParts(new Date());
+    const timeZoneName = parts.find(function (part) { return part.type === 'timeZoneName'; });
+    const match = timeZoneName && timeZoneName.value.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
+    if (!match) return 0;
+    const minutes = Number(match[2]) * 60 + (match[3] ? Number(match[3]) : 0);
+    return match[1] === '-' ? -minutes : minutes;
+  } catch {
+    // Only shortlisted zones carry a static offset; others return null.
+    return typeof zone.offset === 'number' ? zone.offset * 60 : null;
+  }
+}
+
+function getZoneLabel(zone) {
+  const minutes = getCurrentOffsetMinutes(zone);
+  if (minutes === null) return zone.city;
+  const abs = Math.abs(minutes);
+  const hh = String(Math.floor(abs / 60)).padStart(2, '0');
+  const mm = String(abs % 60).padStart(2, '0');
+  return zone.city + ' (UTC' + (minutes < 0 ? '-' : '+') + hh + ':' + mm + ')';
+}
+
 function initTimezoneSettings() {
   const picker = document.getElementById('timezone-picker');
   const optionsList = document.getElementById('timezone-options');
@@ -1188,66 +1246,8 @@ function initTimezoneSettings() {
     : (window.POPULAR_ZONES || []);
   let selectedZoneId = '';
 
-  // Shared helpers come from timezone-clocks.js; these fallbacks keep the
-  // chip list working when that script is not loaded.
-  function getCityName(zoneId) {
-    return typeof window.getTimeZoneCityName === 'function'
-      ? window.getTimeZoneCityName(zoneId)
-      : zoneId.split('/').pop().replace(/_/g, ' ');
-  }
-
-  function createRemoveButton(zoneId, city) {
-    if (typeof window.createTimeZoneRemoveButton === 'function') {
-      return window.createTimeZoneRemoveButton(zoneId, city, 10);
-    }
-    const i18n = window.i18n;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.zone = zoneId;
-    btn.title = i18n && typeof i18n.t === 'function' ? i18n.t('removeTimezone') : 'Remove';
-    btn.setAttribute('aria-label', i18n && typeof i18n.t === 'function' ? i18n.t('removeTimezoneLabel', { city: city }) : 'Remove ' + city);
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('width', '10');
-    svg.setAttribute('height', '10');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M4 4l8 8M12 4l-8 8');
-    path.setAttribute('stroke', 'currentColor');
-    path.setAttribute('stroke-width', '2');
-    path.setAttribute('stroke-linecap', 'round');
-    svg.appendChild(path);
-    btn.appendChild(svg);
-    return btn;
-  }
-
   const IDLE_OPTION_LIMIT = 40;
   const MATCH_OPTION_LIMIT = 100;
-
-  function getCurrentOffsetMinutes(zone) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone.id,
-        timeZoneName: 'shortOffset'
-      }).formatToParts(new Date());
-      const timeZoneName = parts.find(function (part) { return part.type === 'timeZoneName'; });
-      const match = timeZoneName && timeZoneName.value.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
-      if (!match) return 0;
-      const minutes = Number(match[2]) * 60 + (match[3] ? Number(match[3]) : 0);
-      return match[1] === '-' ? -minutes : minutes;
-    } catch {
-      // Only shortlisted zones carry a static offset; others return null.
-      return typeof zone.offset === 'number' ? zone.offset * 60 : null;
-    }
-  }
-
-  function getZoneLabel(zone) {
-    const minutes = getCurrentOffsetMinutes(zone);
-    if (minutes === null) return zone.city;
-    const abs = Math.abs(minutes);
-    const hh = String(Math.floor(abs / 60)).padStart(2, '0');
-    const mm = String(abs % 60).padStart(2, '0');
-    return zone.city + ' (UTC' + (minutes < 0 ? '-' : '+') + hh + ':' + mm + ')';
-  }
 
   // A typed id the picker list may not contain (Intl.supportedValuesOf omits
   // valid ids such as Etc/GMT+8) is still addable when the runtime's Intl
