@@ -185,6 +185,11 @@
       });
     }
 
+    function runKeyedWrite(mode, operation, errorMessage) {
+      return runStore(mode, operation, errorMessage).then(function () { return true; })
+        .catch(function () { return false; });
+    }
+
     function readVectorRecord(key, errorMessage) {
       return runStore('readonly', function (store) {
         return store.get(key);
@@ -225,10 +230,9 @@
         updatedAt: new Date().toISOString()
       };
       record[ID_FIELD] = String(itemId);
-      return runStore('readwrite', function (store) {
+      return runKeyedWrite('readwrite', function (store) {
         return store.put(record);
-      }, 'Failed to save ' + LABEL + ' vector to IndexedDB:').then(function () { return true; })
-        .catch(function () { return false; });
+      }, 'Failed to save ' + LABEL + ' vector to IndexedDB:');
     }
 
     // Deletes run in a single readwrite transaction: keys are resolved and
@@ -372,23 +376,22 @@
       if (key === undefined || key === null) return Promise.resolve(false);
       const expected = String(key);
       const prefix = String(COLLECTION) + '::';
+      const deleteError = 'Failed to delete ' + LABEL + ' vector from IndexedDB:';
       if (expected.indexOf(prefix) === 0) {
-        return runStore('readwrite', function (store) {
+        return runKeyedWrite('readwrite', function (store) {
           return store.delete(expected);
-        }, 'Failed to delete ' + LABEL + ' vector from IndexedDB:').then(function () { return true; })
-          .catch(function () { return false; });
+        }, deleteError);
       }
       // A key without this collection's prefix must never delete another
       // collection's row when a cache is reused on a shared store: read first
       // and only delete legacy rows that belong to this cache (notes/todos
       // pre-#1332 rows carry no collection field; apps never had legacy rows
       // so the guard rejects for them).
-      return readVectorRecord(expected, 'Failed to delete ' + LABEL + ' vector from IndexedDB:').then(function (record) {
+      return readVectorRecord(expected, deleteError).then(function (record) {
         if (!belongsToCollection(record)) return false;
-        return runStore('readwrite', function (store) {
+        return runKeyedWrite('readwrite', function (store) {
           return store.delete(expected);
-        }, 'Failed to delete ' + LABEL + ' vector from IndexedDB:').then(function () { return true; })
-          .catch(function () { return false; });
+        }, deleteError);
       }).catch(function () { return false; });
     }
 
@@ -427,10 +430,11 @@
         return store.getAll();
       }, 'Failed to read ' + LABEL + ' vectors from IndexedDB:').then(function (all) {
         const records = Array.isArray(all) ? all : [];
+        const hasVector = function (r) { return r && Array.isArray(r.vector) && belongsToCollection(r); };
         if (typeof modelId === 'string' && modelId) {
-          return records.filter(function (r) { return r?.modelId === modelId && Array.isArray(r.vector) && belongsToCollection(r); });
+          return records.filter(function (r) { return r?.modelId === modelId && hasVector(r); });
         }
-        return records.filter(function (r) { return r && Array.isArray(r.vector) && belongsToCollection(r); });
+        return records.filter(hasVector);
       }).catch(function () { return []; });
     }
 
