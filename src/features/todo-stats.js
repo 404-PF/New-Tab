@@ -64,13 +64,9 @@
   }
 
   function showStatsSaveError() {
-    if (typeof window.showToast === 'function') {
-      const fallback = 'Failed to save todo changes. Your last action was not saved.';
-      const message = typeof window.translate === 'function' ? window.translate('todoSaveError', fallback) : fallback;
-      window.showToast(message, 'error');
-    } else {
-      console.warn('showToast unavailable: failed to save todo stats');
-    }
+    const fallback = 'Failed to save todo changes. Your last action was not saved.';
+    const message = typeof window.translate === 'function' ? window.translate('todoSaveError', fallback) : fallback;
+    window.notifyToast(message, 'error', 'todo-stats');
   }
 
   function recalculateStreaks(stats) {
@@ -365,12 +361,10 @@
 
   function exportCsv() {
     window.downloadTextFile('todo-stats-' + getToday() + '.csv', exportTodoStatsCsv(), 'text/csv');
-    if (typeof window.showToast === 'function') {
-      const raw = window.i18n && typeof window.i18n.t === 'function'
-        ? window.i18n.t('todoStatsExportSuccess')
-        : null;
-      window.showToast(raw && raw !== 'todoStatsExportSuccess' ? raw : 'Todo stats download started.', 'success');
-    }
+    const raw = window.i18n && typeof window.i18n.t === 'function'
+      ? window.i18n.t('todoStatsExportSuccess')
+      : null;
+    window.notifyToast(raw && raw !== 'todoStatsExportSuccess' ? raw : 'Todo stats download started.', 'success');
   }
 
   // A synchronous bridge failure both dispatches storageBridgeWriteError and

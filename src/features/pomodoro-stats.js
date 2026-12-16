@@ -156,14 +156,10 @@
     catch (err) { console.warn('Failed to read pomodoro stats enabled:', err); return false; }
   }
   function showStatsSaveError() {
-    if (typeof window.showToast === 'function') {
-      const raw = window.i18n && typeof window.i18n.t === 'function'
-        ? window.i18n.t('pomodoroStatsSaveError')
-        : null;
-      window.showToast(raw && raw !== 'pomodoroStatsSaveError' ? raw : 'Failed to save focus stats. Your last action was not saved.', 'error');
-    } else {
-      console.warn('showToast unavailable: failed to save focus stats');
-    }
+    const raw = window.i18n && typeof window.i18n.t === 'function'
+      ? window.i18n.t('pomodoroStatsSaveError')
+      : null;
+    window.notifyToast(raw && raw !== 'pomodoroStatsSaveError' ? raw : 'Failed to save focus stats. Your last action was not saved.', 'error', 'pomodoro-stats');
   }
   function todayISO() { return toISO(new Date()); }
   // Drop days (and per-todo attribution) outside the retention window so the key
@@ -401,12 +397,10 @@
   // the proven Blob/anchor pattern from data-manager.js.
   function exportCsv() {
     window.downloadTextFile('focus-stats-' + todayISO() + '.csv', window.exportPomodoroStatsCsv(), 'text/csv');
-    if (typeof window.showToast === 'function') {
-      const raw = window.i18n && typeof window.i18n.t === 'function'
-        ? window.i18n.t('pomodoroStatsExportSuccess')
-        : null;
-      window.showToast(raw && raw !== 'pomodoroStatsExportSuccess' ? raw : 'Focus stats download started.', 'success');
-    }
+    const raw = window.i18n && typeof window.i18n.t === 'function'
+      ? window.i18n.t('pomodoroStatsExportSuccess')
+      : null;
+    window.notifyToast(raw && raw !== 'pomodoroStatsExportSuccess' ? raw : 'Focus stats download started.', 'success');
   }
   // A synchronous bridge failure both dispatches storageBridgeWriteError and
   // settles the write as false, so record/wipe has already repainted from the

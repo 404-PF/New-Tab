@@ -3,6 +3,7 @@ import { injectScript } from './helpers/inject-script.js';
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
+  injectScript('src/core/toast.js');
   injectScript('src/core/app-grid-storage.js');
   injectScript('src/core/app-grid-state.js');
 });

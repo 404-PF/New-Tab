@@ -4,6 +4,7 @@ import { DEFAULT_APPS } from './helpers/default-apps.js';
 import { failStorageWritesFor, flushDeferredFailureSync } from './helpers/storage-write-failures.js';
 
 beforeAll(() => {
+  injectScript('src/core/toast.js');
   injectScript('src/core/app-grid-storage.js');
   injectScript('src/core/app-grid-state.js');
   window.defaultApps = Object.freeze(DEFAULT_APPS.map(app => ({ ...app })));

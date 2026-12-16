@@ -9,6 +9,7 @@ const utf8Length = (text) => UTF8_ENCODER.encode(text).length;
 
 beforeAll(() => {
   injectScript('src/ai/conversation-validator.js');
+  injectScript('src/core/toast.js');
   injectScript('src/ai/ai-store.js');
 });
 

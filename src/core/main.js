@@ -322,12 +322,7 @@ function showCopyNotification(success) {
   const successText = window.translate('copyMottoCopied', 'Copied');
   const failureText = window.translate('copyMottoFailed', 'Failed to copy');
 
-  if (typeof window.showToast === 'function') {
-    window.showToast(success ? successText : failureText, success ? 'success' : 'error', { duration: 3000 });
-    return;
-  }
-
-  console.warn('[main] showToast unavailable; copy motto feedback dropped');
+  window.notifyToast(success ? successText : failureText, success ? 'success' : 'error', 'main', { duration: 3000 });
 }
 
 function setupCopyMotto() {

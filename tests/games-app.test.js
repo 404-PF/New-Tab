@@ -3,9 +3,9 @@ import { injectScript } from './helpers/inject-script.js';
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
+  injectScript('src/core/toast.js');
   injectScript('src/features/games/shared.js');
-  injectScript('src/features/games/game-registry.js');
-});
+  injectScript('src/features/games/game-registry.js');});
 
 beforeEach(() => {
   localStorage.clear();

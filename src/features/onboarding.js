@@ -51,11 +51,7 @@ class OnboardingTour {
       }
     }
 
-    if (typeof window.showToast === 'function') {
-      window.showToast(message, 'error');
-    } else {
-      console.warn(message);
-    }
+    window.notifyToast(message, 'error', 'onboarding');
   }
 
   // Clear the resume step once the completion marker is confirmed persisted

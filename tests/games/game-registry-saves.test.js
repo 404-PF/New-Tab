@@ -4,6 +4,7 @@ import { failStorageWritesFor } from '../helpers/storage-write-failures.js';
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
+  injectScript('src/core/toast.js');
   injectScript('src/features/games/shared.js');
   injectScript('src/features/games/game-registry.js');
 });

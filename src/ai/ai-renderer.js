@@ -974,11 +974,7 @@ const AIRenderer = (function() {
   }
 
   function showCopyError() {
-    if (typeof window.showToast === 'function') {
-      window.showToast(getTranslation('copyFailed'), 'error', { duration: 3000 });
-      return;
-    }
-    console.warn('[ai-renderer] showToast unavailable; copy feedback dropped');
+    window.notifyToast(getTranslation('copyFailed'), 'error', 'ai-renderer', { duration: 3000 });
   }
 
   function isAtBottom() {

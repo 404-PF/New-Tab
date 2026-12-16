@@ -6,6 +6,7 @@ import { failStorageWritesFor, flushDeferredFailureSync } from './helpers/storag
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
+  injectScript('src/core/toast.js');
   injectScript('src/core/motion.js');
   injectScript('src/data/backgrounds.js');
   injectScript('src/features/background-rotation.js');
