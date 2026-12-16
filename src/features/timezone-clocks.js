@@ -207,6 +207,21 @@
     return removeBtn;
   }
 
+  function getClockDisplayOptions() {
+    return {
+      now: new Date(),
+      locale: window.getDisplayLocale ? window.getDisplayLocale() : 'en-US',
+      clockFormat: window.getClockFormat ? window.getClockFormat() : 'auto'
+    };
+  }
+
+  function refreshTimeZoneViews(listOptions) {
+    renderExtraClocks();
+    if (typeof window.renderTimezoneCurrentList === 'function') {
+      window.renderTimezoneCurrentList(listOptions);
+    }
+  }
+
   function renderExtraClocks() {
     const container = document.getElementById('extra-timezones');
     if (!container) return;
@@ -221,9 +236,7 @@
 
     container.style.display = 'flex';
 
-    const now = new Date();
-    const locale = window.getDisplayLocale ? window.getDisplayLocale() : 'en-US';
-    const clockFormat = window.getClockFormat ? window.getClockFormat() : 'auto';
+    const { now, locale, clockFormat } = getClockDisplayOptions();
 
     zones.forEach(function (zoneId) {
       const info = getZoneInfo(zoneId);
@@ -260,9 +273,7 @@
     const chips = container.querySelectorAll('.timezone-chip');
     if (chips.length === 0) return;
 
-    const now = new Date();
-    const locale = window.getDisplayLocale ? window.getDisplayLocale() : 'en-US';
-    const clockFormat = window.getClockFormat ? window.getClockFormat() : 'auto';
+    const { now, locale, clockFormat } = getClockDisplayOptions();
 
     chips.forEach(function (chip) {
       const zoneId = chip.dataset.zone;
@@ -302,10 +313,7 @@
     if (index === -1) return false;
     zones.splice(index, 1);
     if (saveTimeZones(zones)) {
-      renderExtraClocks();
-      if (typeof window.renderTimezoneCurrentList === 'function') {
-        window.renderTimezoneCurrentList();
-      }
+      refreshTimeZoneViews();
       return true;
     }
     return false;
@@ -330,10 +338,7 @@
         if (chip) {
           const zoneId = chip.dataset.zone;
           if (loadTimeZones().indexOf(zoneId) === -1) {
-            renderExtraClocks();
-            if (typeof window.renderTimezoneCurrentList === 'function') {
-              window.renderTimezoneCurrentList();
-            }
+            refreshTimeZoneViews();
             return;
           }
           if (removeTimeZone(zoneId) === false) {
@@ -386,10 +391,7 @@
     if (!event || !event.detail || event.detail.key !== STORAGE_KEY) return;
     const reportedByCaller = savingZones;
     setTimeout(function () {
-      renderExtraClocks();
-      if (typeof window.renderTimezoneCurrentList === 'function') {
-        window.renderTimezoneCurrentList({ preservePicker: true });
-      }
+      refreshTimeZoneViews({ preservePicker: true });
       if (!reportedByCaller) {
         reportSaveError();
       }
