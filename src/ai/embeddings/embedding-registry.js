@@ -23,6 +23,16 @@
     return true;
   }
 
+  function validateProviderDef(def) {
+    if (isValidProviderDef(def)) return true;
+    console.warn('Rejected invalid embedding provider definition:', def && def.id);
+    return false;
+  }
+
+  function storeProvider(def) {
+    providers.set(def.id, Object.freeze({ ...def }));
+  }
+
   function readPersistedActiveId() {
     try {
       const raw = localStorage.getItem(ACTIVE_PROVIDER_KEY);
@@ -44,24 +54,17 @@
   }
 
   function registerEmbeddingProvider(def) {
-    if (!isValidProviderDef(def)) {
-      console.warn('Rejected invalid embedding provider definition:', def && def.id);
-      return false;
-    }
+    if (!validateProviderDef(def)) return false;
     if (providers.has(def.id)) {
       console.warn('Embedding provider already registered:', def.id);
       return false;
     }
-    providers.set(def.id, Object.freeze({ ...def }));
+    storeProvider(def);
     const persisted = readPersistedActiveId();
     if (persisted && persisted === def.id) {
       activeProviderId = persisted;
     } else if (activeProviderId === null) {
-      if (persisted && providers.has(persisted)) {
-        activeProviderId = persisted;
-      } else {
-        activeProviderId = def.id;
-      }
+      activeProviderId = persisted && providers.has(persisted) ? persisted : def.id;
     }
     return true;
   }
@@ -88,13 +91,10 @@
   // registry may already hold a Harrier stub registered before the ~300MB
   // download, and a duplicate registration would be rejected.
   function replaceEmbeddingProvider(def) {
-    if (!isValidProviderDef(def)) {
-      console.warn('Rejected invalid embedding provider definition:', def && def.id);
-      return false;
-    }
+    if (!validateProviderDef(def)) return false;
     const hadActive = activeProviderId === def.id;
     const persisted = readPersistedActiveId();
-    providers.set(def.id, Object.freeze({ ...def }));
+    storeProvider(def);
     if (persisted === def.id || hadActive || (activeProviderId === null && !providers.has(persisted))) {
       activeProviderId = def.id;
       persistActiveId(def.id);
