@@ -1937,7 +1937,7 @@ function tSemantic(key, fallback, replacements) {
 }
 
 function notifySemanticToast(message, type) {
-  if (typeof window.notifyToast === 'function') window.notifyToast(message, type);
+  if (typeof window.notifyToast === 'function') window.notifyToast(message, type, 'settings');
 }
 
 function getSemanticServiceStatus() {
