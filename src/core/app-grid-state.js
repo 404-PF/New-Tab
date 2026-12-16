@@ -75,6 +75,22 @@ const AppGridState = {
     return nextOrder;
   },
 
+  // Writes an owner collection, then appOrder. If the order write fails, the
+  // owner is restored to previousOwner (and restoreOrder runs, if given).
+  // A null applyOrder skips the order write. Returns true on success.
+  commitWithOrder({ writeOwner, saveOwner, previousOwner, applyOrder, orderOptions, restoreOrder, onOwnerFailure }) {
+    if (!writeOwner()) {
+      if (onOwnerFailure) onOwnerFailure();
+      return false;
+    }
+    if (!applyOrder) return true;
+    if (this.updateOrder(applyOrder, orderOptions)) return true;
+
+    saveOwner(previousOwner);
+    if (restoreOrder) restoreOrder();
+    return false;
+  },
+
   // Returns a canonical form of the given URL for duplicate comparison:
   // strips www., lowercases the hostname, removes trailing slash.
   getCanonicalUrl(url) {
@@ -161,23 +177,19 @@ const AppGridState = {
     if (!this.isValidAppData(appData)) return false;
     if (this.hasAppWithUrl(appData.url)) return false;
 
-    const previousCustomApps = this.getCustomApps();
-    const savedApps = this.updateCustomApps((apps) => {
-      apps.push(this.cloneAppRecord(appData));
-      return apps;
+    return this.commitWithOrder({
+      previousOwner: this.getCustomApps(),
+      writeOwner: () => this.updateCustomApps((apps) => {
+        apps.push(this.cloneAppRecord(appData));
+        return apps;
+      }),
+      saveOwner: (apps) => this.saveCustomApps(apps),
+      applyOrder: (order) => {
+        order.push(appData.id);
+        return order;
+      },
+      orderOptions: { allowMissing: true }
     });
-    if (!savedApps) return false;
-
-    const savedOrder = this.updateOrder((order) => {
-      order.push(appData.id);
-      return order;
-    }, { allowMissing: true });
-    if (!savedOrder) {
-      this.saveCustomApps(previousCustomApps);
-      return false;
-    }
-
-    return true;
   },
 
   // Rename a custom app identified by id.
@@ -225,22 +237,17 @@ const AppGridState = {
 
   // Delete a custom app identified by id and remove it from appOrder.
   deleteApp(id) {
-    const previousCustomApps = this.getCustomApps();
-    const updatedApps = this.updateCustomApps((apps) => {
-      const idx = apps.findIndex(app => app.id === id);
-      if (idx === -1) return null;
-      apps.splice(idx, 1);
-      return apps;
+    return this.commitWithOrder({
+      previousOwner: this.getCustomApps(),
+      writeOwner: () => this.updateCustomApps((apps) => {
+        const idx = apps.findIndex(app => app.id === id);
+        if (idx === -1) return null;
+        apps.splice(idx, 1);
+        return apps;
+      }),
+      saveOwner: (apps) => this.saveCustomApps(apps),
+      applyOrder: (latestOrder) => latestOrder.filter(oid => oid !== id)
     });
-    if (!updatedApps) return false;
-
-    const savedOrder = this.updateOrder((latestOrder) => latestOrder.filter(oid => oid !== id));
-    if (!savedOrder) {
-      this.saveCustomApps(previousCustomApps);
-      return false;
-    }
-
-    return true;
   },
 
   // --- Default app visibility ---
@@ -299,22 +306,18 @@ const AppGridState = {
     if (!this.canHideDefaultApp(id)) return false;
     if (this.isDefaultHidden(id)) return true;
 
-    const previousHidden = this.getHiddenDefaultApps();
-    const savedHidden = this.updateHiddenDefaultApps((hidden) => {
-      if (!hidden.includes(id)) hidden.push(id);
-      return hidden;
-    });
-    if (!savedHidden) return false;
-
     // A null order means the grid has not been persisted yet; the render
     // repair path builds the order from the visible defaults instead.
-    if (Array.isArray(this.getOrder())) {
-      const savedOrder = this.updateOrder((order) => order.filter(oid => oid !== id));
-      if (!savedOrder) {
-        this.saveHiddenDefaultApps(previousHidden);
-        return false;
-      }
-    }
+    const committed = this.commitWithOrder({
+      previousOwner: this.getHiddenDefaultApps(),
+      writeOwner: () => this.updateHiddenDefaultApps((hidden) => {
+        if (!hidden.includes(id)) hidden.push(id);
+        return hidden;
+      }),
+      saveOwner: (hidden) => this.saveHiddenDefaultApps(hidden),
+      applyOrder: Array.isArray(this.getOrder()) ? (order) => order.filter(oid => oid !== id) : null
+    });
+    if (!committed) return false;
 
     // The Games hub launches from its grid tile, so an open modal must not
     // outlive the tile it was opened from.
@@ -331,23 +334,17 @@ const AppGridState = {
     const previousHidden = this.getHiddenDefaultApps();
     if (!previousHidden.includes(id)) return true;
 
-    const savedHidden = this.updateHiddenDefaultApps((hidden) => hidden.filter(hid => hid !== id));
-    if (!savedHidden) return false;
-
     // A foldered app reappears inside its folder, not as a duplicate grid tile.
     const inFolder = this.getFolders().some(folder => Array.isArray(folder.apps) && folder.apps.includes(id));
-    if (!inFolder && Array.isArray(this.getOrder())) {
-      const savedOrder = this.updateOrder((order) => {
+    return this.commitWithOrder({
+      previousOwner: previousHidden,
+      writeOwner: () => this.updateHiddenDefaultApps((hidden) => hidden.filter(hid => hid !== id)),
+      saveOwner: (hidden) => this.saveHiddenDefaultApps(hidden),
+      applyOrder: !inFolder && Array.isArray(this.getOrder()) ? (order) => {
         if (!order.includes(id)) order.push(id);
         return order;
-      });
-      if (!savedOrder) {
-        this.saveHiddenDefaultApps(previousHidden);
-        return false;
-      }
-    }
-
-    return true;
+      } : null
+    });
   },
 
   setDefaultAppHidden(id, hidden) {
@@ -396,56 +393,49 @@ const AppGridState = {
     const id = this.generateFolderId();
     const folder = { id, name: name.trim(), apps: Array.isArray(appIds) ? appIds : [] };
 
-    const previousFolders = this.getFolders();
-    const savedFolders = this.updateFolders((folders) => {
-      folders.push(this.cloneAppRecord(folder));
-      return folders;
+    const committed = this.commitWithOrder({
+      previousOwner: this.getFolders(),
+      writeOwner: () => this.updateFolders((folders) => {
+        folders.push(this.cloneAppRecord(folder));
+        return folders;
+      }),
+      saveOwner: (folders) => this.saveFolders(folders),
+      applyOrder: (order) => {
+        order.push(folder.id);
+        return order;
+      },
+      orderOptions: { allowMissing: true }
     });
-    if (!savedFolders) return null;
-
-    const savedOrder = this.updateOrder((order) => {
-      order.push(folder.id);
-      return order;
-    }, { allowMissing: true });
-    if (!savedOrder) {
-      this.saveFolders(previousFolders);
-      return null;
-    }
-
-    return folder;
+    return committed ? folder : null;
   },
 
   deleteFolder(id) {
     let removedFolder = null;
-    const previousFolders = this.getFolders();
 
-    const updatedFolders = this.updateFolders((folders) => {
-      const idx = folders.findIndex(f => f.id === id);
-      if (idx === -1) return null;
-      removedFolder = folders[idx];
-      folders.splice(idx, 1);
-      return folders;
+    return this.commitWithOrder({
+      previousOwner: this.getFolders(),
+      writeOwner: () => {
+        const updatedFolders = this.updateFolders((folders) => {
+          const idx = folders.findIndex(f => f.id === id);
+          if (idx === -1) return null;
+          removedFolder = folders[idx];
+          folders.splice(idx, 1);
+          return folders;
+        });
+        return !!updatedFolders && !!removedFolder;
+      },
+      saveOwner: (folders) => this.saveFolders(folders),
+      applyOrder: (latestOrder) => {
+        const folderIdx = latestOrder.indexOf(id);
+        const filtered = latestOrder.filter(oid => oid !== id);
+        const appIds = removedFolder.apps.filter(aid => !filtered.includes(aid));
+        let insertAt = folderIdx;
+        if (insertAt > filtered.length) insertAt = filtered.length;
+        if (insertAt < 0) insertAt = filtered.length;
+        filtered.splice(insertAt, 0, ...appIds);
+        return filtered;
+      }
     });
-
-    if (!updatedFolders || !removedFolder) return false;
-
-    const savedOrder = this.updateOrder((latestOrder) => {
-      const folderIdx = latestOrder.indexOf(id);
-      const filtered = latestOrder.filter(oid => oid !== id);
-      const appIds = removedFolder.apps.filter(aid => !filtered.includes(aid));
-      let insertAt = folderIdx;
-      if (insertAt > filtered.length) insertAt = filtered.length;
-      if (insertAt < 0) insertAt = filtered.length;
-      filtered.splice(insertAt, 0, ...appIds);
-      return filtered;
-    });
-
-    if (!savedOrder) {
-      this.saveFolders(previousFolders);
-      return false;
-    }
-
-    return true;
   },
 
   renameFolder(id, newName) {
@@ -465,38 +455,38 @@ const AppGridState = {
     let appAdded = false;
     const previousFolders = rollbackFolders || this.getFolders();
     const previousOrder = rollbackOrder || this.getOrder();
-
-    const updatedFolders = this.updateFolders((folders) => {
-      const folder = folders.find(f => f.id === folderId);
-      if (!folder) return null;
-      if (!folder.apps.includes(appId)) {
-        folder.apps.push(appId);
-        appAdded = true;
-      }
-      return folders;
-    });
-
-    if (!updatedFolders || !appAdded) {
-      if (rollbackFolders || rollbackOrder) {
-        this.saveFolders(previousFolders);
-        if (Array.isArray(previousOrder)) this.saveOrder(previousOrder);
-      }
-      return false;
-    }
-
-    const savedOrder = this.updateOrder((latestOrder) => {
-      const filtered = latestOrder.filter(oid => oid !== appId);
-      if (filtered.length === latestOrder.length) return latestOrder;
-      return filtered;
-    });
-
-    if (!savedOrder) {
-      this.saveFolders(previousFolders);
+    const restoreOrder = () => {
       if (Array.isArray(previousOrder)) this.saveOrder(previousOrder);
-      return false;
-    }
+    };
 
-    return true;
+    return this.commitWithOrder({
+      previousOwner: previousFolders,
+      writeOwner: () => {
+        const updatedFolders = this.updateFolders((folders) => {
+          const folder = folders.find(f => f.id === folderId);
+          if (!folder) return null;
+          if (!folder.apps.includes(appId)) {
+            folder.apps.push(appId);
+            appAdded = true;
+          }
+          return folders;
+        });
+        return !!updatedFolders && appAdded;
+      },
+      saveOwner: (folders) => this.saveFolders(folders),
+      restoreOrder,
+      onOwnerFailure: () => {
+        if (rollbackFolders || rollbackOrder) {
+          this.saveFolders(previousFolders);
+          restoreOrder();
+        }
+      },
+      applyOrder: (latestOrder) => {
+        const filtered = latestOrder.filter(oid => oid !== appId);
+        if (filtered.length === latestOrder.length) return latestOrder;
+        return filtered;
+      }
+    });
   },
 
   // Move app to a folder, removing it from any other folder first
@@ -516,36 +506,32 @@ const AppGridState = {
 
   removeAppFromFolder(folderId, appId) {
     let appRemoved = false;
-    const previousFolders = this.getFolders();
 
-    const updatedFolders = this.updateFolders((folders) => {
-      const folder = folders.find(f => f.id === folderId);
-      if (!folder) return null;
-      const idx = folder.apps.indexOf(appId);
-      if (idx === -1) return null;
-      folder.apps.splice(idx, 1);
-      appRemoved = true;
-      return folders;
-    });
-
-    if (!updatedFolders || !appRemoved) return false;
-
-    const savedOrder = this.updateOrder((latestOrder) => {
-      const folderIdx = latestOrder.indexOf(folderId);
-      if (folderIdx !== -1) {
-        latestOrder.splice(folderIdx + 1, 0, appId);
-      } else {
-        latestOrder.push(appId);
+    return this.commitWithOrder({
+      previousOwner: this.getFolders(),
+      writeOwner: () => {
+        const updatedFolders = this.updateFolders((folders) => {
+          const folder = folders.find(f => f.id === folderId);
+          if (!folder) return null;
+          const idx = folder.apps.indexOf(appId);
+          if (idx === -1) return null;
+          folder.apps.splice(idx, 1);
+          appRemoved = true;
+          return folders;
+        });
+        return !!updatedFolders && appRemoved;
+      },
+      saveOwner: (folders) => this.saveFolders(folders),
+      applyOrder: (latestOrder) => {
+        const folderIdx = latestOrder.indexOf(folderId);
+        if (folderIdx !== -1) {
+          latestOrder.splice(folderIdx + 1, 0, appId);
+        } else {
+          latestOrder.push(appId);
+        }
+        return latestOrder;
       }
-      return latestOrder;
     });
-
-    if (!savedOrder) {
-      this.saveFolders(previousFolders);
-      return false;
-    }
-
-    return true;
   },
 
   reorderFolderApps(folderId, sourceId, toIdx) {
