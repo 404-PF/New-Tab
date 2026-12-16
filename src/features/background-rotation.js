@@ -131,12 +131,7 @@
   }
 
   function saveStoredSelection(key, ids) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(key, JSON.stringify(ids)));
-    } catch (err) {
-      console.warn('saveSelection localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(key, JSON.stringify(ids), 'saveSelection localStorage error:');
   }
 
   function saveSelection(ids) {
