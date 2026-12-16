@@ -7,6 +7,31 @@ const CANONICAL_URL_CACHE_LIMIT = 64;
 const canonicalAppUrls = new Map();
 let lastAppUrlCheck = null;
 
+// Shared read-modify-write routine. `clone` copies the whole collection
+// (per-collection, not per-item). `allowMissing` lets a first write start
+// from an empty array when storage has no value yet.
+const updateStored = (read, save, updater, { clone = null, allowMissing = false } = {}) => {
+  if (!window.AppGridStorage || typeof updater !== 'function') {
+    return null;
+  }
+
+  const current = read();
+  if (!Array.isArray(current) && !allowMissing) {
+    return null;
+  }
+
+  const base = Array.isArray(current) ? current : [];
+  const next = updater(clone ? clone(base) : base);
+  if (!Array.isArray(next)) {
+    return null;
+  }
+
+  if (!save(next)) {
+    return null;
+  }
+  return next;
+};
+
 const AppGridState = {
   // --- Raw storage access ---
 
@@ -35,44 +60,23 @@ const AppGridState = {
   },
 
   updateCustomApps(updater) {
-    if (!window.AppGridStorage || typeof updater !== 'function') {
-      return null;
-    }
-
-    const latestApps = this.getCustomApps().map(app => this.cloneAppRecord(app));
-    const nextApps = updater(latestApps);
-
-    if (!Array.isArray(nextApps)) {
-      return null;
-    }
-
-    if (!this.saveCustomApps(nextApps)) {
-      return null;
-    }
-    return nextApps;
+    return updateStored(
+      () => this.getCustomApps(),
+      apps => this.saveCustomApps(apps),
+      updater,
+      { clone: apps => apps.map(app => this.cloneAppRecord(app)) }
+    );
   },
 
   // allowMissing is only for first-write flows, where appOrder has not been
   // created yet and the caller needs to append a new id safely.
   updateOrder(updater, { allowMissing = false } = {}) {
-    if (!window.AppGridStorage || typeof updater !== 'function') {
-      return null;
-    }
-
-    const currentOrder = this.getOrder();
-    if (!Array.isArray(currentOrder) && !allowMissing) {
-      return null;
-    }
-
-    const nextOrder = updater(Array.isArray(currentOrder) ? currentOrder.slice() : []);
-    if (!Array.isArray(nextOrder)) {
-      return null;
-    }
-
-    if (!this.saveOrder(nextOrder)) {
-      return null;
-    }
-    return nextOrder;
+    return updateStored(
+      () => this.getOrder(),
+      order => this.saveOrder(order),
+      updater,
+      { clone: order => order.slice(), allowMissing }
+    );
   },
 
   // Returns a canonical form of the given URL for duplicate comparison:
@@ -259,21 +263,12 @@ const AppGridState = {
   },
 
   updateHiddenDefaultApps(updater) {
-    if (!window.AppGridStorage || typeof updater !== 'function') {
-      return null;
-    }
-
-    const latestHidden = this.getHiddenDefaultApps().slice();
-    const nextHidden = updater(latestHidden);
-
-    if (!Array.isArray(nextHidden)) {
-      return null;
-    }
-
-    if (!this.saveHiddenDefaultApps(nextHidden)) {
-      return null;
-    }
-    return nextHidden;
+    return updateStored(
+      () => this.getHiddenDefaultApps(),
+      ids => this.saveHiddenDefaultApps(ids),
+      updater,
+      { clone: ids => ids.slice() }
+    );
   },
 
   isDefaultAppId(id) {
@@ -373,21 +368,12 @@ const AppGridState = {
   },
 
   updateFolders(updater) {
-    if (!window.AppGridStorage || typeof updater !== 'function') {
-      return null;
-    }
-
-    const latestFolders = this.getFolders().map(f => this.cloneAppRecord(f));
-    const nextFolders = updater(latestFolders);
-
-    if (!Array.isArray(nextFolders)) {
-      return null;
-    }
-
-    if (!this.saveFolders(nextFolders)) {
-      return null;
-    }
-    return nextFolders;
+    return updateStored(
+      () => this.getFolders(),
+      folders => this.saveFolders(folders),
+      updater,
+      { clone: folders => folders.map(f => this.cloneAppRecord(f)) }
+    );
   },
 
   createFolder(name, appIds) {
