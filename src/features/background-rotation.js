@@ -52,22 +52,30 @@
   // tab never advances (#788).
   let loadAdvanceConsumed = false;
 
-  function loadEnabled() {
+  function readStoredString(key, fallback, warnLabel) {
     try {
-      return localStorage.getItem(ROTATION_ENABLED_KEY) === 'true';
+      return localStorage.getItem(key) || fallback;
     } catch (err) {
-      console.warn('loadEnabled localStorage error:', err);
+      console.warn(warnLabel, err);
+      return fallback;
+    }
+  }
+
+  function writeStoredString(key, value, warnLabel) {
+    try {
+      return window.isStorageWriteAccepted(localStorage.setItem(key, value));
+    } catch (err) {
+      console.warn(warnLabel, err);
       return false;
     }
   }
 
+  function loadEnabled() {
+    return readStoredString(ROTATION_ENABLED_KEY, 'false', 'loadEnabled localStorage error:') === 'true';
+  }
+
   function loadInterval() {
-    try {
-      return localStorage.getItem(ROTATION_INTERVAL_KEY) || '30min';
-    } catch (err) {
-      console.warn('loadInterval localStorage error:', err);
-      return '30min';
-    }
+    return readStoredString(ROTATION_INTERVAL_KEY, '30min', 'loadInterval localStorage error:');
   }
 
   // Keep an empty array distinct from "never configured" (null): an
@@ -93,21 +101,11 @@
   }
 
   function loadDayTime() {
-    try {
-      return localStorage.getItem(TOD_DAY_TIME_KEY) || DEFAULT_DAY_TIME;
-    } catch (err) {
-      console.warn('loadDayTime localStorage error:', err);
-      return DEFAULT_DAY_TIME;
-    }
+    return readStoredString(TOD_DAY_TIME_KEY, DEFAULT_DAY_TIME, 'loadDayTime localStorage error:');
   }
 
   function loadNightTime() {
-    try {
-      return localStorage.getItem(TOD_NIGHT_TIME_KEY) || DEFAULT_NIGHT_TIME;
-    } catch (err) {
-      console.warn('loadNightTime localStorage error:', err);
-      return DEFAULT_NIGHT_TIME;
-    }
+    return readStoredString(TOD_NIGHT_TIME_KEY, DEFAULT_NIGHT_TIME, 'loadNightTime localStorage error:');
   }
 
   function getRotationSaveErrorMessage() {
@@ -125,30 +123,15 @@
   }
 
   function saveEnabled(value) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(ROTATION_ENABLED_KEY, value ? 'true' : 'false'));
-    } catch (err) {
-      console.warn('saveEnabled localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(ROTATION_ENABLED_KEY, value ? 'true' : 'false', 'saveEnabled localStorage error:');
   }
 
   function saveInterval(value) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(ROTATION_INTERVAL_KEY, value));
-    } catch (err) {
-      console.warn('saveInterval localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(ROTATION_INTERVAL_KEY, value, 'saveInterval localStorage error:');
   }
 
   function saveStoredSelection(key, ids) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(key, JSON.stringify(ids)));
-    } catch (err) {
-      console.warn('saveSelection localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(key, JSON.stringify(ids), 'saveSelection localStorage error:');
   }
 
   function saveSelection(ids) {
@@ -164,39 +147,19 @@
   }
 
   function saveDayTime(value) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(TOD_DAY_TIME_KEY, value));
-    } catch (err) {
-      console.warn('saveDayTime localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(TOD_DAY_TIME_KEY, value, 'saveDayTime localStorage error:');
   }
 
   function saveNightTime(value) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem(TOD_NIGHT_TIME_KEY, value));
-    } catch (err) {
-      console.warn('saveNightTime localStorage error:', err);
-      return false;
-    }
+    return writeStoredString(TOD_NIGHT_TIME_KEY, value, 'saveNightTime localStorage error:');
   }
 
   function saveHomepageBg(id) {
-    try {
-      return window.isStorageWriteAccepted(localStorage.setItem('homepageBg', id));
-    } catch (err) {
-      console.warn('saveHomepageBg localStorage error:', err);
-      return false;
-    }
+    return writeStoredString('homepageBg', id, 'saveHomepageBg localStorage error:');
   }
 
   function readHomepageBg() {
-    try {
-      return localStorage.getItem('homepageBg');
-    } catch (err) {
-      console.warn('readHomepageBg localStorage error:', err);
-      return null;
-    }
+    return readStoredString('homepageBg', null, 'readHomepageBg localStorage error:');
   }
 
   function getAllBackgrounds() {
