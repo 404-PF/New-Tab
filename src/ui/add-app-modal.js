@@ -239,6 +239,13 @@ function getFaviconUrl(url) {
   }
 }
 
+function isAutoFaviconForUrl(icon, url) {
+  if (!icon) return false;
+  const favicon = getFaviconUrl(url);
+  if (!favicon) return false;
+  return icon.replace(/domain=www\./, 'domain=') === favicon.replace(/domain=www\./, 'domain=');
+}
+
 function createAppData(url, name, icon) {
   return {
     id: 'custom-app-' + crypto.randomUUID(),
@@ -335,9 +342,7 @@ async function saveEditedAppUrl(id, url) {
   // Quick-add defaults store domain=google.com while the URL hostname is
   // www.google.com, so compare with the www. prefix stripped from both sides.
   let iconUrl = updated ? updated.icon : '';
-  const previousFavicon = getFaviconUrl(previous && previous.url);
-  if (previous && previous.icon && previousFavicon &&
-      previous.icon.replace(/domain=www\./, 'domain=') === previousFavicon.replace(/domain=www\./, 'domain=')) {
+  if (previous && isAutoFaviconForUrl(previous.icon, previous.url)) {
     const nextIcon = getFaviconUrl(normalized);
     if (nextIcon) {
       if (!window.AppGridState.updateThumbnail(id, nextIcon)) {
