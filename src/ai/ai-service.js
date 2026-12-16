@@ -1111,12 +1111,17 @@ const AIService = (function() {
     }, SEMANTIC_RERANK_DEBOUNCE_MS);
   }
 
-  function initEventListeners() {
-    document.addEventListener('embedding-status', function (event) {
-      const status = event?.detail ? event.detail.status : null;
-      if (status === 'ready' && AIStore.state.searchQuery.trim()) scheduleSemanticRerank();
-    });
+  function bindThemeListeners() {
+    window.addEventListener('themeChanged', () => AIRenderer.applyThemeToAI());
 
+    window.addEventListener('storage', event => {
+      if (event.key === 'theme') {
+        AIRenderer.applyThemeToAI();
+      }
+    });
+  }
+
+  function bindComposerListeners() {
     if (elements.sendBtn) {
       elements.sendBtn.addEventListener('click', handleSend);
     }
@@ -1135,10 +1140,13 @@ const AIService = (function() {
 
       elements.input.addEventListener('input', () => AIRenderer.resizeChatInput());
     }
+  }
 
-    if (elements.scrollToBottomBtn) {
-      elements.scrollToBottomBtn.addEventListener('click', () => AIRenderer.scrollToBottom(true));
-    }
+  function bindConversationListeners() {
+    document.addEventListener('embedding-status', function (event) {
+      const status = event?.detail ? event.detail.status : null;
+      if (status === 'ready' && AIStore.state.searchQuery.trim()) scheduleSemanticRerank();
+    });
 
     if (elements.container) {
       elements.container.addEventListener('scroll', AIRenderer.handleScroll);
@@ -1181,9 +1189,11 @@ const AIService = (function() {
     if (elements.topicsList) {
       elements.topicsList.addEventListener('keydown', handleTopicsKeydown);
     }
+  }
 
-    if (typeof AIRenderer.initWebGroundingControl === 'function') {
-      AIRenderer.initWebGroundingControl();
+  function bindModalListeners() {
+    if (elements.scrollToBottomBtn) {
+      elements.scrollToBottomBtn.addEventListener('click', () => AIRenderer.scrollToBottom(true));
     }
 
     const modal = document.getElementById('ai-chat-modal');
@@ -1206,14 +1216,18 @@ const AIService = (function() {
       });
       observer.observe(elements.modal, { attributes: true });
     }
+  }
 
-    window.addEventListener('themeChanged', () => AIRenderer.applyThemeToAI());
+  function initEventListeners() {
+    bindThemeListeners();
+    bindComposerListeners();
+    bindConversationListeners();
 
-    window.addEventListener('storage', event => {
-      if (event.key === 'theme') {
-        AIRenderer.applyThemeToAI();
-      }
-    });
+    if (typeof AIRenderer.initWebGroundingControl === 'function') {
+      AIRenderer.initWebGroundingControl();
+    }
+
+    bindModalListeners();
   }
 
   function init() {
