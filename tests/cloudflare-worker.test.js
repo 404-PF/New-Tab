@@ -317,7 +317,7 @@ describe('OpenRouter proxy hardening (#1086)', () => {
 
   it('places web search results directly before the latest user turn (#1685)', async () => {
     upstreamFetch.mockImplementation((url) => Promise.resolve(
-      String(url).startsWith('https://api.tavily.com')
+      new URL(String(url)).hostname === 'api.tavily.com'
         ? { status: 200, ok: true, json: () => Promise.resolve({ results: [{ title: 'T', url: 'https://example.com', content: 'C' }] }) }
         : upstreamResponse()
     ));
