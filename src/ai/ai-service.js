@@ -1112,11 +1112,6 @@ const AIService = (function() {
   }
 
   function bindThemeListeners() {
-    document.addEventListener('embedding-status', function (event) {
-      const status = event?.detail ? event.detail.status : null;
-      if (status === 'ready' && AIStore.state.searchQuery.trim()) scheduleSemanticRerank();
-    });
-
     window.addEventListener('themeChanged', () => AIRenderer.applyThemeToAI());
 
     window.addEventListener('storage', event => {
@@ -1148,6 +1143,11 @@ const AIService = (function() {
   }
 
   function bindConversationListeners() {
+    document.addEventListener('embedding-status', function (event) {
+      const status = event?.detail ? event.detail.status : null;
+      if (status === 'ready' && AIStore.state.searchQuery.trim()) scheduleSemanticRerank();
+    });
+
     if (elements.container) {
       elements.container.addEventListener('scroll', AIRenderer.handleScroll);
 
