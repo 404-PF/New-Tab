@@ -105,7 +105,7 @@ describe('Pomodoro duration persistence', () => {
     window.VisibilityInterval = null;
     try {
       window.savePomodoroDurations({ enabled: true, workDuration: 25, shortBreakDuration: 5 });
-      window.startPomodoro('todo-1');
+      await window.startPomodoro('todo-1');
       vi.setSystemTime(Date.now() + 20 * 60 * 1000);
 
       window.savePomodoroDurations({ workDuration: 20 });

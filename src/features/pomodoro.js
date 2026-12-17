@@ -1042,7 +1042,9 @@
       ? state.timeRemaining
       : Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
     const elapsed = Math.max(0, previousDuration - remaining);
-    state.timeRemaining = Math.max(0, newDuration - elapsed);
+    state.timeRemaining = !state.paused && remaining === 0
+      ? 0
+      : Math.max(0, newDuration - elapsed);
     state.appliedPhaseDuration = newDuration;
     state.deadline = state.paused ? 0 : Date.now() + state.timeRemaining * 1000;
   }
