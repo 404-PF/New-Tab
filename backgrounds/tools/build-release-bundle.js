@@ -53,10 +53,22 @@ function resolveInside(root, rel) {
   return abs;
 }
 
+// Accepts only an existing directory other than the dev checkout root.
+function resolveBuildDir(arg) {
+  if (!arg) throw new Error('Usage: build-release-bundle.js <buildDir>');
+  const buildDir = path.resolve(arg);
+  const devRoot = path.resolve(__dirname, '..', '..');
+  if (buildDir === devRoot) throw new Error('Refusing to run against the dev checkout: ' + arg);
+  try {
+    if (fs.statSync(buildDir).isDirectory()) return buildDir;
+  } catch {
+    // Fall through to the error below.
+  }
+  throw new Error('Not a directory: ' + arg);
+}
+
 function main() {
-  const buildDir = process.argv[2];
-  if (!buildDir) throw new Error('Usage: build-release-bundle.js <buildDir>');
-  if (!fs.statSync(buildDir).isDirectory()) throw new Error('Not a directory: ' + buildDir);
+  const buildDir = resolveBuildDir(process.argv[2]);
   const bootstrapPath = resolveInside(buildDir, BOOTSTRAP_REL);
   const bootstrapText = fs.readFileSync(bootstrapPath, 'utf8');
   const sources = readScriptSources(bootstrapText).map((rel) => ({
