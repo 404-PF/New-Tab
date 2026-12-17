@@ -538,6 +538,58 @@ function advanceDueDate(dueDate, recurrence, recurrenceAnchorDay) {
   );
 }
 
+const TODO_STATS_KEY = 'todoStats';
+const TODO_STATS_RETENTION_DAYS = 90;
+
+function localDateISO(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Mirror of recordCompletion in todo-stats.js so a completion made from the
+// notification is counted the same way as one made on the page. Returns the
+// next stats object, or null when this todo is already counted today.
+function applyTodoCompletionToStats(rawStats, todoId, now) {
+  let stats;
+  try {
+    stats = JSON.parse(rawStats);
+  } catch (e) {
+    stats = null;
+  }
+  if (!stats || typeof stats.days !== 'object' || stats.days === null || Array.isArray(stats.days)) {
+    stats = { days: {}, currentStreak: 0, longestStreak: 0 };
+  }
+  const today = localDateISO(now);
+  const todaysIds = (stats.completedIds && stats.completedIds[today]) || [];
+  stats.completedIds = { [today]: todaysIds };
+  if (todaysIds.includes(todoId)) return null;
+  todaysIds.push(todoId);
+
+  stats.days[today] = (stats.days[today] || 0) + 1;
+
+  let current = 0;
+  const cursor = new Date(now);
+  while (stats.days[localDateISO(cursor)] > 0) {
+    current++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  stats.currentStreak = current;
+  stats.longestStreak = Math.max(current, Number.isFinite(stats.longestStreak) ? stats.longestStreak : 0);
+
+  // Same retention rule as pruneOldDays: keep days covering an active streak.
+  const retentionDate = new Date(now);
+  retentionDate.setDate(retentionDate.getDate() - (TODO_STATS_RETENTION_DAYS - 1));
+  const streakDate = new Date(now);
+  streakDate.setDate(streakDate.getDate() - current);
+  let cutoff = localDateISO(retentionDate);
+  const streakCutoff = localDateISO(streakDate);
+  if (streakCutoff < cutoff) cutoff = streakCutoff;
+  Object.keys(stats.days).forEach((dateStr) => {
+    if (dateStr < cutoff) delete stats.days[dateStr];
+  });
+  return stats;
+}
+
 // Mark a todo done from its reminder notification (button 0, #1233).
 // Non-recurring todos are completed outright (same shape as toggleTodo in the
 // page); recurring todos advance dueDate instead so they recur rather than
@@ -549,7 +601,7 @@ function advanceDueDate(dueDate, recurrence, recurrenceAnchorDay) {
 // that overwrites the write is merged into its fresher snapshot instead of
 // being lost (#1249 review).
 async function markTodoDoneFromNotification(todoId) {
-  const data = await getFromStorage(['todoReminderNotified', 'todoReminderSnoozedUntil', 'warnedInvalidDueDates']);
+  const data = await getFromStorage(['todoReminderNotified', 'todoReminderSnoozedUntil', 'warnedInvalidDueDates', 'todoStatsEnabled', TODO_STATS_KEY]);
   const notified = data.todoReminderNotified || {};
   const snoozedUntil = data.todoReminderSnoozedUntil || {};
   const warnedInvalidDueDates = data.warnedInvalidDueDates || {};
@@ -557,6 +609,7 @@ async function markTodoDoneFromNotification(todoId) {
   const stateChanged = clearEntriesForTodo(notified, todoId) || hadSnooze;
   delete snoozedUntil[todoId];
   const update = { todoReminderNotified: notified, todoReminderSnoozedUntil: snoozedUntil, warnedInvalidDueDates };
+  const statsEnabled = data.todoStatsEnabled === 'true';
 
   let todosJson = (await getFromStorage(['todos'])).todos;
   // Track "we already advanced" separately from the cached value: a recurring
@@ -564,6 +617,7 @@ async function markTodoDoneFromNotification(todoId) {
   // the uninitialized sentinel and skip its first advance.
   let advancedDueDate = null;
   let hasAdvanced = false;
+  let completedNow = false;
   // Monthly anchor derived from the still-unclamped due date. Reused on retries
   // so a page snapshot that already holds the advanced (clamped) date is never
   // re-anchored from it (mirror of ensureMonthlyRecurrenceAnchor in todo.js).
@@ -596,6 +650,7 @@ async function markTodoDoneFromNotification(todoId) {
           todo.completed = true;
           todo.completedAt = new Date().toISOString();
         }
+        completedNow = true;
         todosChanged = true;
       }
       // Mirror of runReminderCheck: prune only against a successfully parsed
@@ -604,6 +659,12 @@ async function markTodoDoneFromNotification(todoId) {
       update.todos = JSON.stringify(todos);
     } else {
       delete update.todos;
+    }
+    // Written in the same setToStorage call as the todo list so a completion
+    // is never counted without being saved, or saved without being counted.
+    if (completedNow && statsEnabled) {
+      const nextStats = applyTodoCompletionToStats(data[TODO_STATS_KEY], todoId, new Date());
+      if (nextStats) update[TODO_STATS_KEY] = JSON.stringify(nextStats);
     }
     if (!stateChanged && !todosChanged) break;
     const writtenTodos = update.todos;

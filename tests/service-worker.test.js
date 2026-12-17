@@ -779,6 +779,41 @@ describe('todo reminder notification actions (issue #1233)', () => {
     expect(chrome.notifications._notifications['todo_reminder_plain']).toBeUndefined();
   });
 
+  it('records a Mark done completion in todoStats when stats are enabled', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
+    await chrome.storage.local.set({ todoStatsEnabled: 'true' });
+    await seedReminder([
+      { id: 'counted', text: 'Count me', completed: false, dueDate: '2026-08-11', recurrence: null }
+    ]);
+    await checkReminders();
+
+    chrome.notifications.onButtonClicked._listeners[0]('todo_reminder_counted', 0);
+    await flushAction();
+
+    const { todoStats } = await chrome.storage.local.get(['todoStats']);
+    const stats = JSON.parse(todoStats);
+    expect(stats.days['2026-08-11']).toBe(1);
+    expect(stats.completedIds['2026-08-11']).toEqual(['counted']);
+    expect(stats.currentStreak).toBe(1);
+  });
+
+  it('does not touch todoStats on Mark done when stats are disabled', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
+    await chrome.storage.local.set({ todoStatsEnabled: 'false' });
+    await seedReminder([
+      { id: 'uncounted', text: 'Skip me', completed: false, dueDate: '2026-08-11', recurrence: null }
+    ]);
+    await checkReminders();
+
+    chrome.notifications.onButtonClicked._listeners[0]('todo_reminder_uncounted', 0);
+    await flushAction();
+
+    const { todoStats } = await chrome.storage.local.get(['todoStats']);
+    expect(todoStats).toBeUndefined();
+  });
+
   it('keeps a reopened todo whose stored completion predates the page snapshot', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 7, 11, 23, 50, 0));
