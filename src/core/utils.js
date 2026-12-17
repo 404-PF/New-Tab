@@ -238,19 +238,35 @@
   // Redraw raster icons at a fixed size with high-quality smoothing so tiles
   // don't show raw, jagged favicon edges. Returns null when processing is
   // unsupported or fails, letting the caller keep the original bytes.
+  function getIconMimeType(blob) {
+    return (blob.type || '').split(';')[0].trim();
+  }
+
+  async function isAnimatedIconBlob(blob) {
+    const headBuffer = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
+    });
+    return isAnimatedImageHead(new Uint8Array(headBuffer));
+  }
+
+  // True for static raster icons (not SVG, not animated) that should have been
+  // resampled. Used to avoid caching their raw bytes when resampling fails.
+  async function isStaticRasterIconBlob(blob) {
+    const mimeType = getIconMimeType(blob);
+    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return false;
+    return !(await isAnimatedIconBlob(blob));
+  }
+
   async function resampleIconBlob(blob) {
-    const mimeType = (blob.type || '').split(';')[0].trim();
+    const mimeType = getIconMimeType(blob);
     if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return null;
     if (typeof createImageBitmap !== 'function') return null;
     let bitmap = null;
     try {
-      const headBuffer = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
-      });
-      if (isAnimatedImageHead(new Uint8Array(headBuffer))) return null;
+      if (await isAnimatedIconBlob(blob)) return null;
       bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;
@@ -286,6 +302,10 @@
         const blob = await response.blob();
         const resampled = await resampleIconBlob(blob);
         if (resampled) return resampled;
+        // A static raster that failed to resample would otherwise be cached as
+        // unsmoothed raw bytes under the current version; skip caching so the
+        // next load retries the resample.
+        if (await isStaticRasterIconBlob(blob)) return null;
         return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result);

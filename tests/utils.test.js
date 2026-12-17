@@ -235,6 +235,19 @@ describe('iconCache', () => {
     }
   });
 
+  it('does not return raw bytes for a static raster icon whose resampling fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      blob: async () => new Blob(['raw'], { type: 'image/png' })
+    })));
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('decode failed'); }));
+    try {
+      await expect(iconCache.fetchIconAsDataUrl('https://cdn.example/broken.png')).resolves.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   describe('animation detection by container bytes', () => {
     const ascii = (text) => Array.from(text, (char) => char.charCodeAt(0));
     const u32le = (n) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
