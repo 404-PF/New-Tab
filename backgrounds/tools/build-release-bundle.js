@@ -9,6 +9,7 @@
 // the bootstrap error overlay does not catch this.
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const esbuild = require('esbuild');
 
@@ -53,12 +54,22 @@ function resolveInside(root, rel) {
   return abs;
 }
 
-// Accepts only an existing directory other than the dev checkout root.
+function isWithin(root, target) {
+  const relative = path.relative(path.resolve(root), target);
+  return relative !== '' && !relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative);
+}
+
+// Accepts only an existing directory under the working directory or the OS temp dir,
+// other than the dev checkout root.
 function resolveBuildDir(arg) {
   if (!arg) throw new Error('Usage: build-release-bundle.js <buildDir>');
   const buildDir = path.resolve(arg);
   const devRoot = path.resolve(__dirname, '..', '..');
   if (buildDir === devRoot) throw new Error('Refusing to run against the dev checkout: ' + arg);
+  const allowedRoots = [process.cwd(), os.tmpdir()];
+  if (!allowedRoots.some((root) => isWithin(root, buildDir))) {
+    throw new Error('Build directory must be under the working directory or temp dir: ' + arg);
+  }
   try {
     if (fs.statSync(buildDir).isDirectory()) return buildDir;
   } catch {
