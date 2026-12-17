@@ -135,6 +135,38 @@ describe('EmbeddingService state machine', () => {
     }
   });
 
+  it('still reaches the script-load path when the vendor probe fetch rejects', async () => {
+    vi.stubGlobal('fetch', vi.fn(function () { return Promise.reject(new TypeError('network')); }));
+    try {
+      const pending = window.EmbeddingService.ensureModel();
+      await vi.waitFor(() => {
+        expect(document.querySelector('script[src$="vendor/embedding-loader.mjs"]')).not.toBeNull();
+      });
+      window.EmbeddingService.cancelLoad();
+      await expect(pending).rejects.toThrow('cancelled');
+    } finally {
+      vi.unstubAllGlobals();
+      document.querySelectorAll('script[src$="vendor/embedding-loader.mjs"]').forEach((el) => el.remove());
+    }
+  });
+
+  it('still reaches the script-load path when the vendor probe HEAD times out', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(function () { return new Promise(function () { /* never settles */ }); }));
+    try {
+      const pending = window.EmbeddingService.ensureModel();
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(document.querySelector('script[src$="vendor/embedding-loader.mjs"]')).not.toBeNull();
+      expect(window.EmbeddingService.getStatus().status).not.toBe('error');
+      window.EmbeddingService.cancelLoad();
+      await expect(pending).rejects.toThrow('cancelled');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      document.querySelectorAll('script[src$="vendor/embedding-loader.mjs"]').forEach((el) => el.remove());
+    }
+  });
+
   it('keeps the new promise when cancel is followed by re-enable', async () => {
     window.__embeddingTestHooks = { pipelineFactory: mockFactoryFor({}) };
     const first = window.EmbeddingService.ensureModel();
