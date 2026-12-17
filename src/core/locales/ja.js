@@ -731,7 +731,7 @@ window.i18n.__registerLocale('ja', {
   liquidGlass: 'リキッドグラス',
   gamesFlappyBird: 'Flappy Bird',
   gamesFlappyBirdDesc: 'Flappy Bird。鳥を操作してパイプの間を飛び抜けよう！',
-  gamesFlappyBirdControls: '↑ / W またはタップ/クリックで羽ばたき、Space で一時停止/再開',
+  gamesFlappyBirdControls: '↑ / W またはタップ/クリックで羽ばたき、スペースで一時停止/再開',
   gamesPacman: 'パックマン',
   gamesPacmanDesc: 'Pac-Manの迷路ゲーム。すべてのドットを食べてゴーストを避けよう！',
   gamesPacmanControls: '矢印キーまたはWASDで移動、スペースで一時停止',

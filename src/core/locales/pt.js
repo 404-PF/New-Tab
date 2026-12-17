@@ -757,7 +757,7 @@ window.i18n.__registerLocale('pt', {
   todoStatsTotal: 'Total (30 dias)',
   todoStatsTrend: 'Tendência vs ontem',
   todoStatsBestDay: 'Melhor dia',
-  todoStatsRollingAvg: 'Média 7 dias (concluídos/dia)',
+  todoStatsRollingAvg: 'Média de 7 dias (conclusões/dia)',
   todoStatsExport: 'Exportar CSV',
   todoStatsExportSuccess: 'Download das estatísticas de tarefas iniciado.',
   enablePomodoro: 'Ativar temporizador Pomodoro',

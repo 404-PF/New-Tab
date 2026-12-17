@@ -738,7 +738,7 @@ window.i18n.__registerLocale('ko', {
   liquidGlass: '리퀴드 글래스',
   gamesFlappyBird: 'Flappy Bird',
   gamesFlappyBirdDesc: 'Flappy Bird 게임. 파이프 사이로 새를 안내하세요!',
-  gamesFlappyBirdControls: '↑ / W 또는 탭/클릭으로 비행; Space로 일시정지/재개',
+  gamesFlappyBirdControls: '↑ / W 또는 탭/클릭으로 비행; 스페이스바로 일시정지/재개',
   gamesPacman: '팩맨',
   gamesPacmanDesc: 'Pac-Man 미로 게임. 모든 점을 먹고 유령을 피하세요!',
   gamesPacmanControls: '방향키 또는 WASD로 이동, 스페이스바로 일시정지',
