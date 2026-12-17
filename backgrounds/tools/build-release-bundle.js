@@ -45,7 +45,9 @@ function minifyScript(source) {
 function resolveInside(root, rel) {
   const base = path.resolve(root);
   const abs = path.resolve(base, rel);
-  if (abs !== base && !abs.startsWith(base + path.sep)) {
+  const relative = path.relative(base, abs);
+  const escapes = relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative);
+  if (path.isAbsolute(rel) || escapes) {
     throw new Error('Path escapes build directory: ' + rel);
   }
   return abs;
@@ -54,6 +56,7 @@ function resolveInside(root, rel) {
 function main() {
   const buildDir = process.argv[2];
   if (!buildDir) throw new Error('Usage: build-release-bundle.js <buildDir>');
+  if (!fs.statSync(buildDir).isDirectory()) throw new Error('Not a directory: ' + buildDir);
   const bootstrapPath = resolveInside(buildDir, BOOTSTRAP_REL);
   const bootstrapText = fs.readFileSync(bootstrapPath, 'utf8');
   const sources = readScriptSources(bootstrapText).map((rel) => ({
