@@ -1,8 +1,8 @@
 # Contributing to New Tab
 
 **Available Languages**:  
-[![English](https://img.shields.io/badge/English-blue)](docs/CONTRIBUTING.en.md)
-[![简体中文](https://img.shields.io/badge/简体中文-blue)](docs/CONTRIBUTING.zh-CN.md)
+[![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](docs/CONTRIBUTING.en.md)
+[![简体中文](https://img.shields.io/badge/简体中文-blue?style=for-the-badge)](docs/CONTRIBUTING.zh-CN.md)
 
 ## 👥 Contributing
 
