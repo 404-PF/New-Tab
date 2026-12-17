@@ -108,7 +108,7 @@ describe('Shared modal width scale (#1073)', () => {
   });
 
   it('removes the cascade-dead Add App block from shell.css', () => {
-    // style.css imports shell.css before core.css, so this same-specificity
+    // New-Tab.html links shell.css before core.css, so this same-specificity
     // block was silently overridden and only added confusion.
     expect(SHELL_CSS).not.toMatch(/#add-app-modal/);
   });
