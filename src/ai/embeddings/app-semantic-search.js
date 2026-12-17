@@ -63,24 +63,8 @@
       });
   }
 
-  // Issue #1483: delegate to the shared reader in settings.js. The
-  // localStorage fallback only covers load order (settings.js not yet
-  // executed). `loadNotesSemanticEnabled` is just a wrapper around
-  // `loadSemanticEnabled`, so no middle branch is needed.
   function isSemanticEnabled() {
-    try {
-      if (typeof window.loadSemanticEnabled === 'function') {
-        return !!window.loadSemanticEnabled();
-      }
-      try {
-        const next = localStorage.getItem('semanticEnabled');
-        if (next === 'true') return true;
-        if (next === 'false') return false;
-      } catch { /* ignore */ }
-      return localStorage.getItem('notesSemanticEnabled') === 'true';
-    } catch {
-      return false;
-    }
+    return window.readEffectiveSemanticEnabled();
   }
 
   function getLiveService() {

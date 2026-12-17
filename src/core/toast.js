@@ -782,5 +782,6 @@ window.notifyToast = function notifyToast(message, type, logTag, options) {
   }
 };
 
+window.readEffectiveSemanticEnabled = readEffectiveSemanticEnabled;
 window.showFeatureToggleSaveError = showFeatureToggleSaveError;
 window.persistFeatureToggle = persistFeatureToggle;
