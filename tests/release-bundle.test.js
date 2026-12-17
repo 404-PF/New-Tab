@@ -54,7 +54,7 @@ describe('release script bundle', () => {
       writeFileSync(path.join(outside, 'second.js'), original);
       rmSync(path.join(dir, 'src/features/second.js'));
       symlinkSync(path.join(outside, 'second.js'), path.join(dir, 'src/features/second.js'));
-      expect(() => execFileSync(process.execPath, [TOOL, dir], { stdio: 'pipe' })).toThrow();
+      expect(() => execFileSync(process.execPath, [TOOL, dir], { stdio: 'pipe' })).toThrow(/Path escapes build directory/);
       expect(readFileSync(path.join(outside, 'second.js'), 'utf8')).toBe(original);
     } finally {
       rmSync(outside, { recursive: true, force: true });
