@@ -687,6 +687,12 @@ function openInternalApp(appId, event) {
   if (appId === 'weather-app') {
     if (window.WeatherApp && window.WeatherApp.open) {
       window.WeatherApp.open();
+    } else if (window.loadFeatureScript) {
+      window.loadFeatureScript('src/features/weather-app.js').then(function () {
+        if (window.WeatherApp && window.WeatherApp.open) window.WeatherApp.open();
+      }).catch(function (error) {
+        console.error('Failed to load weather app:', error);
+      });
     }
     return true;
   }

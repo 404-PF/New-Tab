@@ -86,8 +86,6 @@
     'src/features/context-menu.js',
     'src/features/app-folders.js',
     'src/core/update-checker.js',
-    'src/features/release-notes.js',
-    'src/features/onboarding.js',
     'src/features/todo.js',
     'src/features/todo-stats.js',
     // todo-app.js hosts the migrated todo settings and relocates the todo
@@ -104,15 +102,20 @@
     'src/ai/ai-store.js',
     'src/ai/ai-renderer.js',
     'src/ai/ai-service.js',
-    // weather-utils.js must execute before weather.js and weather-app.js,
-    // which consume window.WeatherUtils.
+    // weather-utils.js must execute before weather.js. weather-app.js is not
+    // listed here: app-manager.js loads it on first open via loadFeatureScript.
     'src/features/weather-utils.js',
     'src/features/weather.js',
-    'src/features/weather-app.js',
     'src/features/background-rotation.js',
     'src/features/auto-theme.js',
     'src/features/games/games-app.js',
     'src/features/accessibility.js'
+  ];
+
+  // Loaded after bootstrapComplete, so they never block first paint.
+  const deferredScriptSources = [
+    'src/features/release-notes.js',
+    'src/features/onboarding.js'
   ];
 
   function loadScript(source) {
@@ -142,6 +145,21 @@
     });
   }
   preloadScripts();
+
+  // Loads a non-eager module once, on first use. Concurrent callers share the
+  // same promise, and a failed load can be retried.
+  const featureScriptPromises = new Map();
+  function loadFeatureScript(source) {
+    if (!featureScriptPromises.has(source)) {
+      const promise = loadScript(source).catch(function (error) {
+        featureScriptPromises.delete(source);
+        throw error;
+      });
+      featureScriptPromises.set(source, promise);
+    }
+    return featureScriptPromises.get(source);
+  }
+  window.loadFeatureScript = loadFeatureScript;
 
   const ready = window.__storageBridgeReady || Promise.resolve();
 
@@ -255,6 +273,12 @@
     // listen for this to repaint.
     markStartup('bootstrap:complete');
     window.dispatchEvent(new CustomEvent('bootstrapComplete'));
+
+    deferredScriptSources.forEach(function (src) {
+      loadFeatureScript(src).catch(function (error) {
+        console.error('Failed to load deferred script:', src, error);
+      });
+    });
   }).catch((error) => {
     console.error('Failed to bootstrap New-Tab scripts:', error);
   });

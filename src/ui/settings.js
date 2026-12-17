@@ -3452,7 +3452,7 @@ function bindAboutListeners() {
       });
     }
 
-    if (restartOnboardingBtn && window.onboardingTour) {
+    if (restartOnboardingBtn) {
       restartOnboardingBtn.addEventListener('click', function() {
         // Close settings modal first
         const settingsModal = document.getElementById('settings-modal');
@@ -3462,26 +3462,42 @@ function bindAboutListeners() {
           const opener = document.getElementById('settings-app');
           if (opener) opener.focus();
         }
-        // Reset and start onboarding tour
-        window.onboardingTour.reset();
-        window.onboardingTour.start();
+        // onboarding.js is deferred after bootstrapComplete; this click path only loads it if that load has not finished yet.
+        const restartTour = function () {
+          if (!window.onboardingTour) return;
+          window.onboardingTour.reset();
+          window.onboardingTour.start();
+        };
+        if (window.onboardingTour) {
+          restartTour();
+        } else if (window.loadFeatureScript) {
+          window.loadFeatureScript('src/features/onboarding.js').then(restartTour, function (error) {
+            console.error('Failed to load onboarding tour:', error);
+          });
+        }
       });
     }
 
-    // Re-open the release-notes modal on demand (#1046). release-notes.js
-    // loads after settings.js in bootstrap.js, so the module is only
-    // guaranteed to exist at click time. Manual re-opens show the modal
+    // Re-open the release-notes modal on demand (#1046). release-notes.js is
+    // loaded after bootstrapComplete, so it may not exist yet at click time;
+    // the click then loads it first. Manual re-opens show the modal
     // without touching lastSeenVersion so the once-per-upgrade logic in
     // detectAndShow() stays unchanged.
     const whatsNewButton = document.getElementById('whats-new-btn');
     if (whatsNewButton) {
       whatsNewButton.addEventListener('click', function() {
-        if (
-          window.CURRENT_VERSION &&
-          window.releaseNotes &&
-          typeof window.releaseNotes.showReleaseNotesModal === 'function'
-        ) {
-          window.releaseNotes.showReleaseNotesModal(window.CURRENT_VERSION);
+        if (!window.CURRENT_VERSION) return;
+        const showNotes = function () {
+          if (window.releaseNotes && typeof window.releaseNotes.showReleaseNotesModal === 'function') {
+            window.releaseNotes.showReleaseNotesModal(window.CURRENT_VERSION);
+          }
+        };
+        if (window.releaseNotes) {
+          showNotes();
+        } else if (window.loadFeatureScript) {
+          window.loadFeatureScript('src/features/release-notes.js').then(showNotes).catch(function (error) {
+            console.error('Failed to load release notes:', error);
+          });
         }
       });
     }
