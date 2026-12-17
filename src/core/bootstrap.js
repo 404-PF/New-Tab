@@ -1,6 +1,13 @@
 (function () {
   const SCRIPT_BOOTSTRAP_TIMEOUT_MS = 8000;
 
+  function markStartup(name) {
+    if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
+      performance.mark(name);
+    }
+  }
+  markStartup('bootstrap:start');
+
   // Safe fallbacks for motion helpers. `src/core/motion.js` overwrites these
   // with the real implementation once it loads, but these keep the rest of the
   // bootstrap pipeline working if motion.js fails to load.
@@ -128,9 +135,9 @@
     const head = document.head || document.documentElement;
     scriptSources.forEach(function (source) {
       const link = document.createElement('link');
-      link.rel = 'preload';
-      link.as = 'script';
-      link.href = source;
+      link.setAttribute('rel', 'preload');
+      link.setAttribute('as', 'script');
+      link.setAttribute('href', source);
       head.appendChild(link);
     });
   }
@@ -246,6 +253,7 @@
     // Every bootstrap script has now executed. Modules that read another
     // module's globals during their first paint (pomodoro-stats reads todo.js)
     // listen for this to repaint.
+    markStartup('bootstrap:complete');
     window.dispatchEvent(new CustomEvent('bootstrapComplete'));
   }).catch((error) => {
     console.error('Failed to bootstrap New-Tab scripts:', error);
