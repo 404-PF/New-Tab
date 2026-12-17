@@ -167,6 +167,107 @@
 
   // Icon caching utilities
   const ICON_FETCH_TIMEOUT_MS = 6000;
+  const ICON_RENDER_SIZE = 128;
+
+  const ANIMATION_SCAN_BYTES = 65536;
+
+  function readAscii(bytes, offset, length) {
+    if (offset + length > bytes.length) return '';
+    return String.fromCharCode(...bytes.subarray(offset, offset + length));
+  }
+
+  function readU32(bytes, offset, littleEndian) {
+    if (offset + 4 > bytes.length) return 0;
+    const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 4);
+    return view.getUint32(0, littleEndian);
+  }
+
+  // createImageBitmap keeps only the first frame, so animated images must keep
+  // their original bytes. Detection sniffs the container signature rather than
+  // trusting the Content-Type header, since the decoder does the same.
+  function isAnimatedImageHead(bytes) {
+    if (readAscii(bytes, 0, 3) === 'GIF') return true;
+
+    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') {
+      let offset = 12;
+      while (offset + 8 <= bytes.length) {
+        const type = readAscii(bytes, offset, 4);
+        const size = readU32(bytes, offset + 4, true);
+        if (type === 'ANIM') return true;
+        // VP8X flags byte at chunk data offset 0; bit 0x02 marks animation.
+        if (type === 'VP8X' && (bytes[offset + 8] & 0x02)) return true;
+        offset += 8 + size + (size % 2);
+      }
+      return false;
+    }
+
+    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') {
+      let offset = 8;
+      while (offset + 8 <= bytes.length) {
+        const type = readAscii(bytes, offset + 4, 4);
+        if (type === 'acTL') return true;
+        if (type === 'IDAT') return false;
+        offset += 12 + readU32(bytes, offset, false);
+      }
+      return false;
+    }
+
+    if (readAscii(bytes, 4, 4) === 'ftyp') {
+      const size = readU32(bytes, 0, false);
+      let boxSize = size;
+      let brandOffset = 8;
+      if (size === 1) {
+        boxSize = readU32(bytes, 8, false) * 0x100000000 + readU32(bytes, 12, false);
+        brandOffset = 16;
+      } else if (size === 0) {
+        boxSize = bytes.length;
+      }
+      boxSize = Math.min(boxSize, bytes.length);
+      for (let offset = brandOffset; offset + 4 <= boxSize; offset += 4) {
+        if (readAscii(bytes, offset, 4) === 'avis') return true;
+      }
+    }
+
+    return false;
+  }
+
+  // Redraw raster icons at a fixed size with high-quality smoothing so tiles
+  // don't show raw, jagged favicon edges. Returns null when processing is
+  // unsupported or fails, letting the caller keep the original bytes.
+  async function resampleIconBlob(blob) {
+    const mimeType = (blob.type || '').split(';')[0].trim();
+    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return null;
+    if (typeof createImageBitmap !== 'function') return null;
+    let bitmap = null;
+    try {
+      const headBuffer = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
+      });
+      if (isAnimatedImageHead(new Uint8Array(headBuffer))) return null;
+      bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = ICON_RENDER_SIZE;
+      canvas.height = ICON_RENDER_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      const scale = Math.min(ICON_RENDER_SIZE / bitmap.width, ICON_RENDER_SIZE / bitmap.height);
+      const width = bitmap.width * scale;
+      const height = bitmap.height * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, (ICON_RENDER_SIZE - width) / 2, (ICON_RENDER_SIZE - height) / 2, width, height);
+      const dataUrl = canvas.toDataURL('image/png');
+      return dataUrl.startsWith('data:image/png') ? dataUrl : null;
+    } catch {
+      return null;
+    } finally {
+      bitmap?.close?.();
+    }
+  }
+
   const iconCache = {
     // Fetch an icon and convert to data URL
     async fetchIconAsDataUrl(iconUrl) {
@@ -179,6 +280,8 @@
         const response = await fetch(iconUrl, { signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
+        const resampled = await resampleIconBlob(blob);
+        if (resampled) return resampled;
         return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result);
