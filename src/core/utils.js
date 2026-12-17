@@ -247,6 +247,9 @@
     return new Uint8Array(headBuffer);
   }
 
+  // ISO-BMFF major brands for still HEIF/AVIF images; MP4/QuickTime brands are excluded.
+  const STILL_IMAGE_FTYP_BRANDS = ['avif', 'heic', 'heix', 'mif1', 'msf1'];
+
   function isRasterImageHead(bytes) {
     if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return true;
     if (readAscii(bytes, 0, 3) === '\xFF\xD8\xFF') return true;
@@ -254,7 +257,10 @@
     if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') return true;
     if (readAscii(bytes, 0, 2) === 'BM') return true;
     if (readAscii(bytes, 0, 4) === '\x00\x00\x01\x00') return true;
-    if (readAscii(bytes, 4, 4) === 'ftyp') return true;
+    if (readAscii(bytes, 4, 4) === 'ftyp') {
+      const brand = readAscii(bytes, readU32(bytes, 0, false) === 1 ? 16 : 8, 4);
+      return STILL_IMAGE_FTYP_BRANDS.includes(brand);
+    }
     return false;
   }
 
