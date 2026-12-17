@@ -16,11 +16,16 @@ const BUNDLE_REL = 'dist/new-tab.bundle.js';
 const BOOTSTRAP_REL = 'src/core/bootstrap.js';
 const SOURCES_PATTERN = /const scriptSources = \[([\s\S]*?)\];/;
 
+const SAFE_SCRIPT_REL = /^[\w-]+(\/[\w-]+)*\.js$/;
+
 function readScriptSources(bootstrapText) {
   const match = bootstrapText.match(SOURCES_PATTERN);
   if (!match) throw new Error('Could not locate scriptSources in ' + BOOTSTRAP_REL);
   const sources = [...match[1].matchAll(/'([^']+\.js)'/g)].map((m) => m[1]);
   if (sources.length === 0) throw new Error('scriptSources is empty');
+  for (const rel of sources) {
+    if (!SAFE_SCRIPT_REL.test(rel)) throw new Error('Unsafe script path in scriptSources: ' + rel);
+  }
   return sources;
 }
 
@@ -56,13 +61,14 @@ function main() {
     abs: resolveInside(buildDir, rel),
   }));
 
-  // Each part is compiled by esbuild, which rejects syntax errors, so the
-  // concatenated bundle is already known to parse as a classic script.
   const parts = sources.map(({ rel, abs }) => {
     if (!fs.existsSync(abs)) throw new Error('Missing bootstrap script: ' + rel);
     return minifyScript(fs.readFileSync(abs, 'utf8')) + ';\n';
   });
   const bundle = parts.join('');
+  // Parts are checked individually, so also parse the joined bundle: top-level
+  // const/let/class collisions across files only surface here.
+  esbuild.transformSync(bundle, { loader: 'js' });
 
   const bundlePath = resolveInside(buildDir, BUNDLE_REL);
   fs.mkdirSync(path.dirname(bundlePath), { recursive: true });

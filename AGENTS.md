@@ -1,6 +1,6 @@
 # AGENTS.md - Development Guide for New Tab Extension
 
-Chrome/Edge manifest v3 new-tab page. Vanilla JS. Dev runs from source with no bundler or transpile step; only the release package minifies and bundles the bootstrap scripts (see Release / Packaging).
+Chrome/Edge manifest v3 new-tab page. Vanilla JS. Dev runs from source with no bundler or transpile step; an optional release-only script can minify and bundle the bootstrap scripts (see Release / Packaging).
 
 ## Setup
 
@@ -75,7 +75,7 @@ Pre-commit hook (`.husky/pre-commit`) runs `eslint .` automatically.
 ## Release / Packaging
 
 - `package.json` and `manifest.json` versions must stay in sync. `CURRENT_VERSION` is read from the manifest at runtime (`src/core/version.js`) — do not hardcode it elsewhere.
-- **Release-only script bundle**: `node backgrounds/tools/build-release-bundle.js <buildDir>` run against the exported release tree (never the dev checkout). It minifies each `scriptSources` entry from `src/core/bootstrap.js` (identifiers are not renamed, since scripts share globals), concatenates them in order into `dist/new-tab.bundle.js`, and rewrites the copied `src/core/bootstrap.js` to load only that bundle. Lazy-loaded `src/` modules remain in the ZIP. Tests and dev loads keep using the source files.
+- **Release-only script bundle**: `node backgrounds/tools/build-release-bundle.js <buildDir>` run manually against the exported release tree (never the dev checkout); the release workflow does not invoke it yet. It minifies each `scriptSources` entry from `src/core/bootstrap.js` (identifiers are not renamed, since scripts share globals), concatenates them in order into `dist/new-tab.bundle.js`, and rewrites the copied `src/core/bootstrap.js` to load only that bundle. Lazy-loaded `src/` modules remain in the ZIP. Tests and dev loads keep using the source files.
 - The release workflow builds `new-tab.zip` from a stripped source tree (removes `.github`, `.husky`, `.agents`, `tests`, `ISSUES`, `screenshots`, `.gitignore`, `.nvmrc`, `vitest.config.js`, `eslint.config.js`, `package.json`, and `package-lock.json`) via `zip -r`.
 - Triggers: `push` tag `v*` / `v*.*` / `v*.*.*` / `v*.*.*.*` (1–4 dot-separated components), `release: published`, and `workflow_dispatch`.
 - Use the `.agents/skills/prepare-release` skill (bump + What's New notes) for the release workflow; ensure the package and manifest versions match before pushing the version tag.
