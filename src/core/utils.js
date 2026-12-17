@@ -147,6 +147,9 @@
   const ICON_CACHE_PREFIX = 'iconCache_';
   const ICON_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
   const ICON_CACHE_MAX_ENTRIES = 100;
+  // Bump when the stored icon format changes. Entries without the current
+  // version (e.g. raw favicons cached before resampling) are treated as invalid.
+  const ICON_CACHE_VERSION = 2;
 
   function getIconCacheKey(iconUrl) {
     return `${ICON_CACHE_PREFIX}${btoa(encodeURIComponent(iconUrl))}`;
@@ -161,6 +164,7 @@
       entry &&
       typeof entry.url === 'string' &&
       typeof entry.dataUrl === 'string' &&
+      entry.version === ICON_CACHE_VERSION &&
       Number.isFinite(entry.timestamp)
     );
   }
@@ -304,6 +308,7 @@
         const cacheEntry = {
           url: iconUrl,
           dataUrl: dataUrl,
+          version: ICON_CACHE_VERSION,
           timestamp: Date.now()
         };
         const persisted = localStorage.setItem(cacheKey, JSON.stringify(cacheEntry));
@@ -454,14 +459,19 @@
         const appSnapshotsById = new Map(
           apps.map((app) => [app.id, {
             url: app.url,
-            icon: app.icon
+            icon: app.icon,
+            cachedIcon: app.cachedIcon
           }])
         );
+        // Re-resolve every icon, not only those missing a cachedIcon: records
+        // saved before resampling keep raw favicons that would otherwise never
+        // be refreshed. The versioned icon cache makes this a cheap read for
+        // icons that are already current.
         const promises = apps.map(async (app) => {
-          if (app.icon && !app.cachedIcon) {
+          if (app.icon) {
             try {
               const cachedIcon = await this.getIconWithCache(app.icon);
-              if (cachedIcon && cachedIcon !== app.icon) {
+              if (cachedIcon && cachedIcon !== app.icon && cachedIcon !== app.cachedIcon) {
                 app.cachedIcon = cachedIcon;
               }
             } catch (error) {
@@ -485,7 +495,8 @@
             if (
               !cachedIcon ||
               !snapshot ||
-              app.cachedIcon ||
+              cachedIcon === app.cachedIcon ||
+              app.cachedIcon !== snapshot.cachedIcon ||
               app.url !== snapshot.url ||
               app.icon !== snapshot.icon
             ) {

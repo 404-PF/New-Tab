@@ -368,14 +368,14 @@ describe('iconCache', () => {
     ]);
   });
 
-  it('does not overwrite an app that already has a cached icon', async () => {
+  it('replaces an existing cached icon with the freshly resampled one', async () => {
     AppGridStorage.saveCustomApps([
       {
         id: 'app3',
         url: 'https://three.example',
         name: 'Three',
         icon: 'https://cdn.example/three.svg',
-        cachedIcon: 'data:image/png;base64,existing'
+        cachedIcon: 'data:image/png;base64,legacy-raw'
       }
     ]);
 
@@ -392,7 +392,7 @@ describe('iconCache', () => {
     iconCache.getIconWithCache = () => deferred.promise;
 
     const cachingPromise = iconCache.cacheExistingAppIcons();
-    deferred.resolve('data:image/png;base64,new');
+    deferred.resolve('data:image/png;base64,resampled');
     await cachingPromise;
 
     expect(AppGridState.getCustomApps()).toEqual([
@@ -401,7 +401,7 @@ describe('iconCache', () => {
         url: 'https://three.example',
         name: 'Three',
         icon: 'https://cdn.example/three.svg',
-        cachedIcon: 'data:image/png;base64,existing'
+        cachedIcon: 'data:image/png;base64,resampled'
       }
     ]);
   });
@@ -415,7 +415,7 @@ describe('iconCache pruning', () => {
   const seedEntry = (url, timestamp) => {
     localStorage.setItem(
       cacheKeyFor(url),
-      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', timestamp })
+      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', version: 2, timestamp })
     );
   };
 
@@ -523,6 +523,16 @@ describe('iconCache pruning', () => {
     // The stale entry is evicted on the read path, not merely skipped
     expect(iconCache.loadIconFromCache('https://stale.example')).toBeNull();
     expect(localStorage.getItem(cacheKeyFor('https://stale.example'))).toBeNull();
+  });
+
+  it('does not serve a legacy entry written without a version', () => {
+    localStorage.setItem(
+      cacheKeyFor('https://legacy.example'),
+      JSON.stringify({ url: 'https://legacy.example', dataUrl: 'data:image/png;base64,raw', timestamp: Date.now() })
+    );
+
+    expect(iconCache.loadIconFromCache('https://legacy.example')).toBeNull();
+    expect(localStorage.getItem(cacheKeyFor('https://legacy.example'))).toBeNull();
   });
 
   it('does not serve a JSON-parseable entry with a non-string dataUrl', () => {
