@@ -3462,7 +3462,7 @@ function bindAboutListeners() {
           const opener = document.getElementById('settings-app');
           if (opener) opener.focus();
         }
-        // onboarding.js is loaded after bootstrapComplete, so load it on demand.
+        // onboarding.js is deferred after bootstrapComplete; this click path only loads it if that load has not finished yet.
         const restartTour = function () {
           if (!window.onboardingTour) return;
           window.onboardingTour.reset();
@@ -3471,7 +3471,7 @@ function bindAboutListeners() {
         if (window.onboardingTour) {
           restartTour();
         } else if (window.loadFeatureScript) {
-          window.loadFeatureScript('src/features/onboarding.js').then(restartTour).catch(function (error) {
+          window.loadFeatureScript('src/features/onboarding.js').then(restartTour, function (error) {
             console.error('Failed to load onboarding tour:', error);
           });
         }
