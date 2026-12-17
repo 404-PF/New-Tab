@@ -239,6 +239,13 @@
     countdownTimer = null;
   }
 
+  function resetReminderUi() {
+    stopCountdown();
+    reminderActive = false;
+    remainingSeconds = REMINDER_DURATION_SECONDS;
+    if (bannerEl) bannerEl.hidden = true;
+  }
+
   function stopCheckTimer() {
     if (checkTimer && typeof checkTimer.destroy === 'function') {
       checkTimer.destroy();
@@ -247,10 +254,7 @@
   }
 
   function dismissReminder() {
-    stopCountdown();
-    reminderActive = false;
-    remainingSeconds = REMINDER_DURATION_SECONDS;
-    if (bannerEl) bannerEl.hidden = true;
+    resetReminderUi();
     saveState({
       lastReminder: Date.now(),
       elapsedVisibleMs: 0,
@@ -467,10 +471,7 @@
   }
 
   function clearActiveReminderState() {
-    stopCountdown();
-    reminderActive = false;
-    remainingSeconds = REMINDER_DURATION_SECONDS;
-    if (bannerEl) bannerEl.hidden = true;
+    resetReminderUi();
     saveState({
       lastVisibleAt: null,
       activeReminderAt: null,
@@ -496,10 +497,7 @@
         activeReminderAt: null
       });
     } else if (!restoreActiveReminder(state, now)) {
-      stopCountdown();
-      reminderActive = false;
-      remainingSeconds = REMINDER_DURATION_SECONDS;
-      if (bannerEl) bannerEl.hidden = true;
+      resetReminderUi();
     }
 
     if (typeof window.applyEyeCareReminderSettings === 'function') {
