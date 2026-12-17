@@ -351,8 +351,7 @@ class UpdateChecker {
   async manualCheck() {
     if (!this.hasCurrentVersion()) {
       const message = this.t('updateChecksBrowserOnly');
-      this.showManualCheckNotification(message, 'info');
-      this.showManualCheckResult(message, 'updateChecksBrowserOnly');
+      this.reportManualCheckResult(message, 'info', 'updateChecksBrowserOnly');
       return;
     }
 
@@ -361,8 +360,7 @@ class UpdateChecker {
     this.setLastCheckTime();
     if (!latestRelease) {
       const errorMessage = this.t('updateCheckFailed');
-      this.showManualCheckNotification(errorMessage, 'error');
-      this.showManualCheckResult(errorMessage, 'updateCheckFailed');
+      this.reportManualCheckResult(errorMessage, 'error', 'updateCheckFailed');
       return;
     }
 
@@ -373,8 +371,7 @@ class UpdateChecker {
         latestReleaseVersion: latestRelease.version,
         currentVersion: this.currentVersion
       });
-      this.showManualCheckNotification(message, 'warning');
-      this.showManualCheckResult(message, 'updateCheckUnsupportedVersion');
+      this.reportManualCheckResult(message, 'warning', 'updateCheckUnsupportedVersion');
       return;
     }
 
@@ -390,13 +387,11 @@ class UpdateChecker {
         latestVersion: latestRelease.version
       };
       const message = this.formatMessage('updateManualDevelopmentVersion', replacements);
-      this.showManualCheckNotification(message, 'warning');
-      this.showManualCheckResult(message, 'updateManualDevelopmentVersion', replacements);
+      this.reportManualCheckResult(message, 'warning', 'updateManualDevelopmentVersion', replacements);
     } else {
       // Up to date
       const message = this.t('updateManualLatestVersion');
-      this.showManualCheckNotification(message, 'success');
-      this.showManualCheckResult(message, 'updateManualLatestVersion');
+      this.reportManualCheckResult(message, 'success', 'updateManualLatestVersion');
     }
   }
 
@@ -406,6 +401,12 @@ class UpdateChecker {
     this.showUpdateNotification(release);
     const message = this.formatMessage('updateManualNewVersion', { version: release.version });
     this.showManualCheckResult(message, 'updateManualNewVersion', { version: release.version }, { autoHide });
+  }
+
+  // Show the manual-check toast and the inline About result for one message.
+  reportManualCheckResult(message, type, i18nKey, replacements) {
+    this.showManualCheckNotification(message, type);
+    this.showManualCheckResult(message, i18nKey, replacements);
   }
 
   // Show manual check result. When i18nKey is provided, rebuilds re-render the
