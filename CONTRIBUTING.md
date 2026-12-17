@@ -38,7 +38,7 @@ Whether you want to fix a bug, add a feature, improve the docs, or translate the
    - Open `chrome://extensions` (or `edge://extensions`).
    - Enable **Developer mode**.
    - Click **Load unpacked** and select the project root directory (the folder containing `manifest.json`).
-   - There is **no build step** — the extension runs directly from source.
+   - There is **no build step** for development — the extension runs directly from source. An optional release-only script (`backgrounds/tools/build-release-bundle.js`) can bundle and minify the bootstrap scripts in an exported release tree; it is run manually and is not yet part of the release workflow.
 
 ## 🔧 Development Workflow
 
@@ -85,7 +85,7 @@ A Husky pre-commit hook also runs `eslint .` automatically.
 - **Module style**: Browser code is plain scripts that attach functions to `window.*`. There are no ES module imports in `src/` source files (tests are ES modules and use `import`/`export`). A handful of files wrap their top-level code in a strict-mode IIFE. Inside these IIFEs, cross-file globals must be referenced as `window.Foo`, not bare `Foo`.
 - **Storage**: `src/core/storage.js` bridges `localStorage` onto `chrome.storage.local`. The bootstrap waits on `window.__storageBridgeReady` before loading the rest of the scripts.
 - **Service worker**: `backgrounds/service-worker.js` is a separate context.
-- **No build artifacts**: nothing is generated from source. `package.json` and `manifest.json` versions are kept in sync manually.
+- **No build artifacts**: nothing generated is committed; the release bundle is created only in the exported release tree. `package.json` and `manifest.json` versions are kept in sync manually.
 
 ### Directory layout
 

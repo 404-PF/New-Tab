@@ -1,12 +1,12 @@
 # AGENTS.md - Development Guide for New Tab Extension
 
-Chrome/Edge manifest v3 new-tab page. Vanilla JS, no bundler, no transpile step.
+Chrome/Edge manifest v3 new-tab page. Vanilla JS. Dev runs from source with no bundler or transpile step; an optional release-only script can minify and bundle the bootstrap scripts (see Release / Packaging).
 
 ## Setup
 
 - **Node**: `^20.19.0 || ^22.13.0 || >=24` (`.nvmrc` pins `22.13`).
 - Install: `npm install` (auto-installs Husky via `npm run prepare`).
-- Load unpacked at `chrome://extensions` / `edge://extensions` with the project root as the extension directory. No build step.
+- Load unpacked at `chrome://extensions` / `edge://extensions` with the project root as the extension directory. No build step is needed for dev or tests.
 
 ## Commands
 
@@ -32,7 +32,7 @@ Pre-commit hook (`.husky/pre-commit`) runs `eslint .` automatically.
 - **Module style**: Browser code is plain scripts that attach functions to `window.*`. There are no ES module imports in `src/` source files (tests are ES modules and use `import`/`export`). Many source files wrap their top-level code in an IIFE, most with `'use strict'` (`src/core/storage.js` is IIFE-wrapped but non-strict). Inside strict-mode IIFEs, reference cross-file globals as `window.Foo`, not bare `Foo`; ESLint only checks `AppGridState` and `escapeHtml` in the files listed in `eslint.config.js`.
 - **Storage**: `src/core/storage.js` is a shim that bridges `localStorage` onto `chrome.storage.local` and exposes `window.__storageBridgeReady`. The bootstrap waits on that promise before loading the rest of the scripts.
 - **Service worker**: `backgrounds/service-worker.js` is a separate context; ESLint treats it with browser globals only.
-- **No build artifacts**: nothing is generated from source. `package.json` and `manifest.json` versions are kept in sync manually when preparing a release.
+- **No build artifacts in the repo**: nothing generated is committed. The release-only bundle is produced by running the script manually against the exported release tree (see Release / Packaging); the release workflow does not invoke it yet. `package.json` and `manifest.json` versions are kept in sync manually when preparing a release.
 
 ## Directory Layout
 
@@ -75,6 +75,7 @@ Pre-commit hook (`.husky/pre-commit`) runs `eslint .` automatically.
 ## Release / Packaging
 
 - `package.json` and `manifest.json` versions must stay in sync. `CURRENT_VERSION` is read from the manifest at runtime (`src/core/version.js`) — do not hardcode it elsewhere.
+- **Release-only script bundle**: `node backgrounds/tools/build-release-bundle.js <buildDir>` run manually against the exported release tree (never the dev checkout); the release workflow does not invoke it yet. It minifies each `scriptSources` entry from `src/core/bootstrap.js` (identifiers are not renamed, since scripts share globals), concatenates them in order into `dist/new-tab.bundle.js`, and rewrites the copied `src/core/bootstrap.js` to load only that bundle. Lazy-loaded `src/` modules remain in the ZIP. Tests and dev loads keep using the source files.
 - The release workflow builds `new-tab.zip` from a stripped source tree (removes `.github`, `.husky`, `.agents`, `tests`, `ISSUES`, `screenshots`, `.gitignore`, `.nvmrc`, `vitest.config.js`, `eslint.config.js`, `package.json`, and `package-lock.json`) via `zip -r`.
 - Triggers: `push` tag `v*` / `v*.*` / `v*.*.*` / `v*.*.*.*` (1–4 dot-separated components), `release: published`, and `workflow_dispatch`.
 - Use the `.agents/skills/prepare-release` skill (bump + What's New notes) for the release workflow; ensure the package and manifest versions match before pushing the version tag.
