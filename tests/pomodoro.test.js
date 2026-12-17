@@ -58,6 +58,66 @@ describe('Pomodoro duration persistence', () => {
     const persisted = JSON.parse(localStorage.getItem('pomodoro_state'));
     expect(persisted.timeRemaining).toBe(10 * 60);
   });
+
+  it('preserves elapsed time when the duration changes while running', () => {
+    vi.useFakeTimers();
+    const prevVI = window.VisibilityInterval;
+    window.VisibilityInterval = null;
+    try {
+      window.savePomodoroDurations({ enabled: true, workDuration: 25 });
+      window.startPomodoro('todo-1');
+      vi.setSystemTime(Date.now() + 20 * 60 * 1000);
+
+      window.savePomodoroDurations({ workDuration: 26 });
+
+      const persisted = JSON.parse(localStorage.getItem('pomodoro_state'));
+      expect(persisted.timeRemaining).toBe(6 * 60);
+    } finally {
+      window.VisibilityInterval = prevVI;
+      vi.useRealTimers();
+    }
+  });
+
+  it('preserves elapsed time when the duration changes while paused', async () => {
+    vi.useFakeTimers();
+    const prevVI = window.VisibilityInterval;
+    window.VisibilityInterval = null;
+    try {
+      window.savePomodoroDurations({ enabled: true, workDuration: 25 });
+      window.startPomodoro('todo-1');
+      vi.setSystemTime(Date.now() + 22 * 60 * 1000);
+      await window.togglePomodoroPause();
+
+      window.savePomodoroDurations({ workDuration: 26 });
+
+      const persisted = JSON.parse(localStorage.getItem('pomodoro_state'));
+      expect(persisted.paused).toBe(true);
+      expect(persisted.timeRemaining).toBe(4 * 60);
+    } finally {
+      window.VisibilityInterval = prevVI;
+      vi.useRealTimers();
+    }
+  });
+
+  it('completes the phase when shrinking below the elapsed time while running', async () => {
+    vi.useFakeTimers();
+    const prevVI = window.VisibilityInterval;
+    window.VisibilityInterval = null;
+    try {
+      window.savePomodoroDurations({ enabled: true, workDuration: 25, shortBreakDuration: 5 });
+      window.startPomodoro('todo-1');
+      vi.setSystemTime(Date.now() + 20 * 60 * 1000);
+
+      window.savePomodoroDurations({ workDuration: 20 });
+      await vi.advanceTimersByTimeAsync(2100);
+
+      const persisted = JSON.parse(localStorage.getItem('pomodoro_state'));
+      expect(persisted.phase).toBe('shortBreak');
+    } finally {
+      window.VisibilityInterval = prevVI;
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('Pomodoro pause -> reset/skip regression (issue #626)', () => {

@@ -1035,6 +1035,18 @@
     updateStandaloneStartControl();
   }
 
+  // Keeps the time already elapsed in the phase when its duration changes.
+  // A zero remainder is left to the tick handler, which completes the phase.
+  function rescaleActivePhase(previousDuration, newDuration) {
+    const remaining = state.paused || !state.deadline
+      ? state.timeRemaining
+      : Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+    const elapsed = Math.max(0, previousDuration - remaining);
+    state.timeRemaining = Math.max(0, newDuration - elapsed);
+    state.appliedPhaseDuration = newDuration;
+    state.deadline = state.paused ? 0 : Date.now() + state.timeRemaining * 1000;
+  }
+
   function savePomodoroDurations(durations) {
     const settings = loadSettings();
     const previousDuration = state.active ? getPhaseDuration(state.phase) : null;
@@ -1046,9 +1058,7 @@
       const newDuration = getPhaseDuration(state.phase);
       if (newDuration !== previousDuration) {
         const epoch = ++_stateEpoch;
-        state.timeRemaining = newDuration;
-        state.appliedPhaseDuration = newDuration;
-        state.deadline = Date.now() + newDuration * 1000;
+        rescaleActivePhase(previousDuration, newDuration);
         saveTimerState();
         updateWidget();
 
@@ -1071,9 +1081,7 @@
     if (state.appliedPhaseDuration === settingsDuration) return;
 
     const epoch = ++_stateEpoch;
-    state.appliedPhaseDuration = settingsDuration;
-    state.timeRemaining = settingsDuration;
-    state.deadline = Date.now() + settingsDuration * 1000;
+    rescaleActivePhase(state.appliedPhaseDuration, settingsDuration);
     saveTimerState();
     updateWidget();
 
