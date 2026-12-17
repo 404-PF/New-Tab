@@ -7,12 +7,12 @@
 [![Download ZIP](https://img.shields.io/badge/Download-ZIP-111827?style=for-the-badge&logo=googlechrome&logoColor=white)](https://github.com/404-PF/New-Tab/releases/latest/download/new-tab.zip)
 
 **Available Languages**:  
-[![English](https://img.shields.io/badge/English-blue)](docs/README.en-US.md)
-[![简体中文](https://img.shields.io/badge/简体中文-blue)](docs/README.zh-CN.md)
+[![English](https://img.shields.io/badge/English-blue?style=for-the-badge)](docs/README.en-US.md)
+[![简体中文](https://img.shields.io/badge/简体中文-blue?style=for-the-badge)](docs/README.zh-CN.md)
 
 Chrome Web Store copy: [en-US](docs/CHROME-WEB-STORE.en-US.md) | [zh-CN](docs/CHROME-WEB-STORE.zh-CN.md)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 A personalized new tab extension for Chromium-based browsers. It replaces the default new tab page with a customizable dashboard for shortcuts, backgrounds, todos, onboarding, and AI assistance, plus an optional search box that uses your browser's default search provider.
 
