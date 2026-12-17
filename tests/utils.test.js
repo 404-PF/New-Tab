@@ -425,10 +425,10 @@ describe('iconCache pruning', () => {
   const cachePrefix = 'iconCache_';
   const cacheKeyFor = (url) => `${cachePrefix}${btoa(encodeURIComponent(url))}`;
 
-  const seedEntry = (url, timestamp) => {
+  const seedEntry = (url, timestamp, extra = { version: 2 }) => {
     localStorage.setItem(
       cacheKeyFor(url),
-      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', version: 2, timestamp })
+      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', timestamp, ...extra })
     );
   };
 
@@ -539,10 +539,7 @@ describe('iconCache pruning', () => {
   });
 
   it('does not serve a legacy entry written without a version', () => {
-    localStorage.setItem(
-      cacheKeyFor('https://legacy.example'),
-      JSON.stringify({ url: 'https://legacy.example', dataUrl: 'data:image/png;base64,raw', timestamp: Date.now() })
-    );
+    seedEntry('https://legacy.example', Date.now(), {});
 
     expect(iconCache.loadIconFromCache('https://legacy.example')).toBeNull();
     expect(localStorage.getItem(cacheKeyFor('https://legacy.example'))).toBeNull();
