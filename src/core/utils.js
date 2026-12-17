@@ -248,7 +248,7 @@
   }
 
   // ISO-BMFF major brands for still HEIF/AVIF images; MP4/QuickTime brands are excluded.
-  const STILL_IMAGE_FTYP_BRANDS = ['avif', 'heic', 'heix', 'mif1', 'msf1'];
+  const STILL_IMAGE_FTYP_BRANDS = ['avif', 'heic', 'heix', 'mif1'];
 
   function isRasterImageHead(bytes) {
     if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return true;
