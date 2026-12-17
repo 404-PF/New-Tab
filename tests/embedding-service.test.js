@@ -136,12 +136,16 @@ describe('EmbeddingService state machine', () => {
   });
 
   it('still reaches the script-load path when the vendor probe fetch rejects', async () => {
-    vi.stubGlobal('fetch', vi.fn(function () { return Promise.reject(new TypeError('network')); }));
+    const fetchMock = vi.fn(function () { return Promise.reject(new TypeError('network')); });
+    vi.stubGlobal('fetch', fetchMock);
     try {
       const pending = window.EmbeddingService.ensureModel();
       await vi.waitFor(() => {
         expect(document.querySelector('script[src$="vendor/embedding-loader.mjs"]')).not.toBeNull();
       });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenNthCalledWith(1, expect.stringContaining('vendor/transformers/transformers.js'), { method: 'HEAD' });
+      expect(fetchMock).toHaveBeenNthCalledWith(2, expect.stringContaining('vendor/onnxruntime-web/ort.web.mjs'), { method: 'HEAD' });
       window.EmbeddingService.cancelLoad();
       await expect(pending).rejects.toThrow('cancelled');
     } finally {
@@ -152,10 +156,14 @@ describe('EmbeddingService state machine', () => {
 
   it('still reaches the script-load path when the vendor probe HEAD times out', async () => {
     vi.useFakeTimers();
-    vi.stubGlobal('fetch', vi.fn(function () { return new Promise(function () { /* never settles */ }); }));
+    const fetchMock = vi.fn(function () { return new Promise(function () { /* never settles */ }); });
+    vi.stubGlobal('fetch', fetchMock);
     try {
       const pending = window.EmbeddingService.ensureModel();
       await vi.advanceTimersByTimeAsync(8000);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(fetchMock).toHaveBeenNthCalledWith(1, expect.stringContaining('vendor/transformers/transformers.js'), { method: 'HEAD' });
+      expect(fetchMock).toHaveBeenNthCalledWith(2, expect.stringContaining('vendor/onnxruntime-web/ort.web.mjs'), { method: 'HEAD' });
       expect(document.querySelector('script[src$="vendor/embedding-loader.mjs"]')).not.toBeNull();
       expect(window.EmbeddingService.getStatus().status).not.toBe('error');
       window.EmbeddingService.cancelLoad();
