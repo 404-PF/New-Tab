@@ -163,15 +163,10 @@
         if (res && res.status === 404) return false;
         return null;
       }, function () { return null; });
-      return Promise.race([attempt, timeout]).then(function (result) {
-        if (timer) clearTimeout(timer);
-        return result;
-      }, function (err) {
-        if (timer) clearTimeout(timer);
-        // Timeout: treat as unknown, not missing.
-        if (err && err.message && err.message.indexOf('Timed out checking') === 0) return null;
-        return null;
-      });
+      // Timeout rejections also map to unknown (null), not missing.
+      return Promise.race([attempt, timeout])
+        .catch(function () { return null; })
+        .finally(function () { if (timer) clearTimeout(timer); });
     }
     return Promise.all(urls.map(headWithTimeout)).then(function (results) {
       if (results.indexOf(false) !== -1) {
