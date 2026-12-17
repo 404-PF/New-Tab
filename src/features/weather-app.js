@@ -330,6 +330,18 @@
     return formatHourLabel(timeStr);
   }
 
+  function boundedLength(arrays, max) {
+    return Math.min(...arrays.map((arr) => arr.length), max);
+  }
+
+  function buildForecastSection(baseClass, titleText, itemsHtml) {
+    if (itemsHtml.length === 0) return '';
+    return '<div class="' + baseClass + '">' +
+      '<div class="' + baseClass + '-title">' + titleText + '</div>' +
+      '<div class="' + baseClass + '-list">' + itemsHtml.join('') + '</div>' +
+      '</div>';
+  }
+
   function renderHourlyForecast(data, unit) {
     const hourly = data.hourly;
     if (!hourly?.time || !hourly?.temperature_2m || !hourly?.weather_code) {
@@ -339,7 +351,7 @@
     const temps = hourly.temperature_2m;
     const codes = hourly.weather_code;
     const precip = hourly.precipitation_probability;
-    const bounded = Math.min(times.length, temps.length, codes.length, 24);
+    const bounded = boundedLength([times, temps, codes], 24);
     if (bounded <= 0) return '';
     const nowStr = getLocationNowString(data.timezone, data.utc_offset_seconds);
     const startIndex = findHourlyStartIndex(times, bounded, nowStr);
@@ -353,28 +365,25 @@
       if (!card) continue;
       hourHtml.push(card);
     }
-    if (hourHtml.length === 0) return '';
-    return '<div class="weather-app-hourly">' +
-      '<div class="weather-app-hourly-title">' + t('weatherHourly') + '</div>' +
-      '<div class="weather-app-hourly-list">' + hourHtml.join('') + '</div>' +
-      '</div>';
-  }  function renderExpandedForecast(data, unit) {
+    return buildForecastSection('weather-app-hourly', t('weatherHourly'), hourHtml);
+  }
+
+  function renderExpandedForecast(data, unit) {
     const daily = data.daily;
     if (!daily || !daily.time || !daily.temperature_2m_max || !daily.temperature_2m_min || !daily.weather_code) {
       return '';
     }
 
     const lang = getLang();
-    const boundedLength = Math.min(
-      daily.time.length,
-      (daily.temperature_2m_max || []).length,
-      (daily.temperature_2m_min || []).length,
-      (daily.weather_code || []).length,
-      7
-    );
+    const count = boundedLength([
+      daily.time,
+      daily.temperature_2m_max,
+      daily.temperature_2m_min,
+      daily.weather_code
+    ], 7);
 
     const dayHtml = [];
-    for (let i = 0; i < boundedLength; i++) {
+    for (let i = 0; i < count; i++) {
       const dateStr = daily.time[i];
       const dayName = getAbbreviatedDayName(dateStr, lang);
       const highVal = Number(daily.temperature_2m_max[i]);
@@ -404,12 +413,7 @@
       );
     }
 
-    if (dayHtml.length === 0) return '';
-
-    return '<div class="weather-app-forecast">' +
-      '<div class="weather-app-forecast-title">' + t('weatherForecast') + '</div>' +
-      '<div class="weather-app-forecast-list">' + dayHtml.join('') + '</div>' +
-      '</div>';
+    return buildForecastSection('weather-app-forecast', t('weatherForecast'), dayHtml);
   }
 
   // ===================== Modal Control =====================
