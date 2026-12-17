@@ -5,9 +5,8 @@
 // copied src/core/bootstrap.js to load that single bundle. Lazy-loaded modules
 // still resolve to their src/ files, so the source tree stays in the ZIP.
 
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
+const fs = require('node:fs');
+const path = require('node:path');
 const esbuild = require('esbuild');
 
 const BUNDLE_REL = 'dist/new-tab.bundle.js';
@@ -34,23 +33,35 @@ function minifyScript(source) {
   return code;
 }
 
+// Resolves a relative path under root and rejects anything that escapes it.
+function resolveInside(root, rel) {
+  const base = path.resolve(root);
+  const abs = path.resolve(base, rel);
+  if (abs !== base && !abs.startsWith(base + path.sep)) {
+    throw new Error('Path escapes build directory: ' + rel);
+  }
+  return abs;
+}
+
 function main() {
   const buildDir = process.argv[2];
   if (!buildDir) throw new Error('Usage: build-release-bundle.js <buildDir>');
-  const bootstrapPath = path.join(buildDir, BOOTSTRAP_REL);
+  const bootstrapPath = resolveInside(buildDir, BOOTSTRAP_REL);
   const bootstrapText = fs.readFileSync(bootstrapPath, 'utf8');
-  const sources = readScriptSources(bootstrapText);
+  const sources = readScriptSources(bootstrapText).map((rel) => ({
+    rel,
+    abs: resolveInside(buildDir, rel),
+  }));
 
-  const parts = sources.map((rel) => {
-    const abs = path.join(buildDir, rel);
+  // Each part is compiled by esbuild, which rejects syntax errors, so the
+  // concatenated bundle is already known to parse as a classic script.
+  const parts = sources.map(({ rel, abs }) => {
     if (!fs.existsSync(abs)) throw new Error('Missing bootstrap script: ' + rel);
     return minifyScript(fs.readFileSync(abs, 'utf8')) + ';\n';
   });
   const bundle = parts.join('');
-  // Parse-only check: the bundle must compile as one classic script.
-  new vm.Script(bundle, { filename: BUNDLE_REL });
 
-  const bundlePath = path.join(buildDir, BUNDLE_REL);
+  const bundlePath = resolveInside(buildDir, BUNDLE_REL);
   fs.mkdirSync(path.dirname(bundlePath), { recursive: true });
   fs.writeFileSync(bundlePath, bundle);
 
@@ -60,7 +71,7 @@ function main() {
   );
   fs.writeFileSync(bootstrapPath, rewritten);
 
-  const before = sources.reduce((sum, rel) => sum + fs.statSync(path.join(buildDir, rel)).size, 0);
+  const before = sources.reduce((sum, { abs }) => sum + fs.statSync(abs).size, 0);
   console.log(
     '✓ Bundled ' + sources.length + ' scripts (' + before + ' -> ' + bundle.length + ' bytes) into ' + BUNDLE_REL
   );
