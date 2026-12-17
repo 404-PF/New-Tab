@@ -23,13 +23,12 @@
     targetX: 0.5,
     targetY: 0.45,
   };
-  let reducedMotionQuery = null;
   let canvasSupported = null;
   let resizeHandler = null;
   let pointerMoveHandler = null;
   let pointerLeaveHandler = null;
   let visibilityHandler = null;
-  let mediaQueryHandler = null;
+  let unsubscribeReducedMotion = null;
   let lifecycleListenersBound = false;
 
   function randomFloat() {
@@ -75,7 +74,7 @@
   }
 
   function prefersReducedMotion() {
-    return !!(reducedMotionQuery && reducedMotionQuery.matches);
+    return !!window.prefersReducedMotion?.();
   }
 
   function isSupported() {
@@ -313,8 +312,6 @@
       return;
     }
 
-    reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-
     resizeHandler = function () {
       if (!isEnabled) {
         return;
@@ -326,7 +323,6 @@
     pointerMoveHandler = updatePointer;
     pointerLeaveHandler = resetPointer;
     visibilityHandler = updateAnimationState;
-    mediaQueryHandler = updateAnimationState;
 
     bindLifecycleListeners();
 
@@ -343,12 +339,8 @@
       document.addEventListener('visibilitychange', visibilityHandler);
     }
 
-    if (reducedMotionQuery && mediaQueryHandler) {
-      if (typeof reducedMotionQuery.addEventListener === 'function') {
-        reducedMotionQuery.addEventListener('change', mediaQueryHandler);
-      } else if (typeof reducedMotionQuery.addListener === 'function') {
-        reducedMotionQuery.addListener(mediaQueryHandler);
-      }
+    if (typeof window.onReducedMotionChange === 'function') {
+      unsubscribeReducedMotion = window.onReducedMotionChange(updateAnimationState);
     }
 
     lifecycleListenersBound = true;
@@ -399,12 +391,9 @@
       document.removeEventListener('visibilitychange', visibilityHandler);
     }
 
-    if (reducedMotionQuery && mediaQueryHandler) {
-      if (typeof reducedMotionQuery.removeEventListener === 'function') {
-        reducedMotionQuery.removeEventListener('change', mediaQueryHandler);
-      } else if (typeof reducedMotionQuery.removeListener === 'function') {
-        reducedMotionQuery.removeListener(mediaQueryHandler);
-      }
+    if (unsubscribeReducedMotion) {
+      unsubscribeReducedMotion();
+      unsubscribeReducedMotion = null;
     }
 
     lifecycleListenersBound = false;

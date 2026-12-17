@@ -76,14 +76,25 @@
 
   function attachBrowserListener() {
     const list = readMql();
-    if (!list || typeof list.addEventListener !== 'function') return;
-    list.addEventListener('change', handleBrowserChange);
-    detachBrowserListener = () => {
-      if (typeof list.removeEventListener === 'function') {
-        list.removeEventListener('change', handleBrowserChange);
-      }
-      detachBrowserListener = null;
-    };
+    if (!list) return;
+    // Older runtimes (legacy Safari) only expose the deprecated addListener API.
+    if (typeof list.addEventListener === 'function') {
+      list.addEventListener('change', handleBrowserChange);
+      detachBrowserListener = () => {
+        if (typeof list.removeEventListener === 'function') {
+          list.removeEventListener('change', handleBrowserChange);
+        }
+        detachBrowserListener = null;
+      };
+    } else if (typeof list.addListener === 'function') {
+      list.addListener(handleBrowserChange);
+      detachBrowserListener = () => {
+        if (typeof list.removeListener === 'function') {
+          list.removeListener(handleBrowserChange);
+        }
+        detachBrowserListener = null;
+      };
+    }
   }
 
   function init() {
