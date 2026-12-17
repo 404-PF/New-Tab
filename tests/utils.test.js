@@ -188,6 +188,30 @@ describe('iconCache', () => {
     expect(typeof iconCache.isOffline()).toBe('boolean');
   });
 
+  it('redraws raster icons as a resampled PNG before caching', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalBitmap = globalThis.createImageBitmap;
+    const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
+    const originalGetContext = HTMLCanvasElement.prototype.getContext;
+    const drawImage = vi.fn();
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      blob: async () => new Blob(['raw'], { type: 'image/x-icon' })
+    }));
+    globalThis.createImageBitmap = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage, imageSmoothingEnabled: false }));
+    HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/png;base64,SMOOTH');
+    try {
+      await expect(iconCache.fetchIconAsDataUrl('https://cdn.example/icon.ico')).resolves.toBe('data:image/png;base64,SMOOTH');
+      expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 128, 128);
+    } finally {
+      globalThis.fetch = originalFetch;
+      globalThis.createImageBitmap = originalBitmap;
+      HTMLCanvasElement.prototype.toDataURL = originalToDataURL;
+      HTMLCanvasElement.prototype.getContext = originalGetContext;
+    }
+  });
+
   it('aborts a hung icon fetch after the timeout and resolves to null', async () => {
     vi.useFakeTimers();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});

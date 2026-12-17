@@ -167,6 +167,35 @@
 
   // Icon caching utilities
   const ICON_FETCH_TIMEOUT_MS = 6000;
+  const ICON_RENDER_SIZE = 128;
+
+  // Redraw raster icons at a fixed size with high-quality smoothing so tiles
+  // don't show raw, jagged favicon edges. Returns null when processing is
+  // unsupported or fails, letting the caller keep the original bytes.
+  async function resampleIconBlob(blob) {
+    if (!blob.type.startsWith('image/') || blob.type === 'image/svg+xml') return null;
+    if (typeof createImageBitmap !== 'function') return null;
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = ICON_RENDER_SIZE;
+      canvas.height = ICON_RENDER_SIZE;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      const scale = Math.min(ICON_RENDER_SIZE / bitmap.width, ICON_RENDER_SIZE / bitmap.height);
+      const width = bitmap.width * scale;
+      const height = bitmap.height * scale;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bitmap, (ICON_RENDER_SIZE - width) / 2, (ICON_RENDER_SIZE - height) / 2, width, height);
+      bitmap.close?.();
+      const dataUrl = canvas.toDataURL('image/png');
+      return dataUrl.startsWith('data:image/png') ? dataUrl : null;
+    } catch {
+      return null;
+    }
+  }
+
   const iconCache = {
     // Fetch an icon and convert to data URL
     async fetchIconAsDataUrl(iconUrl) {
@@ -179,6 +208,8 @@
         const response = await fetch(iconUrl, { signal: controller.signal });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const blob = await response.blob();
+        const resampled = await resampleIconBlob(blob);
+        if (resampled) return resampled;
         return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result);
