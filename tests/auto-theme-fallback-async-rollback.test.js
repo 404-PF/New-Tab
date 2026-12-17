@@ -51,7 +51,8 @@ beforeAll(() => {
   };
 
   // The whole point of this file: toast.js (and with it
-  // window.persistFeatureToggle) must be absent.
+  // window.persistFeatureToggle) must be absent. tests/setup.js skips loading
+  // toast.js for this file.
   expect(typeof window.persistFeatureToggle).toBe('undefined');
   injectScript('src/features/auto-theme.js');
 });

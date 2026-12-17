@@ -444,6 +444,7 @@ const testGlobals = {
   cancelPendingNoteSaves: 'readonly',
   loadNotesSemanticEnabled: 'readonly',
   loadSemanticEnabled: 'readonly',
+  readEffectiveSemanticEnabled: 'readonly',
   applyNotesSemanticEnabled: 'readonly',
   primeNotesSemanticImport: 'readonly',
   EmbeddingRegistry: 'readonly',

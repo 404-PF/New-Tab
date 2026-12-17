@@ -336,24 +336,8 @@
     clearSemanticDebounce();
   }
 
-  // Issue #1483: delegate to the shared reader in settings.js. The
-  // localStorage fallback only covers load order (settings.js not yet
-  // executed) and tests that inject notes.js standalone.
   function isNotesSemanticEnabled() {
-    try {
-      if (typeof window.loadSemanticEnabled === 'function') {
-        return !!window.loadSemanticEnabled();
-      }
-      try {
-        const next = localStorage.getItem('semanticEnabled');
-        if (next === 'true') return true;
-        if (next === 'false') return false;
-      } catch { /* ignore */ }
-      return localStorage.getItem('notesSemanticEnabled') === 'true';
-    } catch (e) {
-      console.warn('Failed to read semantic search flag:', e);
-      return false;
-    }
+    return window.readEffectiveSemanticEnabled();
   }
 
   function isNotesSemanticReady() {
