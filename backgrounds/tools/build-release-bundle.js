@@ -60,23 +60,23 @@ function isWithin(root, target) {
 }
 
 // Accepts only an existing directory under the working directory or the OS temp dir,
-// other than the dev checkout root.
+// other than the dev checkout root. Real paths are compared so symlinks cannot escape.
 function resolveBuildDir(arg) {
   if (!arg) throw new Error('Usage: build-release-bundle.js <buildDir>');
-  if (arg.split(/[\\/]/).includes('..')) throw new Error('Path traversal rejected: ' + arg);
-  const buildDir = path.resolve(arg);
-  const devRoot = path.resolve(__dirname, '..', '..');
+  let buildDir;
+  try {
+    buildDir = fs.realpathSync(path.resolve(arg));
+    if (!fs.statSync(buildDir).isDirectory()) throw new Error('not a directory');
+  } catch {
+    throw new Error('Not a directory: ' + arg);
+  }
+  const devRoot = fs.realpathSync(path.resolve(__dirname, '..', '..'));
   if (buildDir === devRoot) throw new Error('Refusing to run against the dev checkout: ' + arg);
-  const allowedRoots = [process.cwd(), os.tmpdir()];
+  const allowedRoots = [process.cwd(), os.tmpdir()].map((root) => fs.realpathSync(root));
   if (!allowedRoots.some((root) => isWithin(root, buildDir))) {
     throw new Error('Build directory must be under the working directory or temp dir: ' + arg);
   }
-  try {
-    if (fs.statSync(buildDir).isDirectory()) return buildDir;
-  } catch {
-    // Fall through to the error below.
-  }
-  throw new Error('Not a directory: ' + arg);
+  return buildDir;
 }
 
 function main() {
