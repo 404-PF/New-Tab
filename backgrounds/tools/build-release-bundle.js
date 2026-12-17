@@ -63,6 +63,7 @@ function isWithin(root, target) {
 // other than the dev checkout root.
 function resolveBuildDir(arg) {
   if (!arg) throw new Error('Usage: build-release-bundle.js <buildDir>');
+  if (arg.split(/[\\/]/).includes('..')) throw new Error('Path traversal rejected: ' + arg);
   const buildDir = path.resolve(arg);
   const devRoot = path.resolve(__dirname, '..', '..');
   if (buildDir === devRoot) throw new Error('Refusing to run against the dev checkout: ' + arg);
