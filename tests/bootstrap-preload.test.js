@@ -63,7 +63,8 @@ describe('bootstrap script preloading', () => {
       resolveBridge();
       await waitFor(() => bootstrapCompleteFired);
 
-      expect(insertedScriptSrcs).toEqual(preloadHrefs);
+      const deferredSrcs = ['src/features/release-notes.js', 'src/features/onboarding.js'];
+      expect(insertedScriptSrcs).toEqual([...preloadHrefs, ...deferredSrcs]);
       expect(bootstrapCompleteFired).toBe(true);
     } finally {
       dom.window.close();
