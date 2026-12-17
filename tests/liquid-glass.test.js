@@ -370,6 +370,23 @@ describe('liquid glass core module (#1108)', () => {
       expect(clock.querySelector('.glass__warp')).toBeNull();
     });
 
+    itWhenLiquidEnabled('gives the recent-searches panel the panel glass and drops it again in classic mode (#1725)', () => {
+      buildHeroes();
+      document.querySelector('.search-bar-wrapper').insertAdjacentHTML('beforeend',
+        '<div id="search-history-panel" class="search-history-panel" hidden></div>');
+      const panel = document.getElementById('search-history-panel');
+      const lg = loadLiquidGlass();
+      lg.init();
+      expect(panel.getAttribute('data-liquid-glass')).toBe('panel');
+      expect(panel.classList.contains('glass--liquid')).toBe(true);
+      expect(panel.querySelector(':scope > .glass__warp')).not.toBeNull();
+
+      localStorage.setItem('liquidGlassEnabled', 'false');
+      lg.init();
+      expect(panel.hasAttribute('data-liquid-glass')).toBe(false);
+      expect(panel.querySelector('.glass__warp')).toBeNull();
+    });
+
     itWhenLiquidEnabled('defers the search bar until its wrapper finishes fadeSlideUp', async () => {
       buildHeroes();
       const wrapper = document.querySelector('.search-bar-wrapper');

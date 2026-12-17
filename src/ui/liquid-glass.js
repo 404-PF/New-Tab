@@ -454,9 +454,11 @@
   ];
   // The search bar takes the pill glass but stays out of the elasticity set so
   // typing does not make it drift with the pointer. Its fadeSlideUp entrance
-  // runs on the wrapper, so the marker waits on that element instead.
+  // runs on the wrapper, so the marker waits on that element instead. The
+  // recent-searches panel takes the panel glass the same way (#1725).
   const SEARCH_GLASS = [
-    { selector: '.search-bar', sizeClass: 'pill', entrance: '.search-bar-wrapper' }
+    { selector: '.search-bar', sizeClass: 'pill', entrance: '.search-bar-wrapper' },
+    { selector: '#search-history-panel', sizeClass: 'panel' }
   ];
   const GLASS_MARKED = HERO_GLASS.concat(MOTTO_BUTTON_GLASS, SEARCH_GLASS);
   const ELASTIC_RADIUS = 320;
