@@ -102,7 +102,7 @@ describe('feature panel layering CSS (#1159)', () => {
   });
 
   it('loads liquid-glass.css after every stylesheet it overrides', () => {
-    const style = readRepoFile('style.css');
+    const style = readRepoFile('New-Tab.html');
     const liquidIndex = style.indexOf('css/liquid-glass.css');
     expect(liquidIndex).toBeGreaterThan(-1);
     ['css/app.css', 'css/features.css', 'css/glass.css'].forEach((file) => {

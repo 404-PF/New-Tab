@@ -3,7 +3,7 @@ import { resolve } from 'path';
 
 const GLASS_CSS_PATH = resolve(process.cwd(), 'css/glass.css');
 const APP_CSS_PATH = resolve(process.cwd(), 'css/app.css');
-const STYLE_CSS_PATH = resolve(process.cwd(), 'style.css');
+const STYLE_CSS_PATH = resolve(process.cwd(), 'New-Tab.html');
 
 function channel(c) {
   const s = c / 255;

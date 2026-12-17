@@ -5,7 +5,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>New-Tab</title>
-  <link rel="stylesheet" href="style.css" />
+  <!-- Stylesheets are linked directly (not via @import) so they download in parallel; order sets the cascade. -->
+  <link rel="stylesheet" href="css/shell.css" />
+  <link rel="stylesheet" href="css/core.css" />
+  <link rel="stylesheet" href="css/features.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/glass.css" />
+  <link rel="stylesheet" href="css/liquid-glass.css" />
   <script src="src/core/storage.js"></script>
   </head>
 <body>

@@ -57,7 +57,7 @@ Manual or development install:
 ## 📁 Project Structure
 ```text
 New-Tab.html         # main extension page
-style.css            # global styles
+css/                  # stylesheets (linked from New-Tab.html)
 src/
 	ai/                # AI assistant, network detection, offline handling
 	core/              # startup, language, version, utilities, update checks
@@ -74,7 +74,7 @@ Contributions are welcome. See our [Contributing Guide](CONTRIBUTING.md) for wor
 Development notes:
 - No build step is required. The extension is written in vanilla JavaScript and loaded directly by the browser.
 - Main entry point: `New-Tab.html`
-- Styles: `style.css`
+- Styles: `css/`
 - Source code: `src/`
 - Localization files: `_locales/`
 - Background asset helper scripts: `backgrounds/tools/`

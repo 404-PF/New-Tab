@@ -50,7 +50,7 @@ New Tab 面向的用户、仪表盘必须做好的三项核心工作、可选游
 ## 📁 项目结构
 ```text
 New-Tab.html         # 扩展主页面
-style.css            # 全局样式
+css/                  # 样式文件（由 New-Tab.html 引入）
 src/
 	ai/                # AI 助手、联网检测与离线处理
 	core/              # 启动逻辑、语言、版本、工具函数、更新检查
@@ -67,7 +67,7 @@ backgrounds/tools/   # 背景缩略图与视频预览生成脚本
 本地开发说明：
 - 项目无需构建步骤，全部采用原生 JavaScript，浏览器会直接加载源码。
 - 主入口页面：`New-Tab.html`
-- 样式文件：`style.css`
+- 样式文件：`css/`
 - 源码目录：`src/`
 - 国际化文案：`_locales/`
 - 背景资源辅助脚本：`backgrounds/tools/`
