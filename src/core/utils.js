@@ -147,6 +147,9 @@
   const ICON_CACHE_PREFIX = 'iconCache_';
   const ICON_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
   const ICON_CACHE_MAX_ENTRIES = 100;
+  // Bump when the stored icon format changes. Entries without the current
+  // version (e.g. raw favicons cached before resampling) are treated as invalid.
+  const ICON_CACHE_VERSION = 2;
 
   function getIconCacheKey(iconUrl) {
     return `${ICON_CACHE_PREFIX}${btoa(encodeURIComponent(iconUrl))}`;
@@ -161,6 +164,7 @@
       entry &&
       typeof entry.url === 'string' &&
       typeof entry.dataUrl === 'string' &&
+      entry.version === ICON_CACHE_VERSION &&
       Number.isFinite(entry.timestamp)
     );
   }
@@ -231,22 +235,51 @@
     return false;
   }
 
+  // Servers often send rasters as application/octet-stream or with no type,
+  // so classification sniffs the leading bytes instead of trusting Content-Type.
+  async function readIconHead(blob) {
+    const headBuffer = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
+    });
+    return new Uint8Array(headBuffer);
+  }
+
+  // ISO-BMFF major brands for still HEIF/AVIF images; MP4/QuickTime brands are excluded.
+  const STILL_IMAGE_FTYP_BRANDS = ['avif', 'heic', 'heix', 'mif1'];
+
+  function isRasterImageHead(bytes) {
+    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return true;
+    if (readAscii(bytes, 0, 3) === '\xFF\xD8\xFF') return true;
+    if (readAscii(bytes, 0, 3) === 'GIF') return true;
+    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') return true;
+    if (readAscii(bytes, 0, 2) === 'BM') return true;
+    if (readAscii(bytes, 0, 4) === '\x00\x00\x01\x00') return true;
+    if (readAscii(bytes, 4, 4) === 'ftyp') {
+      const brand = readAscii(bytes, readU32(bytes, 0, false) === 1 ? 16 : 8, 4);
+      return STILL_IMAGE_FTYP_BRANDS.includes(brand);
+    }
+    return false;
+  }
+
+  // True for static raster icons (not SVG, not animated) that should have been
+  // resampled. Used to avoid caching their raw bytes when resampling fails.
+  async function isStaticRasterIconBlob(blob) {
+    const head = await readIconHead(blob);
+    return isRasterImageHead(head) && !isAnimatedImageHead(head);
+  }
+
   // Redraw raster icons at a fixed size with high-quality smoothing so tiles
   // don't show raw, jagged favicon edges. Returns null when processing is
   // unsupported or fails, letting the caller keep the original bytes.
   async function resampleIconBlob(blob) {
-    const mimeType = (blob.type || '').split(';')[0].trim();
-    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return null;
     if (typeof createImageBitmap !== 'function') return null;
     let bitmap = null;
     try {
-      const headBuffer = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
-      });
-      if (isAnimatedImageHead(new Uint8Array(headBuffer))) return null;
+      const head = await readIconHead(blob);
+      if (!isRasterImageHead(head) || isAnimatedImageHead(head)) return null;
       bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;
@@ -282,6 +315,10 @@
         const blob = await response.blob();
         const resampled = await resampleIconBlob(blob);
         if (resampled) return resampled;
+        // A static raster that failed to resample would otherwise be cached as
+        // unsmoothed raw bytes under the current version; skip caching so the
+        // next load retries the resample.
+        if (await isStaticRasterIconBlob(blob)) return null;
         return await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onloadend = () => resolve(reader.result);
@@ -304,6 +341,7 @@
         const cacheEntry = {
           url: iconUrl,
           dataUrl: dataUrl,
+          version: ICON_CACHE_VERSION,
           timestamp: Date.now()
         };
         const persisted = localStorage.setItem(cacheKey, JSON.stringify(cacheEntry));
@@ -454,14 +492,19 @@
         const appSnapshotsById = new Map(
           apps.map((app) => [app.id, {
             url: app.url,
-            icon: app.icon
+            icon: app.icon,
+            cachedIcon: app.cachedIcon
           }])
         );
+        // Re-resolve every icon, not only those missing a cachedIcon: records
+        // saved before resampling keep raw favicons that would otherwise never
+        // be refreshed. The versioned icon cache makes this a cheap read for
+        // icons that are already current.
         const promises = apps.map(async (app) => {
-          if (app.icon && !app.cachedIcon) {
+          if (app.icon) {
             try {
               const cachedIcon = await this.getIconWithCache(app.icon);
-              if (cachedIcon && cachedIcon !== app.icon) {
+              if (cachedIcon && cachedIcon !== app.icon && cachedIcon !== app.cachedIcon) {
                 app.cachedIcon = cachedIcon;
               }
             } catch (error) {
@@ -485,7 +528,8 @@
             if (
               !cachedIcon ||
               !snapshot ||
-              app.cachedIcon ||
+              cachedIcon === app.cachedIcon ||
+              app.cachedIcon !== snapshot.cachedIcon ||
               app.url !== snapshot.url ||
               app.icon !== snapshot.icon
             ) {

@@ -196,7 +196,7 @@ describe('iconCache', () => {
     const drawImage = vi.fn();
     globalThis.fetch = vi.fn(async () => ({
       ok: true,
-      blob: async () => new Blob(['raw'], { type: 'image/x-icon' })
+      blob: async () => new Blob([new Uint8Array([0, 0, 1, 0, 1, 0])], { type: 'application/octet-stream' })
     }));
     globalThis.createImageBitmap = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
     const context = { drawImage, imageSmoothingEnabled: false };
@@ -232,6 +232,19 @@ describe('iconCache', () => {
     } finally {
       globalThis.fetch = originalFetch;
       globalThis.createImageBitmap = originalBitmap;
+    }
+  });
+
+  it('does not return raw bytes for a static raster icon whose resampling fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      blob: async () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' })
+    })));
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('decode failed'); }));
+    try {
+      await expect(iconCache.fetchIconAsDataUrl('https://cdn.example/broken.png')).resolves.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
@@ -368,14 +381,14 @@ describe('iconCache', () => {
     ]);
   });
 
-  it('does not overwrite an app that already has a cached icon', async () => {
+  it('replaces an existing cached icon with the freshly resampled one', async () => {
     AppGridStorage.saveCustomApps([
       {
         id: 'app3',
         url: 'https://three.example',
         name: 'Three',
         icon: 'https://cdn.example/three.svg',
-        cachedIcon: 'data:image/png;base64,existing'
+        cachedIcon: 'data:image/png;base64,legacy-raw'
       }
     ]);
 
@@ -392,7 +405,7 @@ describe('iconCache', () => {
     iconCache.getIconWithCache = () => deferred.promise;
 
     const cachingPromise = iconCache.cacheExistingAppIcons();
-    deferred.resolve('data:image/png;base64,new');
+    deferred.resolve('data:image/png;base64,resampled');
     await cachingPromise;
 
     expect(AppGridState.getCustomApps()).toEqual([
@@ -401,7 +414,7 @@ describe('iconCache', () => {
         url: 'https://three.example',
         name: 'Three',
         icon: 'https://cdn.example/three.svg',
-        cachedIcon: 'data:image/png;base64,existing'
+        cachedIcon: 'data:image/png;base64,resampled'
       }
     ]);
   });
@@ -412,10 +425,10 @@ describe('iconCache pruning', () => {
   const cachePrefix = 'iconCache_';
   const cacheKeyFor = (url) => `${cachePrefix}${btoa(encodeURIComponent(url))}`;
 
-  const seedEntry = (url, timestamp) => {
+  const seedEntry = (url, timestamp, extra = { version: 2 }) => {
     localStorage.setItem(
       cacheKeyFor(url),
-      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', timestamp })
+      JSON.stringify({ url, dataUrl: 'data:image/png;base64,icon', timestamp, ...extra })
     );
   };
 
@@ -523,6 +536,13 @@ describe('iconCache pruning', () => {
     // The stale entry is evicted on the read path, not merely skipped
     expect(iconCache.loadIconFromCache('https://stale.example')).toBeNull();
     expect(localStorage.getItem(cacheKeyFor('https://stale.example'))).toBeNull();
+  });
+
+  it('does not serve a legacy entry written without a version', () => {
+    seedEntry('https://legacy.example', Date.now(), {});
+
+    expect(iconCache.loadIconFromCache('https://legacy.example')).toBeNull();
+    expect(localStorage.getItem(cacheKeyFor('https://legacy.example'))).toBeNull();
   });
 
   it('does not serve a JSON-parseable entry with a non-string dataUrl', () => {
