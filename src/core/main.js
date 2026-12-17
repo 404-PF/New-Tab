@@ -1489,6 +1489,84 @@ function runSearch(query) {
   runDefaultSearch(resolved.query, () => recordSearchHistory(resolved.query), resolved.providerId);
 }
 
+function applySearchComboboxAria(input) {
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-controls', 'search-suggestions-list');
+}
+
+function bindSearchHistoryToggle(checkbox) {
+  checkbox.checked = isSearchHistoryEnabled();
+  checkbox.addEventListener('change', function () {
+    let persisted;
+    try {
+      // Route through the shared helper so the sync-rejection rule (#969)
+      // lives in one place; an unchecked failure would desync the toggle
+      // from storage (#1089).
+      persisted = typeof window.persistFeatureToggle === 'function'
+        ? window.persistFeatureToggle(SEARCH_HISTORY_ENABLED_STORAGE_KEY, this.checked)
+        : window.isStorageWriteAccepted(localStorage.setItem(SEARCH_HISTORY_ENABLED_STORAGE_KEY, this.checked));
+    } catch (e) {
+      console.warn('Failed to save search history enabled setting:', e);
+      persisted = false;
+    }
+    if (!persisted) {
+      this.checked = isSearchHistoryEnabled();
+      window.reportFeatureToggleSaveError();
+      return;
+    }
+    if (this.checked) {
+      renderSearchHistorySuggestions();
+    } else {
+      hideSearchHistorySuggestions();
+    }
+  });
+}
+
+function handleSearchInputKeydown(event) {
+  if (window.isImeComposingKeyEvent(event)) return;
+
+  if (event.key === 'Escape') {
+    cancelSearchSuggestionsFetch();
+    hideSearchHistorySuggestions();
+    return;
+  }
+
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    cycleSearchProvider(event.shiftKey ? -1 : 1);
+    return;
+  }
+
+  if (event.key === 'ArrowDown' && searchSuggestionItems.length) {
+    event.preventDefault();
+    moveSearchSuggestionSelection(1);
+    return;
+  }
+
+  if (event.key === 'ArrowUp' && searchSuggestionItems.length) {
+    event.preventDefault();
+    moveSearchSuggestionSelection(-1);
+    return;
+  }
+
+  if (event.key !== 'Enter') {
+    return;
+  }
+
+  event.preventDefault();
+  if (searchSuggestionIndex >= 0 && searchSuggestionItems[searchSuggestionIndex]) {
+    selectSearchHistorySuggestion(searchSuggestionItems[searchSuggestionIndex]);
+    return;
+  }
+
+  const query = event.currentTarget.value.trim();
+  if (!query) return;
+
+  runSearch(query);
+}
+
 function initSearchEngine() {
   if (isSearchHandlerBound) {
     return;
@@ -1500,38 +1578,11 @@ function initSearchEngine() {
     return;
   }
 
-  searchInputElement.setAttribute('role', 'combobox');
-  searchInputElement.setAttribute('aria-autocomplete', 'list');
-  searchInputElement.setAttribute('aria-expanded', 'false');
-  searchInputElement.setAttribute('aria-controls', 'search-suggestions-list');
+  applySearchComboboxAria(searchInputElement);
 
   const searchHistoryEnabledSetting = document.getElementById('search-history-enabled-setting');
   if (searchHistoryEnabledSetting) {
-    searchHistoryEnabledSetting.checked = isSearchHistoryEnabled();
-    searchHistoryEnabledSetting.addEventListener('change', function () {
-      let persisted;
-      try {
-        // Route through the shared helper so the sync-rejection rule (#969)
-        // lives in one place; an unchecked failure would desync the toggle
-        // from storage (#1089).
-        persisted = typeof window.persistFeatureToggle === 'function'
-          ? window.persistFeatureToggle(SEARCH_HISTORY_ENABLED_STORAGE_KEY, this.checked)
-          : window.isStorageWriteAccepted(localStorage.setItem(SEARCH_HISTORY_ENABLED_STORAGE_KEY, this.checked));
-      } catch (e) {
-        console.warn('Failed to save search history enabled setting:', e);
-        persisted = false;
-      }
-      if (!persisted) {
-        this.checked = isSearchHistoryEnabled();
-        window.reportFeatureToggleSaveError();
-        return;
-      }
-      if (this.checked) {
-        renderSearchHistorySuggestions();
-      } else {
-        hideSearchHistorySuggestions();
-      }
-    });
+    bindSearchHistoryToggle(searchHistoryEnabledSetting);
   }
 
   searchInputElement.addEventListener('focus', function () {
@@ -1551,48 +1602,7 @@ function initSearchEngine() {
     hideSearchHistorySuggestions();
   });
 
-  searchInputElement.addEventListener('keydown', function (event) {
-    if (window.isImeComposingKeyEvent(event)) return;
-
-    if (event.key === 'Escape') {
-      cancelSearchSuggestionsFetch();
-      hideSearchHistorySuggestions();
-      return;
-    }
-
-    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      cycleSearchProvider(event.shiftKey ? -1 : 1);
-      return;
-    }
-
-    if (event.key === 'ArrowDown' && searchSuggestionItems.length) {
-      event.preventDefault();
-      moveSearchSuggestionSelection(1);
-      return;
-    }
-
-    if (event.key === 'ArrowUp' && searchSuggestionItems.length) {
-      event.preventDefault();
-      moveSearchSuggestionSelection(-1);
-      return;
-    }
-
-    if (event.key !== 'Enter') {
-      return;
-    }
-
-    event.preventDefault();
-    if (searchSuggestionIndex >= 0 && searchSuggestionItems[searchSuggestionIndex]) {
-      selectSearchHistorySuggestion(searchSuggestionItems[searchSuggestionIndex]);
-      return;
-    }
-
-    const query = this.value.trim();
-    if (!query) return;
-
-    runSearch(query);
-  });
+  searchInputElement.addEventListener('keydown', handleSearchInputKeydown);
 
   searchInputElement.addEventListener('input', function () {
     clearSearchValidationFeedback();
