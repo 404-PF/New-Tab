@@ -346,20 +346,22 @@
     lifecycleListenersBound = true;
   }
 
+  function getAnimationListeners() {
+    return [
+      { target: window, type: 'resize', handler: resizeHandler, options: undefined },
+      { target: window, type: 'pointermove', handler: pointerMoveHandler, options: { passive: true } },
+      { target: containerEl, type: 'pointerleave', handler: pointerLeaveHandler, options: { passive: true } }
+    ].filter((entry) => entry.handler);
+  }
+
   function bindAnimationListeners() {
     if (animationListenersBound) {
       return;
     }
 
-    if (resizeHandler) {
-      window.addEventListener('resize', resizeHandler);
-    }
-    if (pointerMoveHandler) {
-      window.addEventListener('pointermove', pointerMoveHandler, { passive: true });
-    }
-    if (pointerLeaveHandler) {
-      containerEl.addEventListener('pointerleave', pointerLeaveHandler, { passive: true });
-    }
+    getAnimationListeners().forEach(({ target, type, handler, options }) => {
+      target.addEventListener(type, handler, options);
+    });
 
     animationListenersBound = true;
   }
@@ -369,15 +371,9 @@
       return;
     }
 
-    if (resizeHandler) {
-      window.removeEventListener('resize', resizeHandler);
-    }
-    if (pointerMoveHandler) {
-      window.removeEventListener('pointermove', pointerMoveHandler);
-    }
-    if (pointerLeaveHandler) {
-      containerEl.removeEventListener('pointerleave', pointerLeaveHandler);
-    }
+    getAnimationListeners().forEach(({ target, type, handler }) => {
+      target.removeEventListener(type, handler);
+    });
 
     animationListenersBound = false;
   }
