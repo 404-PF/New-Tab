@@ -4,6 +4,9 @@
 // every bootstrap script in order into dist/new-tab.bundle.js and rewrites the
 // copied src/core/bootstrap.js to load that single bundle. Lazy-loaded modules
 // still resolve to their src/ files, so the source tree stays in the ZIP.
+// Trade-off: the parts share one classic script, so an uncaught top-level error
+// in one file stops the rest of the bundle. Unlike the per-file <script> tags,
+// the bootstrap error overlay does not catch this.
 
 const fs = require('node:fs');
 const path = require('node:path');

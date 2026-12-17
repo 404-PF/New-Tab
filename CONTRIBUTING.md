@@ -38,7 +38,7 @@ Whether you want to fix a bug, add a feature, improve the docs, or translate the
    - Open `chrome://extensions` (or `edge://extensions`).
    - Enable **Developer mode**.
    - Click **Load unpacked** and select the project root directory (the folder containing `manifest.json`).
-   - There is **no build step** for development — the extension runs directly from source. Release packages bundle and minify the bootstrap scripts (`backgrounds/tools/build-release-bundle.js`).
+   - There is **no build step** for development — the extension runs directly from source. An optional release-only script (`backgrounds/tools/build-release-bundle.js`) can bundle and minify the bootstrap scripts in an exported release tree; it is run manually and is not yet part of the release workflow.
 
 ## 🔧 Development Workflow
 
