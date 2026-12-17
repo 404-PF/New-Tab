@@ -42,21 +42,45 @@ function minifyScript(source) {
   return code;
 }
 
-// Resolves a relative path under root and rejects anything that escapes it.
+// True when target equals root or lies beneath it (both must be absolute).
+function isInsideOrSame(root, target) {
+  const relative = path.relative(root, target);
+  return relative === '' || (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative));
+}
+
+// Nearest path component that exists on disk (lstat, so dangling symlinks count).
+function existingAncestor(p) {
+  let cur = p;
+  for (;;) {
+    try {
+      fs.lstatSync(cur);
+      return cur;
+    } catch {
+      const parent = path.dirname(cur);
+      if (parent === cur) return cur;
+      cur = parent;
+    }
+  }
+}
+
+// Resolves a relative path under root and rejects anything that escapes it,
+// including through symlinks in existing parts of the path.
 function resolveInside(root, rel) {
   const base = path.resolve(root);
   const abs = path.resolve(base, rel);
-  const relative = path.relative(base, abs);
-  const escapes = relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative);
-  if (path.isAbsolute(rel) || escapes) {
+  if (path.isAbsolute(rel) || !isInsideOrSame(base, abs)) {
+    throw new Error('Path escapes build directory: ' + rel);
+  }
+  let real;
+  try {
+    real = fs.realpathSync(existingAncestor(abs));
+  } catch {
+    throw new Error('Path escapes build directory: ' + rel);
+  }
+  if (!isInsideOrSame(fs.realpathSync(base), real)) {
     throw new Error('Path escapes build directory: ' + rel);
   }
   return abs;
-}
-
-function isWithin(root, target) {
-  const relative = path.relative(path.resolve(root), target);
-  return relative !== '' && !relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative);
 }
 
 // Accepts only an existing directory under the working directory or the OS temp dir,
@@ -72,8 +96,14 @@ function resolveBuildDir(arg) {
   }
   const devRoot = fs.realpathSync(path.resolve(__dirname, '..', '..'));
   if (buildDir === devRoot) throw new Error('Refusing to run against the dev checkout: ' + arg);
-  const allowedRoots = [process.cwd(), os.tmpdir()].map((root) => fs.realpathSync(root));
-  if (!allowedRoots.some((root) => isWithin(root, buildDir))) {
+  const allowedRoots = [process.cwd(), os.tmpdir()].flatMap((root) => {
+    try {
+      return [fs.realpathSync(root)];
+    } catch {
+      return [];
+    }
+  });
+  if (!allowedRoots.some((root) => isInsideOrSame(root, buildDir))) {
     throw new Error('Build directory must be under the working directory or temp dir: ' + arg);
   }
   return buildDir;
