@@ -580,8 +580,9 @@ function applyTodoCompletionToStats(rawStats, todoId, now) {
   let longest = 0;
   let run = 0;
   let prevDate = null;
-  Object.keys(stats.days).sort().forEach((dateStr) => {
-    if (!(stats.days[dateStr] > 0)) {
+  Object.keys(stats.days).sort((a, b) => a.localeCompare(b)).forEach((dateStr) => {
+    const count = stats.days[dateStr];
+    if (!count || count <= 0) {
       run = 0;
       prevDate = null;
       return;
