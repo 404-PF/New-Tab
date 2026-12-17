@@ -1,3 +1,5 @@
+<div align="center">
+
 ![New Tab icon](icons/icon.svg)
 
 # New Tab
@@ -15,6 +17,8 @@ Chrome Web Store copy: [en-US](docs/CHROME-WEB-STORE.en-US.md) | [zh-CN](docs/CH
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 A personalized new tab extension for Chromium-based browsers. It replaces the default new tab page with a customizable dashboard for shortcuts, backgrounds, todos, onboarding, and AI assistance, plus an optional search box that uses your browser's default search provider.
+
+</div>
 
 ## ✨ Highlights
 - Clock, date, and daily motto on a clean dashboard
