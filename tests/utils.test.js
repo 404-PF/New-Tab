@@ -199,10 +199,14 @@ describe('iconCache', () => {
       blob: async () => new Blob(['raw'], { type: 'image/x-icon' })
     }));
     globalThis.createImageBitmap = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage, imageSmoothingEnabled: false }));
+    const context = { drawImage, imageSmoothingEnabled: false };
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => context);
     HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/png;base64,SMOOTH');
     try {
       await expect(iconCache.fetchIconAsDataUrl('https://cdn.example/icon.ico')).resolves.toBe('data:image/png;base64,SMOOTH');
+      expect(context.imageSmoothingEnabled).toBe(true);
+      expect(context.imageSmoothingQuality).toBe('high');
+      expect(HTMLCanvasElement.prototype.toDataURL).toHaveBeenCalledWith('image/png');
       expect(drawImage).toHaveBeenCalledWith(expect.anything(), 0, 0, 128, 128);
     } finally {
       globalThis.fetch = originalFetch;

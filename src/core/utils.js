@@ -173,10 +173,12 @@
   // don't show raw, jagged favicon edges. Returns null when processing is
   // unsupported or fails, letting the caller keep the original bytes.
   async function resampleIconBlob(blob) {
-    if (!blob.type.startsWith('image/') || blob.type === 'image/svg+xml') return null;
+    const mimeType = (blob.type || '').split(';')[0].trim();
+    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return null;
     if (typeof createImageBitmap !== 'function') return null;
+    let bitmap = null;
     try {
-      const bitmap = await createImageBitmap(blob);
+      bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;
       canvas.height = ICON_RENDER_SIZE;
@@ -188,11 +190,12 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bitmap, (ICON_RENDER_SIZE - width) / 2, (ICON_RENDER_SIZE - height) / 2, width, height);
-      bitmap.close?.();
       const dataUrl = canvas.toDataURL('image/png');
       return dataUrl.startsWith('data:image/png') ? dataUrl : null;
     } catch {
       return null;
+    } finally {
+      bitmap?.close?.();
     }
   }
 
