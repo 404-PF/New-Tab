@@ -169,6 +169,33 @@
   const ICON_FETCH_TIMEOUT_MS = 6000;
   const ICON_RENDER_SIZE = 128;
 
+  const ANIMATION_SCAN_BYTES = 65536;
+
+  function containsAscii(bytes, text) {
+    const codes = Array.from(text, (char) => char.charCodeAt(0));
+    for (let i = 0; i + codes.length <= bytes.length; i++) {
+      let match = true;
+      for (let j = 0; j < codes.length; j++) {
+        if (bytes[i + j] !== codes[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) return true;
+    }
+    return false;
+  }
+
+  // createImageBitmap keeps only the first frame, so animated images must keep
+  // their original bytes. GIFs are treated as animated to avoid frame parsing.
+  function isAnimatedImageHead(bytes, mimeType) {
+    if (mimeType === 'image/gif') return true;
+    if (mimeType === 'image/webp') return containsAscii(bytes, 'ANIM');
+    if (mimeType === 'image/png') return containsAscii(bytes, 'acTL');
+    if (mimeType === 'image/avif') return containsAscii(bytes, 'avis');
+    return false;
+  }
+
   // Redraw raster icons at a fixed size with high-quality smoothing so tiles
   // don't show raw, jagged favicon edges. Returns null when processing is
   // unsupported or fails, letting the caller keep the original bytes.
@@ -178,6 +205,13 @@
     if (typeof createImageBitmap !== 'function') return null;
     let bitmap = null;
     try {
+      const headBuffer = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
+      });
+      if (isAnimatedImageHead(new Uint8Array(headBuffer), mimeType)) return null;
       bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;

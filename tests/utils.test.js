@@ -216,6 +216,25 @@ describe('iconCache', () => {
     }
   });
 
+  it('keeps original bytes for animated icons instead of resampling them', async () => {
+    const originalFetch = globalThis.fetch;
+    const originalBitmap = globalThis.createImageBitmap;
+    const bitmapSpy = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
+    globalThis.fetch = vi.fn(async () => ({
+      ok: true,
+      blob: async () => new Blob(['GIF89a'], { type: 'image/gif' })
+    }));
+    globalThis.createImageBitmap = bitmapSpy;
+    try {
+      const result = await iconCache.fetchIconAsDataUrl('https://cdn.example/anim.gif');
+      expect(bitmapSpy).not.toHaveBeenCalled();
+      expect(result).toMatch(/^data:image\/gif;base64,/);
+    } finally {
+      globalThis.fetch = originalFetch;
+      globalThis.createImageBitmap = originalBitmap;
+    }
+  });
+
   it('aborts a hung icon fetch after the timeout and resolves to null', async () => {
     vi.useFakeTimers();
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
