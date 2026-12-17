@@ -4,6 +4,8 @@ const AIRenderer = (function() {
   const elements = {};
   const CHAT_INPUT_MAX_HEIGHT = 200;
   const CHAT_INPUT_BORDER_PX = 2;
+  const ASSISTANT_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><line x1="12" y1="9.5" x2="12" y2="5"/><circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/><line x1="14.3" y1="10.2" x2="17" y2="7"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><line x1="14.5" y1="12" x2="19" y2="12"/><circle cx="19.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><line x1="14.3" y1="13.8" x2="17" y2="17"/><circle cx="17.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><line x1="12" y1="14.5" x2="12" y2="19"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/><line x1="9.7" y1="13.8" x2="7" y2="17"/><circle cx="6.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><line x1="9.5" y1="12" x2="5" y2="12"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><line x1="9.7" y1="10.2" x2="7" y2="7"/><circle cx="6.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>';
+  const COPY_ICON_PATHS = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
   const TRANSLATION_FALLBACKS = {
     aiGroundWithWeb: 'Ground with web',
     aiGroundWithWebDescription: 'Use live web results for current answers.',
@@ -711,7 +713,7 @@ const AIRenderer = (function() {
         <div class="ai-message-avatar">
           ${isUser
             ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4M12 8h.01"></path></svg>'
-            : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/><line x1="12" y1="9.5" x2="12" y2="5"/><circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/><line x1="14.3" y1="10.2" x2="17" y2="7"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/><line x1="14.5" y1="12" x2="19" y2="12"/><circle cx="19.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><line x1="14.3" y1="13.8" x2="17" y2="17"/><circle cx="17.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><line x1="12" y1="14.5" x2="12" y2="19"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/><line x1="9.7" y1="13.8" x2="7" y2="17"/><circle cx="6.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/><line x1="9.5" y1="12" x2="5" y2="12"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><line x1="9.7" y1="10.2" x2="7" y2="7"/><circle cx="6.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>'}
+            : ASSISTANT_ICON_SVG}
         </div>
         <div class="ai-message-content">
           <div class="ai-message-text ${isStreaming ? 'ai-message-streaming' : ''}">${renderedContent}</div>
@@ -720,10 +722,7 @@ const AIRenderer = (function() {
           <div class="ai-message-meta">
             <div class="ai-message-time">${time}</div>
             <button class="ai-message-copy" aria-label="Copy message" tabindex="0">
-              <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
+              <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${COPY_ICON_PATHS}</svg>
               <span class="copy-text">Copy</span>
             </button>
           </div>
@@ -745,25 +744,7 @@ const AIRenderer = (function() {
       elements.container.innerHTML = `
         <div class="ai-welcome">
           <div class="ai-welcome-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none"/>
-              <line x1="12" y1="9.5" x2="12" y2="5"/>
-              <circle cx="12" cy="4" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="14.3" y1="10.2" x2="17" y2="7"/>
-              <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="14.5" y1="12" x2="19" y2="12"/>
-              <circle cx="19.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="14.3" y1="13.8" x2="17" y2="17"/>
-              <circle cx="17.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="12" y1="14.5" x2="12" y2="19"/>
-              <circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="9.7" y1="13.8" x2="7" y2="17"/>
-              <circle cx="6.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="9.5" y1="12" x2="5" y2="12"/>
-              <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>
-              <line x1="9.7" y1="10.2" x2="7" y2="7"/>
-              <circle cx="6.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
-            </svg>
+            ${ASSISTANT_ICON_SVG}
           </div>
           <div class="ai-welcome-title">${getTranslation('aiWelcome')}</div>
           <div class="ai-welcome-subtitle">${getTranslation('aiWelcomeSubtitle')}</div>
@@ -803,18 +784,11 @@ const AIRenderer = (function() {
 
       if (el) {
         const textEl = el.querySelector('.ai-message-text');
-        if (isStreaming) {
-          if (textEl && textEl.innerHTML !== renderedContent) {
+        if (textEl) {
+          if (textEl.innerHTML !== renderedContent) {
             textEl.innerHTML = renderedContent;
           }
-          if (textEl) textEl.classList.add('ai-message-streaming');
-        } else {
-          if (textEl && textEl.innerHTML !== renderedContent) {
-            textEl.innerHTML = renderedContent;
-          }
-          if (textEl) {
-            textEl.classList.remove('ai-message-streaming');
-          }
+          textEl.classList.toggle('ai-message-streaming', !!isStreaming);
         }
         updateMessageSources(el, message);
       } else {
@@ -964,7 +938,7 @@ const AIRenderer = (function() {
 
     setTimeout(() => {
       if (copyIcon) {
-        copyIcon.innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>';
+        copyIcon.innerHTML = COPY_ICON_PATHS;
       }
       if (copyText) {
         copyText.textContent = originalText;
