@@ -235,38 +235,45 @@
     return false;
   }
 
-  // Redraw raster icons at a fixed size with high-quality smoothing so tiles
-  // don't show raw, jagged favicon edges. Returns null when processing is
-  // unsupported or fails, letting the caller keep the original bytes.
-  function getIconMimeType(blob) {
-    return (blob.type || '').split(';')[0].trim();
-  }
-
-  async function isAnimatedIconBlob(blob) {
+  // Servers often send rasters as application/octet-stream or with no type,
+  // so classification sniffs the leading bytes instead of trusting Content-Type.
+  async function readIconHead(blob) {
     const headBuffer = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = reject;
       reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
     });
-    return isAnimatedImageHead(new Uint8Array(headBuffer));
+    return new Uint8Array(headBuffer);
+  }
+
+  function isRasterImageHead(bytes) {
+    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return true;
+    if (readAscii(bytes, 0, 3) === '\xFF\xD8\xFF') return true;
+    if (readAscii(bytes, 0, 3) === 'GIF') return true;
+    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') return true;
+    if (readAscii(bytes, 0, 2) === 'BM') return true;
+    if (readAscii(bytes, 0, 4) === '\x00\x00\x01\x00') return true;
+    if (readAscii(bytes, 4, 4) === 'ftyp') return true;
+    return false;
   }
 
   // True for static raster icons (not SVG, not animated) that should have been
   // resampled. Used to avoid caching their raw bytes when resampling fails.
   async function isStaticRasterIconBlob(blob) {
-    const mimeType = getIconMimeType(blob);
-    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return false;
-    return !(await isAnimatedIconBlob(blob));
+    const head = await readIconHead(blob);
+    return isRasterImageHead(head) && !isAnimatedImageHead(head);
   }
 
+  // Redraw raster icons at a fixed size with high-quality smoothing so tiles
+  // don't show raw, jagged favicon edges. Returns null when processing is
+  // unsupported or fails, letting the caller keep the original bytes.
   async function resampleIconBlob(blob) {
-    const mimeType = getIconMimeType(blob);
-    if (!mimeType.startsWith('image/') || mimeType === 'image/svg+xml') return null;
     if (typeof createImageBitmap !== 'function') return null;
     let bitmap = null;
     try {
-      if (await isAnimatedIconBlob(blob)) return null;
+      const head = await readIconHead(blob);
+      if (!isRasterImageHead(head) || isAnimatedImageHead(head)) return null;
       bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;

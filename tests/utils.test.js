@@ -196,7 +196,7 @@ describe('iconCache', () => {
     const drawImage = vi.fn();
     globalThis.fetch = vi.fn(async () => ({
       ok: true,
-      blob: async () => new Blob(['raw'], { type: 'image/x-icon' })
+      blob: async () => new Blob([new Uint8Array([0, 0, 1, 0, 1, 0])], { type: 'application/octet-stream' })
     }));
     globalThis.createImageBitmap = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
     const context = { drawImage, imageSmoothingEnabled: false };
@@ -238,7 +238,7 @@ describe('iconCache', () => {
   it('does not return raw bytes for a static raster icon whose resampling fails', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: true,
-      blob: async () => new Blob(['raw'], { type: 'image/png' })
+      blob: async () => new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' })
     })));
     vi.stubGlobal('createImageBitmap', vi.fn(async () => { throw new Error('decode failed'); }));
     try {
