@@ -262,46 +262,11 @@ class OnboardingTour {
     const translatedContent = step.contentKey ? window.translate(step.contentKey, step.content) : step.content;
 
     title.textContent = translatedTitle;
-    
+
     if (step.id === 'language') {
-      const languages = window.i18n && window.i18n.getSupportedLanguages ? window.i18n.getSupportedLanguages() : [];
-      const currentLang = localStorage.getItem('language') || 'en';
-      text.innerHTML = `
-        <p>${translatedContent}</p>
-        <div class="language-options">
-          ${languages.map(lang => `
-            <label class="language-option modern">
-              <div class="language-preview">
-                <span class="language-flag">${lang.flag}</span>
-                <span class="language-code">${lang.nativeName}</span>
-              </div>
-              <input type="radio" name="onboarding-language" value="${lang.code}" ${currentLang === lang.code ? 'checked' : ''} />
-            </label>
-          `).join('')}
-        </div>
-      `;
+      text.innerHTML = this.renderLanguageOptions(step, translatedContent);
     } else if (step.id === 'theme') {
-      const storedTheme = localStorage.getItem('theme');
-      text.innerHTML = `
-        <p>${translatedContent}</p>
-        <div class="theme-options">
-          <label class="theme-option modern">
-            <div class="preview-icon dark"></div>
-            <input type="radio" name="onboarding-theme" value="dark" ${!storedTheme || storedTheme === 'dark' ? 'checked' : ''} />
-            <span class="label">${window.translate('dark', 'Dark')}</span>
-          </label>
-          <label class="theme-option modern">
-            <div class="preview-icon light"></div>
-            <input type="radio" name="onboarding-theme" value="light" ${storedTheme === 'light' ? 'checked' : ''} />
-            <span class="label">${window.translate('light', 'Light')}</span>
-          </label>
-          <label class="theme-option modern">
-            <div class="preview-icon system"></div>
-            <input type="radio" name="onboarding-theme" value="system" ${storedTheme === 'system' ? 'checked' : ''} />
-            <span class="label">${window.translate('system', 'System')}</span>
-          </label>
-        </div>
-      `;
+      text.innerHTML = this.renderThemeOptions(translatedContent);
     } else {
       text.textContent = translatedContent;
     }
@@ -333,24 +298,14 @@ class OnboardingTour {
           spotlight.style.opacity = '1';
         } else {
           console.log('⚠️ Target element not visible, using center positioning');
-          // Fallback to center positioning when target is not visible
-          tooltip.style.position = 'fixed';
-          tooltip.style.top = '50%';
-          tooltip.style.left = '50%';
-          tooltip.style.transform = 'translate(-50%, -50%)';
-          spotlight.style.opacity = '0';
+          this.centerTooltip(tooltip, spotlight);
         }
       } else {
         console.warn('⚠️ Target element not found:', step.target);
       }
     } else {
-      // Center positioned tooltips (including body targets)
       console.log('🎯 Centering tooltip (no target or body target)');
-      tooltip.style.position = 'fixed';
-      tooltip.style.top = '50%';
-      tooltip.style.left = '50%';
-      tooltip.style.transform = 'translate(-50%, -50%)';
-      spotlight.style.opacity = '0';
+      this.centerTooltip(tooltip, spotlight);
     }
 
     // Force tooltip to be visible
@@ -369,6 +324,54 @@ class OnboardingTour {
     prevBtn.textContent = prevText;
 
     console.log('✅ Step display completed');
+  }
+
+  renderLanguageOptions(step, translatedContent) {
+    const languages = window.i18n && window.i18n.getSupportedLanguages ? window.i18n.getSupportedLanguages() : [];
+    const currentLang = localStorage.getItem('language') || 'en';
+    return `
+        <p>${translatedContent}</p>
+        <div class="language-options">
+          ${languages.map(lang => `
+            <label class="language-option modern">
+              <div class="language-preview">
+                <span class="language-flag">${lang.flag}</span>
+                <span class="language-code">${lang.nativeName}</span>
+              </div>
+              <input type="radio" name="onboarding-language" value="${lang.code}" ${currentLang === lang.code ? 'checked' : ''} />
+            </label>
+          `).join('')}
+        </div>
+      `;
+  }
+
+  renderThemeOptions(translatedContent) {
+    const storedTheme = localStorage.getItem('theme');
+    const themeOptions = [
+      { value: 'dark', key: 'dark', fallback: 'Dark', preview: 'dark', checked: !storedTheme || storedTheme === 'dark' },
+      { value: 'light', key: 'light', fallback: 'Light', preview: 'light', checked: storedTheme === 'light' },
+      { value: 'system', key: 'system', fallback: 'System', preview: 'system', checked: storedTheme === 'system' }
+    ];
+    return `
+        <p>${translatedContent}</p>
+        <div class="theme-options">
+          ${themeOptions.map(opt => `
+          <label class="theme-option modern">
+            <div class="preview-icon ${opt.preview}"></div>
+            <input type="radio" name="onboarding-theme" value="${opt.value}" ${opt.checked ? 'checked' : ''} />
+            <span class="label">${window.translate(opt.key, opt.fallback)}</span>
+          </label>
+          `).join('')}
+        </div>
+      `;
+  }
+
+  centerTooltip(tooltip, spotlight) {
+    tooltip.style.position = 'fixed';
+    tooltip.style.top = '50%';
+    tooltip.style.left = '50%';
+    tooltip.style.transform = 'translate(-50%, -50%)';
+    spotlight.style.opacity = '0';
   }
 
   // Position tooltip relative to target element
