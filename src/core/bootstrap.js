@@ -1,6 +1,13 @@
 (function () {
   const SCRIPT_BOOTSTRAP_TIMEOUT_MS = 8000;
 
+  function markStartup(name) {
+    if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
+      performance.mark(name);
+    }
+  }
+  markStartup('bootstrap:start');
+
   // Safe fallbacks for motion helpers. `src/core/motion.js` overwrites these
   // with the real implementation once it loads, but these keep the rest of the
   // bootstrap pipeline working if motion.js fails to load.
@@ -121,6 +128,21 @@
   // Shared with lazy-loaded modules (e.g. games-app.js) that need the same loader.
   window.loadScriptElement = loadScript;
 
+  // Preload hints start the downloads now, while chrome.storage hydrates.
+  // Execution still waits for the storage gate below, and the script elements
+  // inserted later reuse the preloaded responses.
+  function preloadScripts() {
+    const head = document.head || document.documentElement;
+    scriptSources.forEach(function (source) {
+      const link = document.createElement('link');
+      link.setAttribute('rel', 'preload');
+      link.setAttribute('as', 'script');
+      link.setAttribute('href', source);
+      head.appendChild(link);
+    });
+  }
+  preloadScripts();
+
   const ready = window.__storageBridgeReady || Promise.resolve();
 
   // Safety timeout: if the storage bridge never resolves (chrome.storage stall)
@@ -211,9 +233,9 @@
   }
 
   readyWithFallback.then(() => {
-    // Kick off all script downloads in parallel. Execution order is preserved
-    // because loadScript() sets script.async = false; changing that would break
-    // ordering assumptions in scriptSources.
+    // Insert all script elements once storage is ready. Downloads were already
+    // started by preloadScripts(). Execution order is preserved because
+    // loadScript() sets script.async = false.
     return Promise.allSettled(scriptSources.map(function (src) { return loadScript(src); }));
   }).then((results) => {
     const failedSources = [];
@@ -231,6 +253,7 @@
     // Every bootstrap script has now executed. Modules that read another
     // module's globals during their first paint (pomodoro-stats reads todo.js)
     // listen for this to repaint.
+    markStartup('bootstrap:complete');
     window.dispatchEvent(new CustomEvent('bootstrapComplete'));
   }).catch((error) => {
     console.error('Failed to bootstrap New-Tab scripts:', error);
