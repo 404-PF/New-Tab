@@ -213,8 +213,17 @@
     }
 
     if (readAscii(bytes, 4, 4) === 'ftyp') {
-      const boxSize = Math.min(readU32(bytes, 0, false), bytes.length);
-      for (let offset = 8; offset + 4 <= boxSize; offset += 4) {
+      const size = readU32(bytes, 0, false);
+      let boxSize = size;
+      let brandOffset = 8;
+      if (size === 1) {
+        boxSize = readU32(bytes, 8, false) * 0x100000000 + readU32(bytes, 12, false);
+        brandOffset = 16;
+      } else if (size === 0) {
+        boxSize = bytes.length;
+      }
+      boxSize = Math.min(boxSize, bytes.length);
+      for (let offset = brandOffset; offset + 4 <= boxSize; offset += 4) {
         if (readAscii(bytes, offset, 4) === 'avis') return true;
       }
     }

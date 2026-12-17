@@ -253,6 +253,7 @@ describe('iconCache', () => {
       ['animated APNG served as image/apng', [...PNG_SIGNATURE, ...IHDR, ...pngChunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0]), ...pngChunk('IDAT', [])], 'image/apng', true],
       ['static PNG with acTL text in tEXt', [...PNG_SIGNATURE, ...IHDR, ...pngChunk('tEXt', ascii('acTL')), ...pngChunk('IDAT', [])], 'image/png', false],
       ['animated AVIF (avis brand)', avif(['mif1', 'avis']), 'image/avif', true],
+      ['animated AVIF with extended-size ftyp box', [...u32be(1), ...ascii('ftyp'), ...u32be(0), ...u32be(28), ...ascii('avif'), 0, 0, 0, 0, ...ascii('avis')], 'image/avif', true],
       ['static AVIF (no avis brand)', avif(['mif1', 'miaf']), 'image/avif', false]
     ];
 
@@ -273,7 +274,7 @@ describe('iconCache', () => {
         const result = await iconCache.fetchIconAsDataUrl('https://cdn.example/icon');
         if (animated) {
           expect(bitmapSpy).not.toHaveBeenCalled();
-          expect(result).toMatch(new RegExp(`^data:${mimeType.replace('/', '\\/')};base64,`));
+          expect(result).toBe(`data:${mimeType};base64,${btoa(String.fromCharCode(...bytes))}`);
         } else {
           expect(bitmapSpy).toHaveBeenCalled();
           expect(result).toBe('data:image/png;base64,SMOOTH');
