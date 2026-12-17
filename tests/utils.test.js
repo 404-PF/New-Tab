@@ -228,11 +228,63 @@ describe('iconCache', () => {
     try {
       const result = await iconCache.fetchIconAsDataUrl('https://cdn.example/anim.gif');
       expect(bitmapSpy).not.toHaveBeenCalled();
-      expect(result).toMatch(/^data:image\/gif;base64,/);
+      expect(result).toBe('data:image/gif;base64,R0lGODlh');
     } finally {
       globalThis.fetch = originalFetch;
       globalThis.createImageBitmap = originalBitmap;
     }
+  });
+
+  describe('animation detection by container bytes', () => {
+    const ascii = (text) => Array.from(text, (char) => char.charCodeAt(0));
+    const u32le = (n) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff];
+    const u32be = (n) => [(n >>> 24) & 0xff, (n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+    const webpChunk = (type, payload) => [...ascii(type), ...u32le(payload.length), ...payload];
+    const pngChunk = (type, payload) => [...u32be(payload.length), ...ascii(type), ...payload, 0, 0, 0, 0];
+    const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    const IHDR = pngChunk('IHDR', new Array(13).fill(0));
+    const webp = (chunks) => [...ascii('RIFF'), ...u32le(0), ...ascii('WEBP'), ...chunks];
+    const avif = (brands) => [...u32be(8 + 8 + brands.length * 4), ...ascii('ftyp'), ...ascii('avif'), 0, 0, 0, 0, ...ascii(brands.join(''))];
+
+    const cases = [
+      ['animated WebP (VP8X animation flag)', webp(webpChunk('VP8X', [0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0])), 'image/webp', true],
+      ['animated WebP (ANIM chunk)', webp([...webpChunk('VP8X', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ...webpChunk('ANIM', [0, 0, 0, 0, 0, 0])]), 'image/webp', true],
+      ['static WebP with ANIM text in metadata', webp([...webpChunk('VP8X', [0x08, 0, 0, 0, 0, 0, 0, 0, 0, 0]), ...webpChunk('EXIF', ascii('ANIM'))]), 'image/webp', false],
+      ['animated APNG served as image/apng', [...PNG_SIGNATURE, ...IHDR, ...pngChunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0]), ...pngChunk('IDAT', [])], 'image/apng', true],
+      ['static PNG with acTL text in tEXt', [...PNG_SIGNATURE, ...IHDR, ...pngChunk('tEXt', ascii('acTL')), ...pngChunk('IDAT', [])], 'image/png', false],
+      ['animated AVIF (avis brand)', avif(['mif1', 'avis']), 'image/avif', true],
+      ['static AVIF (no avis brand)', avif(['mif1', 'miaf']), 'image/avif', false]
+    ];
+
+    it.each(cases)('%s', async (_name, bytes, mimeType, animated) => {
+      const originalFetch = globalThis.fetch;
+      const originalBitmap = globalThis.createImageBitmap;
+      const originalToDataURL = HTMLCanvasElement.prototype.toDataURL;
+      const originalGetContext = HTMLCanvasElement.prototype.getContext;
+      const bitmapSpy = vi.fn(async () => ({ width: 16, height: 16, close: vi.fn() }));
+      globalThis.fetch = vi.fn(async () => ({
+        ok: true,
+        blob: async () => new Blob([new Uint8Array(bytes)], { type: mimeType })
+      }));
+      globalThis.createImageBitmap = bitmapSpy;
+      HTMLCanvasElement.prototype.getContext = vi.fn(() => ({ drawImage: vi.fn() }));
+      HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/png;base64,SMOOTH');
+      try {
+        const result = await iconCache.fetchIconAsDataUrl('https://cdn.example/icon');
+        if (animated) {
+          expect(bitmapSpy).not.toHaveBeenCalled();
+          expect(result).toMatch(new RegExp(`^data:${mimeType.replace('/', '\\/')};base64,`));
+        } else {
+          expect(bitmapSpy).toHaveBeenCalled();
+          expect(result).toBe('data:image/png;base64,SMOOTH');
+        }
+      } finally {
+        globalThis.fetch = originalFetch;
+        globalThis.createImageBitmap = originalBitmap;
+        HTMLCanvasElement.prototype.toDataURL = originalToDataURL;
+        HTMLCanvasElement.prototype.getContext = originalGetContext;
+      }
+    });
   });
 
   it('aborts a hung icon fetch after the timeout and resolves to null', async () => {

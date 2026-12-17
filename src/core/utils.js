@@ -171,28 +171,54 @@
 
   const ANIMATION_SCAN_BYTES = 65536;
 
-  function containsAscii(bytes, text) {
-    const codes = Array.from(text, (char) => char.charCodeAt(0));
-    for (let i = 0; i + codes.length <= bytes.length; i++) {
-      let match = true;
-      for (let j = 0; j < codes.length; j++) {
-        if (bytes[i + j] !== codes[j]) {
-          match = false;
-          break;
-        }
-      }
-      if (match) return true;
-    }
-    return false;
+  function readAscii(bytes, offset, length) {
+    if (offset + length > bytes.length) return '';
+    return String.fromCharCode(...bytes.subarray(offset, offset + length));
+  }
+
+  function readU32(bytes, offset, littleEndian) {
+    if (offset + 4 > bytes.length) return 0;
+    const view = new DataView(bytes.buffer, bytes.byteOffset + offset, 4);
+    return view.getUint32(0, littleEndian);
   }
 
   // createImageBitmap keeps only the first frame, so animated images must keep
-  // their original bytes. GIFs are treated as animated to avoid frame parsing.
-  function isAnimatedImageHead(bytes, mimeType) {
-    if (mimeType === 'image/gif') return true;
-    if (mimeType === 'image/webp') return containsAscii(bytes, 'ANIM');
-    if (mimeType === 'image/png') return containsAscii(bytes, 'acTL');
-    if (mimeType === 'image/avif') return containsAscii(bytes, 'avis');
+  // their original bytes. Detection sniffs the container signature rather than
+  // trusting the Content-Type header, since the decoder does the same.
+  function isAnimatedImageHead(bytes) {
+    if (readAscii(bytes, 0, 3) === 'GIF') return true;
+
+    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') {
+      let offset = 12;
+      while (offset + 8 <= bytes.length) {
+        const type = readAscii(bytes, offset, 4);
+        const size = readU32(bytes, offset + 4, true);
+        if (type === 'ANIM') return true;
+        // VP8X flags byte at chunk data offset 0; bit 0x02 marks animation.
+        if (type === 'VP8X' && (bytes[offset + 8] & 0x02)) return true;
+        offset += 8 + size + (size % 2);
+      }
+      return false;
+    }
+
+    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') {
+      let offset = 8;
+      while (offset + 8 <= bytes.length) {
+        const type = readAscii(bytes, offset + 4, 4);
+        if (type === 'acTL') return true;
+        if (type === 'IDAT') return false;
+        offset += 12 + readU32(bytes, offset, false);
+      }
+      return false;
+    }
+
+    if (readAscii(bytes, 4, 4) === 'ftyp') {
+      const boxSize = Math.min(readU32(bytes, 0, false), bytes.length);
+      for (let offset = 8; offset + 4 <= boxSize; offset += 4) {
+        if (readAscii(bytes, offset, 4) === 'avis') return true;
+      }
+    }
+
     return false;
   }
 
@@ -211,7 +237,7 @@
         reader.onerror = reject;
         reader.readAsArrayBuffer(blob.slice(0, ANIMATION_SCAN_BYTES));
       });
-      if (isAnimatedImageHead(new Uint8Array(headBuffer), mimeType)) return null;
+      if (isAnimatedImageHead(new Uint8Array(headBuffer))) return null;
       bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = ICON_RENDER_SIZE;
