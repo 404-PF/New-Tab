@@ -322,7 +322,7 @@ const AIStore = (function() {
         return recoverConversations(stored);
       }
 
-      const valid = conversations.filter(isValidConversation);
+      const valid = conversations.filter(window.isValidConversation);
       const rejectedCount = conversations.length - valid.length;
 
       if (rejectedCount > 0 && valid.length === 0) {
