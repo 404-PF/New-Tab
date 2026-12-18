@@ -3009,6 +3009,19 @@ function setupInlineCalendarHandlers(pickerContainer, todoId, dueDateElement) {
 
   const currentDate = pickerContainer._currentDate ? new Date(pickerContainer._currentDate) : (todo.dueDate ? parseLocalDate(todo.dueDate) : new Date());
 
+  const shiftMonth = (delta) => {
+    navigateMonthSafe(currentDate, delta);
+    pickerContainer._currentDate = currentDate;
+    updateInlineCalendar(pickerContainer, currentDate, todo.dueDate, todo.dueTime);
+  };
+
+  const pickDate = (date) => {
+    const timeInput = pickerContainer.querySelector('.inline-due-time');
+    const existingTime = timeInput?.value || todo.dueTime;
+    updateTodoDueDate(todoId, date, getAnchor(), existingTime);
+    closeInlineDatePicker(pickerContainer);
+  };
+
   // Navigation buttons
   const prevBtn = pickerContainer.querySelector('.inline-prev-month');
   const nextBtn = pickerContainer.querySelector('.inline-next-month');
@@ -3016,18 +3029,14 @@ function setupInlineCalendarHandlers(pickerContainer, todoId, dueDateElement) {
   if (prevBtn) {
     prevBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      navigateMonthSafe(currentDate, -1);
-      pickerContainer._currentDate = currentDate;
-      updateInlineCalendar(pickerContainer, currentDate, todo.dueDate, todo.dueTime);
+      shiftMonth(-1);
     });
   }
 
   if (nextBtn) {
     nextBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      navigateMonthSafe(currentDate, 1);
-      pickerContainer._currentDate = currentDate;
-      updateInlineCalendar(pickerContainer, currentDate, todo.dueDate, todo.dueTime);
+      shiftMonth(1);
     });
   }
 
@@ -3039,11 +3048,7 @@ function setupInlineCalendarHandlers(pickerContainer, todoId, dueDateElement) {
       if (!dayElement || dayElement.classList.contains('other-month')) return;
 
       e.stopPropagation();
-      const selectedDate = parseLocalDate(dayElement.dataset.date);
-      const timeInput = pickerContainer.querySelector('.inline-due-time');
-      const existingTime = timeInput?.value || todo.dueTime;
-      updateTodoDueDate(todoId, selectedDate, getAnchor(), existingTime);
-      closeInlineDatePicker(pickerContainer);
+      pickDate(parseLocalDate(dayElement.dataset.date));
     });
   }
 
@@ -3076,10 +3081,7 @@ function setupInlineCalendarHandlers(pickerContainer, todoId, dueDateElement) {
   if (todayBtn) {
     todayBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const timeInput2 = pickerContainer.querySelector('.inline-due-time');
-      const existingTime = timeInput2?.value || todo.dueTime;
-      updateTodoDueDate(todoId, new Date(), getAnchor(), existingTime);
-      closeInlineDatePicker(pickerContainer);
+      pickDate(new Date());
     });
   }
 }
