@@ -659,22 +659,17 @@
     scoreEl.className = 'games-score-display games-flappy-score';
     container.appendChild(scoreEl);
 
-    stage = document.createElement('div');
-    stage.className = 'games-flappy-stage';
-
-    canvas = document.createElement('canvas');
-    canvas.width = CANVAS_WIDTH;
-    canvas.height = CANVAS_HEIGHT;
-    canvas.className = 'games-flappy-canvas';
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', tr('gamesFlappyBird'));
-    canvas.tabIndex = 0;
-
-    ctx = canvas.getContext('2d');
+    const mounted = window.gamesHelpers.mountGameStage(container, {
+      stageClass: 'games-flappy-stage',
+      canvasClass: 'games-flappy-canvas',
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      label: tr('gamesFlappyBird')
+    });
+    stage = mounted.stage;
+    canvas = mounted.canvas;
+    ctx = mounted.ctx;
     bgCache = ctx ? buildBackgroundCache() : null;
-
-    stage.appendChild(canvas);
-    container.appendChild(stage);
 
     // FPS readout (#1036): mounts only when the setting is on; start/stop
     // rides the animation loop so it freezes on pause and game over.

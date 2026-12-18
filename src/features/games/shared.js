@@ -407,6 +407,24 @@
     return { start: start, remove: remove };
   };
 
+  // Builds the board stage + focusable canvas shared by the canvas games and
+  // appends them to container. Callers keep their own bgCache setup.
+  window.gamesHelpers.mountGameStage = function (container, opts) {
+    const stage = document.createElement('div');
+    stage.className = opts.stageClass;
+    const canvas = document.createElement('canvas');
+    canvas.width = opts.width;
+    canvas.height = opts.height;
+    canvas.className = opts.canvasClass;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', opts.label);
+    canvas.tabIndex = 0;
+    const ctx = canvas.getContext('2d');
+    stage.appendChild(canvas);
+    container.appendChild(stage);
+    return { stage: stage, canvas: canvas, ctx: ctx };
+  };
+
   // Optional real-time FPS readout for the animation-driven games (#1036).
   // The meter owns its own requestAnimationFrame sample loop, so games only
   // mount/start/stop/destroy it and never feed it frames. The on-screen
