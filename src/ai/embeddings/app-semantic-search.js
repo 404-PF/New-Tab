@@ -266,14 +266,15 @@
   // ranking is off or the model is not ready, returns keyword matches in the
   // original order, matching the non-semantic path.
   function rankApps(query, apps, folders) {
-    const ranker = window.HybridRanker || window.NotesSemanticSearch;
+    const resolved = window.resolveHybridRanker?.();
+    const ranker = resolved?.ranker;
+    const rankFn = resolved?.rankFn;
     const q = trimmed(query);
     const docs = buildDocuments(apps, folders);
     const appsById = new Map((Array.isArray(apps) ? apps : [])
       .filter(function (a) { return a && a.id; })
       .map(function (a) { return [a.id, a]; }));
     const nameById = new Map(docs.map(function (d) { return [d.id, displayNameOf(appsById.get(d.id))]; }));
-    const rankFn = ranker && (ranker.rankItemsForQuery || ranker.rankNotesForQuery);
     if (!ranker || typeof rankFn !== 'function') {
       return Promise.resolve([]);
     }
