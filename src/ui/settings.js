@@ -1584,89 +1584,90 @@ document.addEventListener('change', function (e) {
   }
 });
 
+// Persists a video setting. On a rejected write (#1149) it rolls the
+// checkboxes back to the stored values and reports the error.
+function persistVideoSetting(key, checked) {
+  const persisted = window.persistSetting(key, checked);
+  if (!persisted) {
+    applyVideoPlaybackSettings();
+    window.reportFeatureToggleSaveError();
+  }
+  return persisted;
+}
+
+function showAutoplayedVideo(videoEl, thumbnailEl) {
+  if (videoEl.readyState >= 2) {
+    // Video already loaded — show it immediately
+    videoEl.dataset.crossfadeTriggered = 'true';
+    videoEl.classList.add('active', 'ready');
+    if (window.prefersReducedMotion && window.prefersReducedMotion()) {
+      videoEl.dataset.reducedMotionPaused = 'true';
+      return;
+    }
+
+    delete videoEl.dataset.reducedMotionPaused;
+    if (thumbnailEl && !thumbnailEl.classList.contains('hidden')) {
+      thumbnailEl.classList.add('clearing');
+      const scheduledVersion = backgroundLoadVersion;
+      const scheduledBg = videoEl.dataset.currentBg;
+      setTimeout(function () {
+        if (scheduledVersion !== backgroundLoadVersion || videoEl.dataset.currentBg !== scheduledBg) {
+          return;
+        }
+
+        thumbnailEl.classList.add('hidden');
+        thumbnailEl.classList.remove('clearing');
+      }, crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS));
+    }
+    videoEl.play().catch(function () {});
+  } else {
+    // Video not ready yet — reset crossfade guard and let the
+    // oncanplaythrough handler from applyBg() fire naturally
+    delete videoEl.dataset.crossfadeTriggered;
+    videoEl.classList.remove('hidden');
+    videoEl.classList.add('loading');
+  }
+}
+
+function handleVideoAutoplayChange(checked) {
+  if (!persistVideoSetting(VIDEO_AUTOPLAY_KEY, checked)) return;
+  const videoEl = document.getElementById('bg-video');
+  const thumbnailEl = document.getElementById('bg-thumbnail');
+  if (!videoEl || !videoEl.currentSrc) return;
+  if (checked) {
+    showAutoplayedVideo(videoEl, thumbnailEl);
+  } else {
+    // Don't null oncanplaythrough — triggerCrossfade already checks
+    // loadVideoAutoplay() and returns early when autoplay is disabled.
+    // Keeping the handler allows it to fire naturally if autoplay is re-enabled.
+    safePause(videoEl);
+  }
+}
+
+function handleVideoMutedChange(checked) {
+  if (!persistVideoSetting(VIDEO_MUTED_KEY, checked)) return;
+  // Apply mute state immediately to active video
+  const videoEl = document.getElementById('bg-video');
+  if (videoEl && videoEl.currentSrc) {
+    videoEl.muted = checked;
+  }
+}
+
+function handleVideoPauseHiddenChange(checked) {
+  // No immediate action needed — takes effect on next visibility change
+  persistVideoSetting(VIDEO_PAUSE_HIDDEN_KEY, checked);
+}
+
+const VIDEO_SETTING_CHANGE_HANDLERS = {
+  'video-autoplay-setting': handleVideoAutoplayChange,
+  'video-muted-setting': handleVideoMutedChange,
+  'video-pause-hidden-setting': handleVideoPauseHiddenChange,
+};
+
 // Event listener for video playback settings
 document.addEventListener('change', function (e) {
-  if (e.target.id !== 'video-autoplay-setting' && e.target.id !== 'video-muted-setting' && e.target.id !== 'video-pause-hidden-setting') {
-    return;
-  }
-
-  const videoAutoplaySetting = document.getElementById('video-autoplay-setting');
-  const videoMutedSetting = document.getElementById('video-muted-setting');
-  const videoPauseHiddenSetting = document.getElementById('video-pause-hidden-setting');
-
-  if (e.target === videoAutoplaySetting) {
-    // The bridge returns false instead of throwing on a rejected write
-    // (#1149): resync the checkboxes from the rolled-back value and skip
-    // the media side-effects so the video does not flash the new state.
-    const persisted = window.persistSetting(VIDEO_AUTOPLAY_KEY, videoAutoplaySetting.checked);
-    if (!persisted) {
-      applyVideoPlaybackSettings();
-      window.reportFeatureToggleSaveError();
-      return;
-    }
-    const videoEl = document.getElementById('bg-video');
-    const thumbnailEl = document.getElementById('bg-thumbnail');
-    if (videoEl && videoEl.currentSrc) {
-      if (videoAutoplaySetting.checked) {
-        if (videoEl.readyState >= 2) {
-          // Video already loaded — show it immediately
-          videoEl.dataset.crossfadeTriggered = 'true';
-          videoEl.classList.add('active', 'ready');
-          if (window.prefersReducedMotion && window.prefersReducedMotion()) {
-            videoEl.dataset.reducedMotionPaused = 'true';
-            return;
-          }
-
-          delete videoEl.dataset.reducedMotionPaused;
-          if (thumbnailEl && !thumbnailEl.classList.contains('hidden')) {
-            thumbnailEl.classList.add('clearing');
-            const scheduledVersion = backgroundLoadVersion;
-            const scheduledBg = videoEl.dataset.currentBg;
-            setTimeout(function () {
-              if (scheduledVersion !== backgroundLoadVersion || videoEl.dataset.currentBg !== scheduledBg) {
-                return;
-              }
-
-              thumbnailEl.classList.add('hidden');
-              thumbnailEl.classList.remove('clearing');
-            }, crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS));
-          }
-          videoEl.play().catch(function () {});
-        } else {
-          // Video not ready yet — reset crossfade guard and let the
-          // oncanplaythrough handler from applyBg() fire naturally
-          delete videoEl.dataset.crossfadeTriggered;
-          videoEl.classList.remove('hidden');
-          videoEl.classList.add('loading');
-        }
-      } else {
-        // Don't null oncanplaythrough — triggerCrossfade already checks
-        // loadVideoAutoplay() and returns early when autoplay is disabled.
-        // Keeping the handler allows it to fire naturally if autoplay is re-enabled.
-        safePause(videoEl);
-      }
-    }
-  } else if (e.target === videoMutedSetting) {
-    const persisted = window.persistSetting(VIDEO_MUTED_KEY, videoMutedSetting.checked);
-    if (!persisted) {
-      applyVideoPlaybackSettings();
-      window.reportFeatureToggleSaveError();
-      return;
-    }
-    // Apply mute state immediately to active video
-    const videoEl = document.getElementById('bg-video');
-    if (videoEl && videoEl.currentSrc) {
-      videoEl.muted = videoMutedSetting.checked;
-    }
-  } else if (e.target === videoPauseHiddenSetting) {
-    const persisted = window.persistSetting(VIDEO_PAUSE_HIDDEN_KEY, videoPauseHiddenSetting.checked);
-    if (!persisted) {
-      applyVideoPlaybackSettings();
-      window.reportFeatureToggleSaveError();
-      return;
-    }
-    // No immediate action needed — takes effect on next visibility change
-  }
+  const handler = VIDEO_SETTING_CHANGE_HANDLERS[e.target.id];
+  if (handler) handler(e.target.checked);
 });
 
 // Pomodoro stats
