@@ -2048,6 +2048,22 @@
     reader.readAsText(file);
   }
 
+  function rebindListener(target, type, handler, capture = false) {
+    target.removeEventListener(type, handler, capture);
+    target.addEventListener(type, handler, capture);
+  }
+
+  // Order matches registration order; blur and mousedown use capture.
+  const NOTES_DOCUMENT_LISTENERS = [
+    ['click', handleNotesClick, false],
+    ['input', handleNotesInput, false],
+    ['blur', handleNotesBlur, true],
+    ['keydown', handleNotesKeydown, false],
+    ['mousedown', handlePreviewMouseDown, true],
+    ['dragstart', handleDragStart, true],
+    ['focusout', handleGripFocusOut, false],
+  ];
+
   function initNotes() {
     // Drop any rerank debounced before re-init (e.g. between tests) so a
     // stale timer cannot render into the fresh state, and invalidate any
@@ -2077,29 +2093,24 @@
     renderNotes();
 
     if (elements.addNoteBtn) {
-      elements.addNoteBtn.removeEventListener('click', addNote);
-      elements.addNoteBtn.addEventListener('click', addNote);
+      rebindListener(elements.addNoteBtn, 'click', addNote);
       elements.addNoteBtn.title = translateOr('addNoteTooltip', 'Add note');
     }
 
     if (elements.exportNotesBtn) {
-      elements.exportNotesBtn.removeEventListener('click', exportNotes);
-      elements.exportNotesBtn.addEventListener('click', exportNotes);
+      rebindListener(elements.exportNotesBtn, 'click', exportNotes);
     }
 
     if (elements.importNotesBtn) {
-      elements.importNotesBtn.removeEventListener('click', importNotes);
-      elements.importNotesBtn.addEventListener('click', importNotes);
+      rebindListener(elements.importNotesBtn, 'click', importNotes);
     }
 
     if (elements.notesImportFile) {
-      elements.notesImportFile.removeEventListener('change', handleNotesImportFile);
-      elements.notesImportFile.addEventListener('change', handleNotesImportFile);
+      rebindListener(elements.notesImportFile, 'change', handleNotesImportFile);
     }
 
     if (elements.notesSearch) {
-      elements.notesSearch.removeEventListener('input', handleNotesSearchInput);
-      elements.notesSearch.addEventListener('input', handleNotesSearchInput);
+      rebindListener(elements.notesSearch, 'input', handleNotesSearchInput);
       elements.notesSearch.placeholder = translateOr('notesSearchPlaceholder', 'Search notes...');
       // Restore current query value in case renderNotes cleared it
       if (elements.notesSearch.value !== _activeSearchQuery) {
@@ -2107,20 +2118,10 @@
       }
     }
 
-    document.removeEventListener('click', handleNotesClick);
-    document.removeEventListener('input', handleNotesInput);
-    document.removeEventListener('blur', handleNotesBlur, true);
-    document.removeEventListener('keydown', handleNotesKeydown);
-    document.removeEventListener('mousedown', handlePreviewMouseDown, true);
-    document.removeEventListener('dragstart', handleDragStart, true);
-    document.addEventListener('click', handleNotesClick);
-    document.addEventListener('input', handleNotesInput);
-    document.addEventListener('blur', handleNotesBlur, true);
-    document.addEventListener('keydown', handleNotesKeydown);
-    document.addEventListener('mousedown', handlePreviewMouseDown, true);
-    document.addEventListener('dragstart', handleDragStart, true);
-    document.removeEventListener('focusout', handleGripFocusOut);
-    document.addEventListener('focusout', handleGripFocusOut);
+    NOTES_DOCUMENT_LISTENERS.forEach(([type, handler, capture]) => {
+      rebindListener(document, type, handler, capture);
+    });
+    // Related-notes handlers are stable references, so DOM dedupes re-added listeners on re-init.
     document.addEventListener('focusin', handleRelatedFocusIn);
     document.addEventListener('input', handleRelatedInput);
     document.addEventListener('click', handleRelatedClick);
