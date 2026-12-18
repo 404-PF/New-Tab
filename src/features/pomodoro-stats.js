@@ -465,7 +465,6 @@
   window.getPomodoroMinutesToday = minutesToday;
   window.getPomodoroSessionsThisWeek = sessionsWeek;
   window.getPomodoroMinutesThisWeek = minutesWeek;
-  window.getPomodoroHeatmapData = heatmapRows;
   window.getPomodoroHeatLevel = level;
   window.loadPomodoroStatsEnabled = function () { return localStorage.getItem('pomodoroStatsEnabled') === 'true'; };
   /**
