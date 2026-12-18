@@ -972,22 +972,20 @@
 
     // Canvas (wrapped in a stage so the ready overlay can cover exactly the
     // board, not the score/instructions that surround it)
-    const stage = document.createElement('div');
-    stage.className = 'games-snake-stage';
-    canvas = document.createElement('canvas');
-    canvas.width = GRID_SIZE * CELL_SIZE;
-    canvas.height = GRID_SIZE * CELL_SIZE;
-    canvas.className = 'games-snake-canvas';
-    // Focusable so a mouse press on the board can take focus away from a
-    // leftover focused button; otherwise Space would re-activate that button
-    // instead of pausing (#1024). Matches pacman.js and flappy-bird.js.
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', t('gamesSnake') || 'Snake');
-    canvas.tabIndex = 0;
-    ctx = canvas.getContext('2d');
+    // Focusable canvas so a mouse press on the board can take focus away from
+    // a leftover focused button; otherwise Space would re-activate that button
+    // instead of pausing (#1024).
+    const mounted = window.gamesHelpers.mountGameStage(container, {
+      stageClass: 'games-snake-stage',
+      canvasClass: 'games-snake-canvas',
+      width: GRID_SIZE * CELL_SIZE,
+      height: GRID_SIZE * CELL_SIZE,
+      label: t('gamesSnake') || 'Snake'
+    });
+    const stage = mounted.stage;
+    canvas = mounted.canvas;
+    ctx = mounted.ctx;
     bgCache = ctx ? buildBackgroundCache() : null;
-    stage.appendChild(canvas);
-    container.appendChild(stage);
 
     // FPS readout (#1036): mounts only when the setting is on; start/stop
     // rides the render loop so it freezes on pause and game over, and stays

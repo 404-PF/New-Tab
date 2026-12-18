@@ -1323,22 +1323,17 @@
     scoreEl.className = 'games-score-display games-pacman-score';
     container.appendChild(scoreEl);
 
-    stage = document.createElement('div');
-    stage.className = 'games-pacman-stage';
-
-    canvas = document.createElement('canvas');
-    canvas.width = gridCols * CELL_SIZE;
-    canvas.height = gridRows * CELL_SIZE;
-    canvas.className = 'games-pacman-canvas';
-    canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', tr('gamesPacman'));
-    canvas.tabIndex = 0;
-
-    ctx = canvas.getContext('2d');
+    const mounted = window.gamesHelpers.mountGameStage(container, {
+      stageClass: 'games-pacman-stage',
+      canvasClass: 'games-pacman-canvas',
+      width: gridCols * CELL_SIZE,
+      height: gridRows * CELL_SIZE,
+      label: tr('gamesPacman')
+    });
+    stage = mounted.stage;
+    canvas = mounted.canvas;
+    ctx = mounted.ctx;
     bgCache = ctx ? buildBackgroundCache() : null;
-
-    stage.appendChild(canvas);
-    container.appendChild(stage);
 
     // FPS readout (#1036): mounts only when the setting is on; start/stop
     // rides the animation loop so it freezes on pause and game over.
