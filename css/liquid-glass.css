@@ -405,19 +405,36 @@ body.glass-liquid .app-context-menu.glass--liquid .glass__warp {
   animation: liquidGlassWarpIn 0.01s linear 0.2s forwards;
 }
 
-/* The menu's warp is the icon map, which carries no tint, so bright wallpaper
-   washes out the labels. A light scrim and a text shadow restore contrast
-   without changing the refraction. */
-body.glass-liquid .app-context-menu.glass--liquid > .glass__warp {
-  background: rgba(15, 23, 42, 0.35);
+/* Light and dark share one liquid-glass menu style: no warp scrim, one
+   border, shadow, item colour and hover. The id-level selectors out-specify
+   the light-theme rules in glass.css and features.css. The text shadow
+   carries label contrast over the unfiltered wallpaper. */
+body.glass-liquid #app-context-menu.app-context-menu.glass--liquid {
+  background: transparent;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
 
-body.glass-liquid.light-theme .app-context-menu.glass--liquid > .glass__warp {
-  background: rgba(255, 255, 255, 0.35);
-}
-
-body.glass-liquid .app-context-menu.glass--liquid .context-menu-item {
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item:hover,
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item.hover {
+  background: rgba(33, 150, 243, 0.2);
+}
+
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item.delete-item {
+  color: #ff5252;
+}
+
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item.delete-item:hover,
+body.glass-liquid #app-context-menu.glass--liquid .context-menu-item.delete-item.hover {
+  background: rgba(244, 67, 54, 0.2);
 }
 
 @keyframes liquidGlassWarpIn {
