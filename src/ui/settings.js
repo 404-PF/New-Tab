@@ -1666,8 +1666,9 @@ const VIDEO_SETTING_CHANGE_HANDLERS = {
 
 // Event listener for video playback settings
 document.addEventListener('change', function (e) {
-  const handler = VIDEO_SETTING_CHANGE_HANDLERS[e.target.id];
-  if (handler) handler(e.target.checked);
+  const id = e.target.id;
+  if (!Object.prototype.hasOwnProperty.call(VIDEO_SETTING_CHANGE_HANDLERS, id)) return;
+  VIDEO_SETTING_CHANGE_HANDLERS[id](e.target.checked);
 });
 
 // Pomodoro stats
