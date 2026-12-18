@@ -1074,8 +1074,9 @@
   // Notes-era alias; both dep names (getItemVector/getNoteVector) are sent.
   function getFilteredTodosRanked() {
     const query = todoSearchQuery;
-    const ranker = window.HybridRanker || window.NotesSemanticSearch;
-    const rankFn = ranker && (ranker.rankItemsForQuery || ranker.rankNotesForQuery);
+    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
+    const ranker = resolved && resolved.ranker;
+    const rankFn = resolved && resolved.rankFn;
     const service = window.EmbeddingService;
     const cache = window.TodoVectorCache;
     if (!query || !isTodoSemanticReady() || !ranker || !rankFn || !service || !cache) {

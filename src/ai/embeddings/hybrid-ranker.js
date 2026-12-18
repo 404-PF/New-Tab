@@ -516,8 +516,17 @@
   api.rankNotesForQuery = rankItemsForQuery;
   api.selectContextItems = selectContextNotes;
 
+  // Shared lookup for callers: HybridRanker first, then the Notes-era alias.
+  // Returns { ranker, rankFn } or null; rankFn prefers rankItemsForQuery.
+  function resolveHybridRanker() {
+    const ranker = window.HybridRanker || window.NotesSemanticSearch || null;
+    if (!ranker) return null;
+    return { ranker, rankFn: ranker.rankItemsForQuery || ranker.rankNotesForQuery || null };
+  }
+
   if (typeof window !== 'undefined') {
     window.HybridRanker = api;
+    window.resolveHybridRanker = resolveHybridRanker;
   }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

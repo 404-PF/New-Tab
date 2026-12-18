@@ -469,11 +469,9 @@
     if (!query || !isNotesSemanticEnabled() || !isNotesSemanticReady()) {
       return Promise.resolve(getFilteredNotes());
     }
-    let ranker;
-    try {
-      ranker = window.HybridRanker || window.NotesSemanticSearch || null;
-    } catch { ranker = null; }
-    const rankFn = ranker && (ranker.rankItemsForQuery || ranker.rankNotesForQuery);
+    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
+    const ranker = resolved && resolved.ranker;
+    const rankFn = resolved && resolved.rankFn;
     let service = null;
     try {
       service = window.EmbeddingService || null;
@@ -548,7 +546,7 @@
   function retrieveNotesForAI(query) {
     const q = typeof query === 'string' ? query.trim() : '';
     if (!q || !isNotesSemanticReady()) return Promise.resolve([]);
-    const ranker = window.HybridRanker || window.NotesSemanticSearch || null;
+    const ranker = getRanker();
     const service = window.EmbeddingService || null;
     const cache = window.NotesVectorCache || null;
     if (!ranker || !service || !cache || typeof ranker.selectContextNotes !== 'function') {
@@ -629,9 +627,8 @@
   }
 
   function getRanker() {
-    try {
-      return window.HybridRanker || window.NotesSemanticSearch || null;
-    } catch { return null; }
+    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
+    return resolved ? resolved.ranker : null;
   }
 
   function isSemanticAvailableForSuggestions() {
