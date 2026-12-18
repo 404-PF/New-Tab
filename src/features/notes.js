@@ -469,9 +469,9 @@
     if (!query || !isNotesSemanticEnabled() || !isNotesSemanticReady()) {
       return Promise.resolve(getFilteredNotes());
     }
-    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
-    const ranker = resolved && resolved.ranker;
-    const rankFn = resolved && resolved.rankFn;
+    const resolved = window.resolveHybridRanker?.();
+    const ranker = resolved?.ranker;
+    const rankFn = resolved?.rankFn;
     let service = null;
     try {
       service = window.EmbeddingService || null;
@@ -627,7 +627,7 @@
   }
 
   function getRanker() {
-    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
+    const resolved = window.resolveHybridRanker?.();
     return resolved ? resolved.ranker : null;
   }
 

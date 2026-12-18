@@ -266,9 +266,9 @@
   // ranking is off or the model is not ready, returns keyword matches in the
   // original order, matching the non-semantic path.
   function rankApps(query, apps, folders) {
-    const resolved = window.resolveHybridRanker && window.resolveHybridRanker();
-    const ranker = resolved && resolved.ranker;
-    const rankFn = resolved && resolved.rankFn;
+    const resolved = window.resolveHybridRanker?.();
+    const ranker = resolved?.ranker;
+    const rankFn = resolved?.rankFn;
     const q = trimmed(query);
     const docs = buildDocuments(apps, folders);
     const appsById = new Map((Array.isArray(apps) ? apps : [])
