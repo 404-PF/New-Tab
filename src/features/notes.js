@@ -2121,8 +2121,7 @@
     NOTES_DOCUMENT_LISTENERS.forEach(([type, handler, capture]) => {
       rebindListener(document, type, handler, capture);
     });
-    // Related-notes listeners are intentionally not rebound here; re-running
-    // initNotes stacks them. Tracked as a follow-up.
+    // Related-notes handlers are stable references, so DOM dedupes re-added listeners on re-init.
     document.addEventListener('focusin', handleRelatedFocusIn);
     document.addEventListener('input', handleRelatedInput);
     document.addEventListener('click', handleRelatedClick);
