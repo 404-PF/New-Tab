@@ -6,6 +6,7 @@
   const CHECK_INTERVAL_MS = 1000;
   const MAX_VISIBLE_GAP_MS = 2 * CHECK_INTERVAL_MS;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const RING_CENTER = 24;
   const RING_RADIUS = 18;
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   let bannerEl = null;
@@ -99,22 +100,30 @@
     return translated && translated !== key ? translated : fallback;
   }
 
+  function getActiveElapsedMs(state, now) {
+    return state.activeElapsedVisibleMs + (
+      !document.hidden && typeof state.activeLastVisibleAt === 'number'
+        ? Math.max(0, now - state.activeLastVisibleAt)
+        : 0
+    );
+  }
+
   function createRing() {
     const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 48 48');
+    svg.setAttribute('viewBox', `0 0 ${RING_CENTER * 2} ${RING_CENTER * 2}`);
     svg.setAttribute('class', 'eye-care-ring');
 
     const track = document.createElementNS(SVG_NS, 'circle');
     track.setAttribute('class', 'eye-care-ring-track');
-    track.setAttribute('cx', '24');
-    track.setAttribute('cy', '24');
-    track.setAttribute('r', '18');
+    track.setAttribute('cx', String(RING_CENTER));
+    track.setAttribute('cy', String(RING_CENTER));
+    track.setAttribute('r', String(RING_RADIUS));
 
     const progress = document.createElementNS(SVG_NS, 'circle');
     progress.setAttribute('class', 'eye-care-ring-progress');
-    progress.setAttribute('cx', '24');
-    progress.setAttribute('cy', '24');
-    progress.setAttribute('r', '18');
+    progress.setAttribute('cx', String(RING_CENTER));
+    progress.setAttribute('cy', String(RING_CENTER));
+    progress.setAttribute('r', String(RING_RADIUS));
     progress.style.strokeDasharray = String(RING_CIRCUMFERENCE);
     progress.style.strokeDashoffset = '0';
 
@@ -208,11 +217,7 @@
       return state;
     }
 
-    const activeElapsedMs = state.activeElapsedVisibleMs + (
-      !document.hidden && typeof state.activeLastVisibleAt === 'number'
-        ? Math.max(0, now - state.activeLastVisibleAt)
-        : 0
-    );
+    const activeElapsedMs = getActiveElapsedMs(state, now);
 
     if (activeElapsedMs < REMINDER_DURATION_SECONDS * 1000) {
       return state;
@@ -315,11 +320,7 @@
       return false;
     }
 
-    const elapsedMs = state.activeElapsedVisibleMs + (
-      !document.hidden && typeof state.activeLastVisibleAt === 'number'
-        ? Math.max(0, now - state.activeLastVisibleAt)
-        : 0
-    );
+    const elapsedMs = getActiveElapsedMs(state, now);
     if (elapsedMs >= REMINDER_DURATION_SECONDS * 1000) {
       return false;
     }
