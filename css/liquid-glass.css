@@ -101,10 +101,14 @@ body.glass-liquid .app-icon .icon[data-liquid-glass] > svg {
 
 /* Built-in SVG glyphs are drawn in currentColor, which an <img> resolves to
    black. Liquid glass shows them white in both themes; custom app icons are
-   left alone. */
+   left alone. Inline <svg> glyphs (the New tile) take white through color. */
 body.glass-liquid .app-icon.default-app .icon > img,
 body.glass-liquid .folder-preview-icon.default-app-icon {
   filter: brightness(0) invert(1);
+}
+
+body.glass-liquid .app-icon.default-app .icon > svg {
+  color: #fff;
 }
 
 /* Folder tiles take the dark theme's border so both themes match; the drop
