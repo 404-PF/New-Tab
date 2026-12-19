@@ -287,6 +287,7 @@ globalThis.chrome = {
 };
 
 injectScript('src/core/storage.js');
+injectScript('src/core/recurrence.js');
 injectScript('src/core/dom-ready.js');
 // The #1081 fallback spec must run with toast.js entirely absent (its
 // storageBridgeWriteError listener would otherwise intercept the rollback).

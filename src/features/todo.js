@@ -63,7 +63,7 @@
   const STAGGER_DELAY = 0.05; // seconds between each item
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const MAX_SUBTASKS = 50;
-  const RECURRENCE_VALUES = ['daily', 'weekly', 'monthly'];
+  const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, shiftMonthClamped, stepRecurrence } = window.TodoRecurrence;
   const DUE_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
   // DOM elements
@@ -641,10 +641,6 @@
     return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   }
 
-  function isValidRecurrenceAnchorDay(value) {
-    return Number.isInteger(value) && value >= 1 && value <= 31;
-  }
-
   function deriveRecurrenceAnchorDay(dueDate) {
     return isValidDueDateString(dueDate) ? parseLocalDate(dueDate).getDate() : null;
   }
@@ -675,11 +671,6 @@
     todo.recurrenceAnchorDay = derivedAnchorDay === null ? new Date().getDate() : derivedAnchorDay;
   }
 
-  // Advance `date` by exactly one calendar month (delta can be ±1). A plain
-  // setMonth rolls the date forward when the current day doesn't exist in the
-  // target month (e.g. Jan 31 → Mar 3), skipping a month. Clamp to the 1st
-  // first, then restore the day clamped to the target month's length
-  // (e.g. Jan 31 → Feb 28).
   function getNextDueDate(currentDueDate, recurrence, recurrenceAnchorDay) {
     if (!RECURRENCE_VALUES.includes(recurrence)) {
       return currentDueDate;
@@ -697,25 +688,13 @@
     // the recurrence anchor to the completion date. Keep advancing until the
     // next occurrence is strictly in the future.
     do {
-      if (recurrence === 'daily') {
-        base.setDate(base.getDate() + 1);
-      } else if (recurrence === 'weekly') {
-        base.setDate(base.getDate() + 7);
-      } else if (recurrence === 'monthly') {
-        navigateMonthSafe(base, 1, monthlyAnchorDay);
-      }
+      stepRecurrence(base, recurrence, monthlyAnchorDay);
     } while (base.getTime() <= todayTimestamp);
 
     return formatDateISO(base);
   }
 
-  function navigateMonthSafe(date, delta, anchorDay = date.getDate()) {
-    date.setDate(1);
-    date.setMonth(date.getMonth() + delta);
-    const lastDayOfTargetMonth = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-    date.setDate(Math.min(anchorDay, lastDayOfTargetMonth));
-    return date;
-  }
+  const navigateMonthSafe = shiftMonthClamped;
 
   // Generate unique ID for todos
   function generateTodoId() {

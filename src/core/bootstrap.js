@@ -34,6 +34,7 @@
     'src/data/custom-backgrounds.js',
     'src/core/version.js',
     'src/core/utils.js',
+    'src/core/recurrence.js',
     'src/core/motion.js',
     'src/core/dom-ready.js',
     'src/core/storage-rmw.js',

@@ -610,6 +610,7 @@ module.exports = [
       globals: {
         ...globals.browser,
         chrome: 'readonly',
+        importScripts: 'readonly',
       },
     },
     rules: {
