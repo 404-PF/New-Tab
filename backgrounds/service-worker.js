@@ -33,7 +33,7 @@ const RECURRENCE_VALUES = ['daily', 'weekly', 'monthly'];
 // dueDate check in validateTodoData.
 const DUE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DUE_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
-function parseDueDate(dueDate, dueTime) {
+function parseDueDate(dueDate, dueTime, { allowGap = false } = {}) {
   if (typeof dueDate !== 'string' || !DUE_DATE_PATTERN.test(dueDate)) return null;
   const [year, month, day] = dueDate.split('-').map(Number);
   let hours = 23;
@@ -55,7 +55,8 @@ function parseDueDate(dueDate, dueTime) {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   // A wall-clock time skipped by a DST spring-forward (e.g. 02:30) is silently
   // moved forward by the engine; reject it rather than report the shifted time.
-  if (date.getHours() !== hours || date.getMinutes() !== minutes) return null;
+  // Reminders opt in via allowGap so the due instant still fires (at the shifted time).
+  if (!allowGap && (date.getHours() !== hours || date.getMinutes() !== minutes)) return null;
   return date;
 }
 
@@ -68,7 +69,7 @@ function parseDueDate(dueDate, dueTime) {
 function invalidDueDateKey(todo) {
   if (todo.completed) return null;
   if (todo.dueDate === null || todo.dueDate === undefined) return null;
-  if (parseDueDate(todo.dueDate, todo.dueTime)) return null;
+  if (parseDueDate(todo.dueDate, todo.dueTime, { allowGap: true })) return null;
   const timePart = todo.dueTime ? '_' + todo.dueTime : '';
   return todo.id + '_' + todo.dueDate + timePart;
 }
@@ -317,7 +318,7 @@ function getDueReminderCandidate(todo, notified, snoozedUntil, warnedInvalidDueD
   if (Number.isFinite(snoozeExpiry) && snoozeExpiry > now.getTime()) {
     return { skip: true, warnedUpdated: false };
   }
-  const due = parseDueDate(todo.dueDate, todo.dueTime);
+  const due = parseDueDate(todo.dueDate, todo.dueTime, { allowGap: true });
   const reminderTime = new Date(due.getTime() - Math.max(leadTime, CHECK_INTERVAL_MINUTES) * 60 * 1000);
   const graceEnd = new Date(due.getTime() + REMINDER_LATE_GRACE_MINUTES * 60 * 1000);
   const timePart = todo.dueTime && DUE_TIME_PATTERN.test(todo.dueTime) ? '_' + todo.dueTime : '';
@@ -336,9 +337,15 @@ function getDueReminderCandidate(todo, notified, snoozedUntil, warnedInvalidDueD
   if (notified[notifiedKey] && !pendingRetry) {
     return { skip: true, warnedUpdated: false };
   }
-  let dueDisplay = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  if (todo.dueTime && DUE_TIME_PATTERN.test(todo.dueTime)) {
-    dueDisplay += ' ' + due.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  // Format the stored wall-clock value in UTC: the shifted `due` instant would
+  // display 03:30 for a DST-gap time such as 02:30 the user actually entered.
+  const hasTime = !!todo.dueTime && DUE_TIME_PATTERN.test(todo.dueTime);
+  const [dueHour, dueMinute] = hasTime ? todo.dueTime.split(':').map(Number) : [0, 0];
+  const [dueYear, dueMonth, dueDay] = todo.dueDate.split('-').map(Number);
+  const wallClock = new Date(Date.UTC(dueYear, dueMonth - 1, dueDay, dueHour, dueMinute));
+  let dueDisplay = wallClock.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (hasTime) {
+    dueDisplay += ' ' + wallClock.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
   }
   return { skip: false, warnedUpdated: false, notifiedKey, dueDisplay, pendingRetry };
 }
