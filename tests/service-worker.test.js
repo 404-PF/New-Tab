@@ -442,6 +442,34 @@ describe('service worker todo reminders', () => {
     expect(data.todoReminderNotified['timed_2026-08-11_23:00']).toBeGreaterThan(0);
   });
 
+  it('still fires a reminder for a dueTime inside a DST spring-forward gap (issue #1770)', async () => {
+    const originalTZ = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // 02:30 does not exist on 2026-03-08 in New York; the engine shifts it to 03:30.
+      vi.setSystemTime(new Date(2026, 2, 8, 3, 30, 30));
+
+      await chrome.storage.local.set({
+        todoReminderEnabled: 'true',
+        todoReminderLeadTime: '0',
+        todoReminderNotified: {},
+        todos: JSON.stringify([
+          { id: 'gap', text: 'Gap todo', completed: false, dueDate: '2026-03-08', dueTime: '02:30' }
+        ])
+      });
+
+      await checkReminders();
+
+      const notification = chrome.notifications._notifications['todo_reminder_gap'];
+      expect(notification).toBeTruthy();
+      expect(notification.message).toContain('Gap todo');
+    } finally {
+      if (originalTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTZ;
+    }
+  });
+
   it('rejects a dueTime skipped by a DST spring-forward (issue #1523)', () => {
     const originalTZ = process.env.TZ;
     process.env.TZ = 'America/New_York';
@@ -450,6 +478,7 @@ describe('service worker todo reminders', () => {
       expect(parseDueDate('2026-03-08', '02:30')).toBeNull();
       expect(parseDueDate('2026-03-08', '03:30').getHours()).toBe(3);
       expect(parseDueDate('2026-03-08', '01:30').getHours()).toBe(1);
+      expect(parseDueDate('2026-03-08', '02:30', { allowGap: true }).getHours()).toBe(3);
     } finally {
       if (originalTZ === undefined) delete process.env.TZ;
       else process.env.TZ = originalTZ;
