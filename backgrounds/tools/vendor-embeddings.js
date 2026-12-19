@@ -65,31 +65,24 @@ function rewriteBareSpecifiers(transformersPath) {
   console.log('rewrote ' + applied + ' bare specifiers in ' + path.relative(ROOT, transformersPath));
 }
 
-function main() {
-  const transformersBase = path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'dist');
-  // Transformers 4.3.2 resolves its own nested ORT build
-  // (onnxruntime-web 1.31.0-dev.20260914 + onnxruntime-common 1.31.0-dev.20260911)
-  // which differs from the top-level pinned ORT. Copying from the top-level
-  // tree would combine a mismatched transformers + ORT pair, so prefer the
-  // nested tree transformers actually resolves and fall back to top-level
-  // only when npm hoists/dedupes the nested copy away. Both ORT packages
-  // must come from the same tree so the loaded runtime is a single
-  // consistent version set.
-  const nestedOrtBase = path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'node_modules', 'onnxruntime-web', 'dist');
-  const topOrtBase = path.join(ROOT, 'node_modules', 'onnxruntime-web', 'dist');
-  const ortBase = fs.existsSync(nestedOrtBase) ? nestedOrtBase : topOrtBase;
-  const nestedCommonEsmBase = path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'node_modules', 'onnxruntime-common', 'dist', 'esm');
-  const topCommonEsmBase = path.join(ROOT, 'node_modules', 'onnxruntime-common', 'dist', 'esm');
+function resolveNestedOrTop(nestedPath, topPath) {
+  return fs.existsSync(nestedPath) ? nestedPath : topPath;
+}
 
-  if (!fs.existsSync(transformersBase)) {
-    console.error('Missing node_modules/@huggingface/transformers. Run npm install first.');
+function requireFile(filePath, message) {
+  if (!fs.existsSync(filePath)) {
+    console.error(message);
     process.exit(1);
   }
-  if (!fs.existsSync(ortBase)) {
-    console.error('Missing node_modules/onnxruntime-web. Run npm install first.');
-    process.exit(1);
-  }
+}
 
+function copyAll(names, fromDir, toDir) {
+  names.forEach(function (f) {
+    copyFile(path.join(fromDir, f), path.join(toDir, f));
+  });
+}
+
+function vendorTransformers(transformersBase) {
   // Filenames move between major versions (Transformers 3.x shipped
   // transformers.js; 4.x prefers transformers.web[.min].js. ORT 1.31 ships
   // ort.min.mjs / ort.wasm.min.mjs instead of ort.web.mjs). Files are copied
@@ -116,22 +109,20 @@ function main() {
   // the exact-count assertion inside rewriteBareSpecifiers fails the script
   // if a vendor upgrade moves or adds specifiers.
   rewriteBareSpecifiers(path.join(VENDOR, 'transformers', 'transformers.js'));
+}
 
-  // onnxruntime-common ships real ESM under dist/esm (its package.json has
-  // no "module" field, so resolve the tree explicitly).
-  const commonEsmBase = fs.existsSync(path.join(nestedCommonEsmBase, 'index.js'))
-    ? nestedCommonEsmBase
-    : topCommonEsmBase;
+function vendorOrtCommon(ortBase, commonEsmBase) {
   console.log('using ORT runtime from ' + path.relative(ROOT, ortBase));
   console.log('using ORT common from ' + path.relative(ROOT, commonEsmBase));
-  if (!fs.existsSync(path.join(commonEsmBase, 'index.js'))) {
-    console.error('Missing onnxruntime-common/dist/esm/index.js in both nested and top-level trees. Run npm install first.');
-    process.exit(1);
-  }
-  fs.readdirSync(commonEsmBase).filter(function (f) { return f.endsWith('.js'); }).forEach(function (f) {
-    copyFile(path.join(commonEsmBase, f), path.join(VENDOR, 'onnxruntime-common', f));
-  });
+  requireFile(
+    path.join(commonEsmBase, 'index.js'),
+    'Missing onnxruntime-common/dist/esm/index.js in both nested and top-level trees. Run npm install first.'
+  );
+  const commonFiles = fs.readdirSync(commonEsmBase).filter(function (f) { return f.endsWith('.js'); });
+  copyAll(commonFiles, commonEsmBase, path.join(VENDOR, 'onnxruntime-common'));
+}
 
+function vendorOrt(ortBase) {
   const ortEntry = findFirst([
     path.join(ortBase, 'ort.wasm.min.mjs'),
     path.join(ortBase, 'ort.min.mjs'),
@@ -148,13 +139,11 @@ function main() {
 
   // Imported (statically, but backend-registered lazily) by the rewritten
   // 'onnxruntime-web/webgpu' specifier above; never executed on the wasm path.
-  const webgpuEntry = path.join(ortBase, 'ort.webgpu.min.mjs');
-  if (!fs.existsSync(webgpuEntry)) {
-    console.error('Missing onnxruntime-web webgpu ESM build under ' + ortBase);
-    process.exit(1);
-  }
-  copyFile(webgpuEntry, path.join(VENDOR, 'onnxruntime-web', 'ort.webgpu.min.mjs'));
+  requireFile(path.join(ortBase, 'ort.webgpu.min.mjs'), 'Missing onnxruntime-web webgpu ESM build under ' + ortBase);
+  copyFile(path.join(ortBase, 'ort.webgpu.min.mjs'), path.join(VENDOR, 'onnxruntime-web', 'ort.webgpu.min.mjs'));
+}
 
+function vendorWasmAllowList(ortBase) {
   // WASM + glue allow-list (PR #1187 review): the ESM entries above
   // statically reference only these two backends (ort.wasm.min.mjs ->
   // ort-wasm-simd-threaded.mjs, ort.webgpu.min.mjs ->
@@ -172,31 +161,28 @@ function main() {
     'ort-wasm-simd-threaded.mjs',
     'ort-wasm-simd-threaded.asyncify.mjs'
   ];
+  const vendorOrtDir = path.join(VENDOR, 'onnxruntime-web');
   const missingWasm = allowedWasm.filter(function (f) { return !fs.existsSync(path.join(ortBase, f)); });
   if (missingWasm.length > 0) {
     console.error('Missing expected ORT WASM in ' + ortBase + ': ' + missingWasm.join(', '));
     console.error('Available .wasm: ' + fs.readdirSync(ortBase).filter(function (f) { return f.endsWith('.wasm'); }).join(', '));
     process.exit(1);
   }
-  allowedWasm.forEach(function (f) {
-    copyFile(path.join(ortBase, f), path.join(VENDOR, 'onnxruntime-web', f));
-  });
+  copyAll(allowedWasm, ortBase, vendorOrtDir);
   const missingGlue = allowedGlue.filter(function (f) { return !fs.existsSync(path.join(ortBase, f)); });
   if (missingGlue.length > 0) {
     console.error('Missing expected ORT glue in ' + ortBase + ': ' + missingGlue.join(', '));
     process.exit(1);
   }
-  allowedGlue.forEach(function (f) {
-    copyFile(path.join(ortBase, f), path.join(VENDOR, 'onnxruntime-web', f));
-  });
+  copyAll(allowedGlue, ortBase, vendorOrtDir);
   // Trim stale extras from previous full-copy runs so a rerun cannot
   // restore the untrimmed set the release would otherwise ship.
   try {
-    fs.readdirSync(path.join(VENDOR, 'onnxruntime-web')).forEach(function (f) {
+    fs.readdirSync(vendorOrtDir).forEach(function (f) {
       const isWasmExtra = f.endsWith('.wasm') && allowedWasm.indexOf(f) === -1;
       const isGlueExtra = f.startsWith('ort-wasm-') && f.endsWith('.mjs') && allowedGlue.indexOf(f) === -1;
       if (isWasmExtra || isGlueExtra) {
-        fs.unlinkSync(path.join(VENDOR, 'onnxruntime-web', f));
+        fs.unlinkSync(path.join(vendorOrtDir, f));
         console.log('removed stale ' + f + ' (not in WASM allow-list)');
       }
     });
@@ -204,12 +190,38 @@ function main() {
     console.warn('Could not trim stale WASM extras:', e);
   }
   console.log('copied trimmed WASM allow-list (' + allowedWasm.join(', ') + '); update the list if ORT renames backends');
+}
 
-  const loader = path.join(VENDOR, 'embedding-loader.mjs');
-  if (!fs.existsSync(loader)) {
-    console.error('Missing vendor/embedding-loader.mjs');
-    process.exit(1);
-  }
+function main() {
+  const transformersBase = path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'dist');
+  // Transformers 4.3.2 resolves its own nested ORT build
+  // (onnxruntime-web 1.31.0-dev.20260914 + onnxruntime-common 1.31.0-dev.20260911)
+  // which differs from the top-level pinned ORT. Copying from the top-level
+  // tree would combine a mismatched transformers + ORT pair, so prefer the
+  // nested tree transformers actually resolves and fall back to top-level
+  // only when npm hoists/dedupes the nested copy away. Both ORT packages
+  // must come from the same tree so the loaded runtime is a single
+  // consistent version set.
+  const ortBase = resolveNestedOrTop(
+    path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'node_modules', 'onnxruntime-web', 'dist'),
+    path.join(ROOT, 'node_modules', 'onnxruntime-web', 'dist')
+  );
+  // onnxruntime-common ships real ESM under dist/esm (its package.json has
+  // no "module" field, so resolve the tree explicitly).
+  const commonEsmBase = path.dirname(resolveNestedOrTop(
+    path.join(ROOT, 'node_modules', '@huggingface', 'transformers', 'node_modules', 'onnxruntime-common', 'dist', 'esm', 'index.js'),
+    path.join(ROOT, 'node_modules', 'onnxruntime-common', 'dist', 'esm', 'index.js')
+  ));
+
+  requireFile(transformersBase, 'Missing node_modules/@huggingface/transformers. Run npm install first.');
+  requireFile(ortBase, 'Missing node_modules/onnxruntime-web. Run npm install first.');
+
+  vendorTransformers(transformersBase);
+  vendorOrtCommon(ortBase, commonEsmBase);
+  vendorOrt(ortBase);
+  vendorWasmAllowList(ortBase);
+
+  requireFile(path.join(VENDOR, 'embedding-loader.mjs'), 'Missing vendor/embedding-loader.mjs');
 
   console.log('vendor/ populated. Model weights still download at runtime after opt-in.');
 }
