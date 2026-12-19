@@ -525,14 +525,16 @@
     return null;
   }
 
+  function hideOverlay() {
+    if (typeof window.hideBackgroundOverlay === 'function') window.hideBackgroundOverlay();
+  }
+
   function handleMissingCustomBackground(id, loadVersion) {
     if (!isActiveCustomBackgroundRequest(id, loadVersion)) return;
     const fallbackId = getFallbackBackgroundId();
     if (!fallbackId) {
       showBackgroundError('customBackgroundLoadError', 'Failed to load the custom background. Please try again.', null);
-      if (typeof window.hideBackgroundOverlay === 'function') {
-        window.hideBackgroundOverlay();
-      }
+      hideOverlay();
       return;
     }
     const fallbackExists = window._backgrounds
@@ -540,24 +542,20 @@
       : false;
     if (!fallbackExists) {
       showBackgroundError('customBackgroundLoadError', 'Failed to load the custom background. Please try again.', null);
-      if (typeof window.hideBackgroundOverlay === 'function') {
-        window.hideBackgroundOverlay();
-      }
+      hideOverlay();
       return;
     }
     localStorage.setItem('homepageBg', fallbackId);
     showBackgroundError('customBackgroundLoadError', 'Failed to load the custom background. Please try again.', null);
-    if (typeof window.hideBackgroundOverlay === 'function') {
-      // Let the fallback apply handle the crossfade; ensure overlay is not stuck
-      // if applyBg is unavailable.
-      if (typeof window.applyBg !== 'function') {
-        window.hideBackgroundOverlay();
-      }
+    // Let the fallback apply handle the crossfade; ensure overlay is not stuck
+    // if applyBg is unavailable.
+    if (typeof window.applyBg !== 'function') {
+      hideOverlay();
     }
     if (typeof window.applyBg === 'function') {
       window.applyBg();
-    } else if (typeof window.hideBackgroundOverlay === 'function') {
-      window.hideBackgroundOverlay();
+    } else {
+      hideOverlay();
     }
   }
 
@@ -609,7 +607,7 @@
 
       // When autoplay is disabled, keep thumbnail visible and video hidden
       if (!loadVideoAutoplay()) {
-        if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+        hideOverlay();
         return;
       }
 
@@ -619,13 +617,13 @@
       // unchanged, only the path there is.
       if (window.prefersReducedMotion && window.prefersReducedMotion()) {
         videoEl.dataset.reducedMotionPaused = 'true';
-        if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+        hideOverlay();
         return;
       }
 
       videoEl.play().catch(function () {});
       videoEl.classList.add('active', 'ready');
-      if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+      hideOverlay();
       thumbnailEl.classList.add('clearing');
 
       customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
@@ -676,7 +674,7 @@
         }
 
         fullEl.classList.add('loaded');
-        if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+        hideOverlay();
       });
     };
     videoEl.onpause = function () {
@@ -713,7 +711,7 @@
         }
 
         fullEl.classList.add('loaded');
-        if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+        hideOverlay();
         thumbnailEl.classList.add('clearing');
 
         customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
@@ -728,7 +726,7 @@
         return;
       }
 
-      if (typeof hideBackgroundOverlay === 'function') hideBackgroundOverlay();
+      hideOverlay();
     };
     fullImg.src = blobUrl;
   }
