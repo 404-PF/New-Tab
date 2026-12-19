@@ -1059,7 +1059,11 @@
 
     runTimerAction(actionName, () => withLeadershipLock(async function () {
       if (epoch !== _stateEpoch || !state.active) return false;
-      await saveTimerStateAsync();
+      const saved = await saveTimerStateAsync();
+      if (!saved) {
+        console.warn('Pomodoro timer state was not saved to chrome.storage; retrying once.');
+        return saveTimerStateAsync();
+      }
       return true;
     }));
   }
