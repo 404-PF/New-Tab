@@ -464,6 +464,8 @@ describe('service worker todo reminders', () => {
       const notification = chrome.notifications._notifications['todo_reminder_gap'];
       expect(notification).toBeTruthy();
       expect(notification.message).toContain('Gap todo');
+      expect(notification.message).toContain('2:30');
+      expect(notification.message).not.toContain('3:30');
     } finally {
       if (originalTZ === undefined) delete process.env.TZ;
       else process.env.TZ = originalTZ;

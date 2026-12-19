@@ -337,9 +337,15 @@ function getDueReminderCandidate(todo, notified, snoozedUntil, warnedInvalidDueD
   if (notified[notifiedKey] && !pendingRetry) {
     return { skip: true, warnedUpdated: false };
   }
-  let dueDisplay = due.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  if (todo.dueTime && DUE_TIME_PATTERN.test(todo.dueTime)) {
-    dueDisplay += ' ' + due.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  // Format the stored wall-clock value in UTC: the shifted `due` instant would
+  // display 03:30 for a DST-gap time such as 02:30 the user actually entered.
+  const hasTime = !!todo.dueTime && DUE_TIME_PATTERN.test(todo.dueTime);
+  const [dueHour, dueMinute] = hasTime ? todo.dueTime.split(':').map(Number) : [0, 0];
+  const [dueYear, dueMonth, dueDay] = todo.dueDate.split('-').map(Number);
+  const wallClock = new Date(Date.UTC(dueYear, dueMonth - 1, dueDay, dueHour, dueMinute));
+  let dueDisplay = wallClock.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  if (hasTime) {
+    dueDisplay += ' ' + wallClock.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
   }
   return { skip: false, warnedUpdated: false, notifiedKey, dueDisplay, pendingRetry };
 }
