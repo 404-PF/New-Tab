@@ -18,6 +18,10 @@ describe('liquid glass icon tile layering (#1155)', () => {
     expect(block).toMatch(/position: relative;\s*z-index: 1;/);
   });
 
+  it('renders the inline SVG glyph of built-in tiles (New) white', () => {
+    expect(css).toContain('body.glass-liquid .app-icon.default-app .icon > svg {\n  color: #fff;\n}');
+  });
+
   it('drops the own backdrop-filter of every enhanced element, prefixed and unprefixed', () => {
     const block = css.split('}').find((b) => /body\.glass-liquid \.glass--liquid \{/.test(b));
     expect(block).toBeDefined();
