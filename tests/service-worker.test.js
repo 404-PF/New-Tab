@@ -18,6 +18,19 @@ afterEach(() => {
 });
 
 describe('service worker todo reminders', () => {
+  it('advanceDueDate clamps the monthly anchor through short months (mirror of todo.js, #1276)', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date('2026-03-15T12:00:00'));
+      const advanceDueDate = globalThis.advanceDueDate;
+      expect(advanceDueDate('2026-01-31', 'monthly', 31)).toBe('2026-03-31');
+      expect(advanceDueDate('2026-02-28', 'monthly', 31)).toBe('2026-03-31');
+      expect(advanceDueDate('2026-02-28', 'monthly', 29)).toBe('2026-03-29');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('warns and skips todos with a malformed dueDate', async () => {
     await chrome.storage.local.set({
       todoReminderEnabled: 'true',

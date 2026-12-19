@@ -20,9 +20,10 @@ const reminderCheckPendingQueue = [];
 // check remains the fallback when the alarm is dropped.
 const SNOOZE_MINUTES = 10;
 const SNOOZE_ALARM_PREFIX = 'todoSnooze_';
-// SYNC: mirror of RECURRENCE_VALUES in src/features/todo.js — keep in sync
-// with getNextDueDate there when advancing a due date on mark-done.
-const RECURRENCE_VALUES = ['daily', 'weekly', 'monthly'];
+// Shared recurrence step math (classic script). No-op in tests, where
+// tests/setup.js injects it before the worker is evaluated.
+if (typeof importScripts === 'function') importScripts('../src/core/recurrence.js');
+const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, stepRecurrence } = globalThis.TodoRecurrence;
 
 // dueDate is written as a local YYYY-MM-DD string, but
 // legacy or hand-edited todos may hold other shapes. Accept only that format and
@@ -506,14 +507,10 @@ async function showTodoNotification(todo, dueDisplay) {
   }
 }
 
-function isValidRecurrenceAnchorDay(value) {
-  return Number.isInteger(value) && value >= 1 && value <= 31;
-}
-
 // Advance a YYYY-MM-DD due date by one recurrence step until it lands strictly
-// after the current local day (mirror of getNextDueDate in src/features/todo.js,
-// including the month-safe monthly anchor clamp — SYNC), so completing a
-// recurring todo from a notification reschedules it instead of closing it out.
+// after the current local day (same stepRecurrence as getNextDueDate in
+// src/features/todo.js), so completing a recurring todo from a notification
+// reschedules it instead of closing it out.
 function advanceDueDate(dueDate, recurrence, recurrenceAnchorDay) {
   if (!RECURRENCE_VALUES.includes(recurrence)) return dueDate;
   const parsed = parseDueDate(dueDate);
@@ -525,24 +522,9 @@ function advanceDueDate(dueDate, recurrence, recurrenceAnchorDay) {
     ? (isValidRecurrenceAnchorDay(recurrenceAnchorDay) ? recurrenceAnchorDay : base.getDate())
     : null;
   do {
-    if (recurrence === 'daily') {
-      base.setDate(base.getDate() + 1);
-    } else if (recurrence === 'weekly') {
-      base.setDate(base.getDate() + 7);
-    } else {
-      base.setDate(1);
-      base.setMonth(base.getMonth() + 1);
-      const lastDayOfTargetMonth = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
-      base.setDate(Math.min(monthlyAnchorDay, lastDayOfTargetMonth));
-    }
+    stepRecurrence(base, recurrence, monthlyAnchorDay);
   } while (base.getTime() <= today.getTime());
-  return (
-    base.getFullYear() +
-    '-' +
-    String(base.getMonth() + 1).padStart(2, '0') +
-    '-' +
-    String(base.getDate()).padStart(2, '0')
-  );
+  return localDateISO(base);
 }
 
 const TODO_STATS_KEY = 'todoStats';
