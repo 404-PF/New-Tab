@@ -199,7 +199,7 @@ const OpenRouterAPI = (function() {
 
   /**
    * Assemble the chat request body (system, local-context, history, user messages
-   * and optional web-search grounding plugin). Pure: no network or DOM access.
+   * and optional web-search grounding plugin). Reads the UI language via getSystemPrompt().
    * @param {string} userMessage - Validated user message
    * @param {Array} conversationHistory - Previous messages
    * @param {Object} options - Request options (grounding, localContext)
