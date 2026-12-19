@@ -21,6 +21,20 @@ beforeEach(() => {
   document.querySelectorAll('.games-ready-overlay').forEach(el => el.remove());
 });
 
+describe('gamesHelpers.directionFromDelta', () => {
+  it('picks the major axis and sends ties and zero deltas vertical', () => {
+    const d = window.gamesHelpers.directionFromDelta;
+    expect(d(10, 3)).toBe('right');
+    expect(d(-10, 3)).toBe('left');
+    expect(d(3, 10)).toBe('down');
+    expect(d(3, -10)).toBe('up');
+    expect(d(5, 5)).toBe('down');
+    expect(d(-5, 5)).toBe('down');
+    expect(d(0, 0)).toBe('up');
+    expect(d(0, -1)).toBe('up');
+  });
+});
+
 describe('gamesHelpers.createReadyScreen', () => {
   function makeParent() {
     const parent = document.createElement('div');
