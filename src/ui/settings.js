@@ -749,8 +749,9 @@ function applyVideoBackground(bgData, loadVersion, thumbnailEl, fullEl, videoEl,
       startVideoPlayback();
 
       // Add active class to trigger video fade-in (2s ease-in-out)
-      // Fades the still-blurred thumbnail out as the video fades in (3000ms
-      // matches the CSS opacity transition so the video is fully visible first).
+      // Fades the still-blurred thumbnail out as the video fades in.
+      // The 3000ms hide delay is a buffer past the 2.5s .background-thumbnail.clearing
+      // fade; the video's own .background-video opacity fade is 2s.
       // The blur stays static: filter is not compositor-animatable, so
       // animating it re-blurs the viewport every frame (#978).
       revealBackgroundLayer({
