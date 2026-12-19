@@ -197,6 +197,61 @@ const OpenRouterAPI = (function() {
       + '<notes>\n' + body + '\n</notes>';
   }
 
+  /**
+   * Assemble the chat request body (system, local-context, history, user messages
+   * and optional web-search grounding plugin). Reads the UI language via getSystemPrompt().
+   * @param {string} userMessage - Validated user message
+   * @param {Array} conversationHistory - Previous messages
+   * @param {Object} options - Request options (grounding, localContext)
+   * @returns {Object} Request body
+   */
+  function buildChatRequestBody(userMessage, conversationHistory, options) {
+    // Build messages array with language-aware system prompt
+    const messages = [
+      {
+        role: 'system',
+        content: getSystemPrompt()
+      }
+    ];
+
+    const localContext = Array.isArray(options.localContext) ? options.localContext.filter(item => item && item.text) : [];
+    if (localContext.length > 0) {
+      messages.push({ role: 'system', content: buildLocalContextPrompt(localContext) });
+    }
+
+    // History shares the total budget with the fixed messages above plus the
+    // current user message appended below, so a local-context message never
+    // pushes the request over the worker's MAX_MESSAGES cap (#1408).
+    const historyBudget = Math.min(
+      CONFIG.maxHistoryMessages,
+      Math.max(0, CONFIG.maxMessages - messages.length - 1)
+    );
+    const recentHistory = historyBudget > 0 ? conversationHistory.slice(-historyBudget) : [];
+    messages.push(...recentHistory);
+
+    // Add current user message
+    messages.push({ role: 'user', content: userMessage });
+
+    const groundingEnabled = options.grounding === true;
+
+    // Web search runs server-side through OpenRouter, so no host permissions are added.
+    return {
+      model: CONFIG.model,
+      messages: messages,
+      max_tokens: CONFIG.maxTokens,
+      stream: true,
+      ...(groundingEnabled
+        ? {
+            plugins: [{
+              id: 'web',
+              max_results: 5,
+              search_prompt: 'Use these live web results to answer the user. Cite factual claims with markdown links to the source domain and prefer the most relevant sources.'
+            }]
+          }
+        : {})
+    };
+  }
+
 
   /**
    * Build request headers for Cloudflare Worker proxy
@@ -469,50 +524,7 @@ const OpenRouterAPI = (function() {
       return { success: false, error: validation.error };
     }
 
-    // Build messages array with language-aware system prompt
-    const messages = [
-      {
-        role: 'system',
-        content: getSystemPrompt()
-      }
-    ];
-
-    const localContext = Array.isArray(options.localContext) ? options.localContext.filter(item => item && item.text) : [];
-    if (localContext.length > 0) {
-      messages.push({ role: 'system', content: buildLocalContextPrompt(localContext) });
-    }
-
-    // History shares the total budget with the fixed messages above plus the
-    // current user message appended below, so a local-context message never
-    // pushes the request over the worker's MAX_MESSAGES cap (#1408).
-    const historyBudget = Math.min(
-      CONFIG.maxHistoryMessages,
-      Math.max(0, CONFIG.maxMessages - messages.length - 1)
-    );
-    const recentHistory = historyBudget > 0 ? conversationHistory.slice(-historyBudget) : [];
-    messages.push(...recentHistory);
-
-    // Add current user message
-    messages.push({ role: 'user', content: validation.message });
-
-    const groundingEnabled = options.grounding === true;
-
-    // Web search runs server-side through OpenRouter, so no host permissions are added.
-    const requestBody = {
-      model: CONFIG.model,
-      messages: messages,
-      max_tokens: CONFIG.maxTokens,
-      stream: true,
-      ...(groundingEnabled
-        ? {
-            plugins: [{
-              id: 'web',
-              max_results: 5,
-              search_prompt: 'Use these live web results to answer the user. Cite factual claims with markdown links to the source domain and prefer the most relevant sources.'
-            }]
-          }
-        : {})
-    };
+    const requestBody = buildChatRequestBody(validation.message, conversationHistory, options);
 
     for (let attempt = 0; attempt <= CONFIG.maxRetries; attempt++) {
       if (signal?.aborted) {
