@@ -1049,6 +1049,21 @@
     state.deadline = state.paused ? 0 : Date.now() + state.timeRemaining * 1000;
   }
 
+  // Rescales the active phase, saves and renders it synchronously, then queues
+  // a lock-guarded async save that is dropped if another change bumps the epoch.
+  function rescaleAndPersistPhase(previousDuration, newDuration, actionName) {
+    const epoch = ++_stateEpoch;
+    rescaleActivePhase(previousDuration, newDuration);
+    saveTimerState();
+    updateWidget();
+
+    runTimerAction(actionName, () => withLeadershipLock(async function () {
+      if (epoch !== _stateEpoch || !state.active) return false;
+      await saveTimerStateAsync();
+      return true;
+    }));
+  }
+
   function savePomodoroDurations(durations) {
     const settings = loadSettings();
     const previousDuration = state.active ? getPhaseDuration(state.phase) : null;
@@ -1059,16 +1074,7 @@
     if (state.active) {
       const newDuration = getPhaseDuration(state.phase);
       if (newDuration !== previousDuration) {
-        const epoch = ++_stateEpoch;
-        rescaleActivePhase(previousDuration, newDuration);
-        saveTimerState();
-        updateWidget();
-
-        runTimerAction('saveDurations', () => withLeadershipLock(async function () {
-          if (epoch !== _stateEpoch || !state.active) return false;
-          await saveTimerStateAsync();
-          return true;
-        }));
+        rescaleAndPersistPhase(previousDuration, newDuration, 'saveDurations');
       }
     }
     return true;
@@ -1082,16 +1088,7 @@
     const settingsDuration = getPhaseDuration(state.phase);
     if (state.appliedPhaseDuration === settingsDuration) return;
 
-    const epoch = ++_stateEpoch;
-    rescaleActivePhase(state.appliedPhaseDuration, settingsDuration);
-    saveTimerState();
-    updateWidget();
-
-    runTimerAction('resyncDurations', () => withLeadershipLock(async function () {
-      if (epoch !== _stateEpoch || !state.active) return false;
-      await saveTimerStateAsync();
-      return true;
-    }));
+    rescaleAndPersistPhase(state.appliedPhaseDuration, settingsDuration, 'resyncDurations');
   }
 
   window.startPomodoro = startTimer;
