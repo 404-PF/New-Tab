@@ -202,11 +202,20 @@ const MarkdownParser = (function() {
       try {
         return new URL(trimmed).href;
       } catch {
-        return encodeURI(trimmed);
+        return encodeUrlPreservingEscapes(trimmed);
       }
     }
 
-    return encodeURI(trimmed);
+    return encodeUrlPreservingEscapes(trimmed);
+  }
+
+  /**
+   * Percent-encode a URL without re-encoding existing valid %XX escapes.
+   * @param {string} url - Trimmed URL
+   * @returns {string} Encoded URL
+   */
+  function encodeUrlPreservingEscapes(url) {
+    return encodeURI(url).replace(/%25([0-9A-Fa-f]{2})/g, '%$1');
   }
 
   /**
