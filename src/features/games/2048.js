@@ -376,15 +376,10 @@
     if (e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
-
-    const sharedDirection = window.gamesHelpers?.directionFromDelta;
-    if (typeof sharedDirection === 'function') {
-      queueMove(sharedDirection(dx, dy));
-      return;
-    }
     const absDx = Math.abs(dx);
     const absDy = Math.abs(dy);
+    if (Math.max(absDx, absDy) < 30) return;
+
     if (absDx > absDy) {
       queueMove(dx > 0 ? 'right' : 'left');
     } else {
