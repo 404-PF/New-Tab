@@ -378,7 +378,18 @@
     const dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return;
 
-    queueMove(window.gamesHelpers.directionFromDelta(dx, dy));
+    const sharedDirection = window.gamesHelpers?.directionFromDelta;
+    if (typeof sharedDirection === 'function') {
+      queueMove(sharedDirection(dx, dy));
+      return;
+    }
+    const absDx = Math.abs(dx);
+    const absDy = Math.abs(dy);
+    if (absDx > absDy) {
+      queueMove(dx > 0 ? 'right' : 'left');
+    } else {
+      queueMove(dy > 0 ? 'down' : 'up');
+    }
   }
 
   // ===================== Stats =====================
