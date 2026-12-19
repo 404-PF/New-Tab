@@ -18,6 +18,15 @@ describe('MarkdownParser URL sanitization', () => {
     expect(html).toMatch(/<img src="https:\/\/example.com\/logo.png" alt="logo" class="md-image"\s*\/?>/);
   });
 
+  it('does not double-encode existing escapes in relative URLs but encodes spaces', () => {
+    const escaped = MarkdownParser.parse('[doc](guide/hello%20world.md)');
+    const spaced = MarkdownParser.parse('[doc](my file.md)');
+
+    expect(escaped).toContain('href="guide/hello%20world.md"');
+    expect(escaped).not.toContain('%2520');
+    expect(spaced).toContain('href="my%20file.md"');
+  });
+
   it('strips link and image titles from the URL and emits them as title attributes', () => {
     const link = MarkdownParser.parse('[x](https://a.test/p "Home page")');
     const image = MarkdownParser.parse('![a](https://a.test/x.png "title")');
