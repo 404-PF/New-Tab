@@ -106,6 +106,11 @@
     resolveStorageBridge();
   }
 
+  function finishHydration() {
+    hydrationFinished = true;
+    resolveStorageReady();
+  }
+
   function getStorageArea() {
     if (!globalThis.chrome || !chrome.storage || !chrome.storage.local) {
       return null;
@@ -313,8 +318,7 @@
 
     const storageArea = getStorageArea();
     if (!storageArea) {
-      hydrationFinished = true;
-      resolveStorageReady();
+      finishHydration();
       return;
     }
 
@@ -347,8 +351,7 @@
 
         if (chrome.runtime && chrome.runtime.lastError) {
           console.warn('Failed to read chrome.storage during initialization:', chrome.runtime.lastError.message);
-          hydrationFinished = true;
-          resolveStorageReady();
+          finishHydration();
           return;
         }
 
@@ -364,13 +367,11 @@
               if (chrome.runtime && chrome.runtime.lastError) {
                 console.warn('Failed to migrate localStorage data to chrome.storage:', chrome.runtime.lastError.message);
               }
-              hydrationFinished = true;
-              resolveStorageReady();
+              finishHydration();
             });
           } catch (error) {
             console.warn('Failed to migrate localStorage data to chrome.storage:', error);
-            hydrationFinished = true;
-            resolveStorageReady();
+            finishHydration();
           }
 
           return;
@@ -378,8 +379,7 @@
 
         applySnapshot(mergedSnapshot);
         writeNativeSnapshot(snapshotToObject());
-        hydrationFinished = true;
-        resolveStorageReady();
+        finishHydration();
       }));
     });
 
@@ -391,8 +391,7 @@
         lateHydrationPending = false;
         hydrationMutations.clear();
       } else if (wasGetPending) {
-        hydrationFinished = true;
-        resolveStorageReady();
+        finishHydration();
       }
     });
   }
