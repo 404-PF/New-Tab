@@ -561,6 +561,13 @@
     return { start: start, stop: stop, schedule: schedule, isRunning: isRunning };
   };
 
+  // Major-axis direction for a (dx, dy) delta. Ties go vertical; a zero delta
+  // resolves to 'up' (callers apply their own threshold/deadzone first).
+  window.gamesHelpers.directionFromDelta = function (dx, dy) {
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'down' : 'up';
+  };
+
   // Pointer-based swipe steering (#1019). Resolves a direction as soon as the
   // pointer moves `threshold` px from the anchor (then re-anchors, so one
   // continuous drag can steer through several turns) instead of waiting for
@@ -611,9 +618,7 @@
       const dx = e.clientX - anchorX;
       const dy = e.clientY - anchorY;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < threshold) return;
-      let dir;
-      if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? 'right' : 'left';
-      else dir = dy > 0 ? 'down' : 'up';
+      const dir = window.gamesHelpers.directionFromDelta(dx, dy);
       // Re-anchor so the rest of the same drag can trigger another turn.
       anchorX = e.clientX;
       anchorY = e.clientY;
@@ -771,8 +776,7 @@
       const x = Number.isFinite(axes[0]) ? axes[0] : 0;
       const y = Number.isFinite(axes[1]) ? axes[1] : 0;
       if (Math.abs(x) <= deadzone && Math.abs(y) <= deadzone) return null;
-      if (Math.abs(x) > Math.abs(y)) return x > 0 ? 'right' : 'left';
-      return y > 0 ? 'down' : 'up';
+      return window.gamesHelpers.directionFromDelta(x, y);
     }
 
     function poll(pad) {
