@@ -25,20 +25,14 @@
   const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
   const CACHE_LOCATION_TOLERANCE_KM = 10;
   const GEO_TIMEOUT_MS = 10000; // 10 seconds
-  // Upper bound for a pending cache write's coordinates. A stalled storage write
-  // must not pin its entry in memory for the rest of the page session.
-  const CACHE_COORDS_PENDING_MS = 60 * 1000;
+  // Cached coordinates are rounded to 2 decimals (~1 km) so the persisted cache
+  // does not store precise location.
+  const CACHE_COORD_DECIMALS = 2;
 
   // State
   let isRefreshing = false;
   let widgetHasBeenShown = false;
   let pendingRefresh = false;
-  // Coordinates of cache writes, keyed by cache timestamp. Kept in memory only
-  // so precise location is never persisted to localStorage (CodeQL: clear-text
-  // storage). An entry is removed if its write fails, and older entries are
-  // pruned once a newer write succeeds, so the cache that survives a rollback
-  // keeps its own coordinates.
-  const cacheCoordsByTimestamp = new Map();
 
   // ===================== Utility Functions =====================
 
@@ -183,11 +177,15 @@
       && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
   }
 
-  // Persisted caches carry no coordinates, so auto-location matching only works
-  // for a cache written during this page session.
+  function roundCoord(value) {
+    const factor = 10 ** CACHE_COORD_DECIMALS;
+    return Math.round(value * factor) / factor;
+  }
+
   function getCacheCoords(cache) {
-    if (!cache) return null;
-    return cacheCoordsByTimestamp.get(cache.timestamp) || null;
+    if (!cache || !cache.coords) return null;
+    const { lat, lon } = cache.coords;
+    return isValidCoordinates(lat, lon) ? { lat, lon } : null;
   }
 
   function isCacheMatchingSettings(cache, currentLocation = null) {
@@ -564,31 +562,16 @@
         timestamp: Date.now(),
         locationMode: locationMode,
         manualCity: manualCity.trim(),
-        locationName: locationMode === 'auto' ? null : locationDisplay
+        locationName: locationMode === 'auto' ? null : locationDisplay,
+        coords: locationMode === 'auto'
+          ? { lat: roundCoord(location.lat), lon: roundCoord(location.lon) }
+          : null
       };
-      const newCacheCoords = { timestamp: newCache.timestamp, lat: location.lat, lon: location.lon };
 
-      // Persistence can outlive this refresh. Render the fetched data now so a
-      // chrome.storage callback that never arrives cannot leave the widget
-      // loading or hold isRefreshing. saveCache still dispatches
-      // weatherCacheUpdated only after the write is known to have succeeded.
-      // Coordinates are tracked per write, so a failed newer write cannot
-      // discard the coordinates of an older write that storage still holds.
-      cacheCoordsByTimestamp.set(newCache.timestamp, newCacheCoords);
-      const forgetCoords = () => cacheCoordsByTimestamp.delete(newCache.timestamp);
-      const pendingTimer = setTimeout(forgetCoords, CACHE_COORDS_PENDING_MS);
-      WeatherStorage.saveCache(newCache).then((saved) => {
-        clearTimeout(pendingTimer);
-        if (!saved) {
-          forgetCoords();
-          return;
-        }
-        for (const ts of [...cacheCoordsByTimestamp.keys()]) {
-          if (ts < newCache.timestamp) cacheCoordsByTimestamp.delete(ts);
-        }
-      }).catch((error) => {
-        clearTimeout(pendingTimer);
-        forgetCoords();
+      // Render the fetched data now so a chrome.storage callback that never
+      // arrives cannot leave the widget loading or hold isRefreshing. saveCache
+      // dispatches weatherCacheUpdated only after the write is known to have succeeded.
+      WeatherStorage.saveCache(newCache).catch((error) => {
         console.warn('Failed to write weather cache:', error);
       });
       renderWeather(weatherData, locationDisplay, unit);
