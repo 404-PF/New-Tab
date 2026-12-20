@@ -549,6 +549,26 @@ function applyBg() {
   applyImageFallback(bgData, loadVersion, thumbnailEl, fullEl);
 }
 
+// Reveals a fully loaded background layer and crossfades away the thumbnail.
+// Skips everything if isStale() is true; otherwise adds layerClasses to layerEl,
+// hides the overlay, marks the thumbnail as clearing, and schedules its removal.
+function revealBackgroundLayer({ thumbnailEl, layerEl, layerClasses, hideDelayMs, isStale }) {
+  if (isStale()) {
+    return;
+  }
+
+  layerEl.classList.add(...layerClasses);
+  hideBackgroundOverlay();
+  thumbnailEl.classList.add('clearing');
+
+  // crossfadeDelayMs is evaluated once here, so the delay is fixed at scheduling time.
+  backgroundTransitionTimeout = window.scheduleThumbnailHide(
+    thumbnailEl,
+    crossfadeDelayMs(hideDelayMs),
+    isStale
+  );
+}
+
 function applyInteractiveBackground(bgData, loadVersion, thumbnailEl, fullEl) {
   fullEl.classList.remove('loaded');
   thumbnailEl.classList.remove('hidden');
@@ -557,20 +577,16 @@ function applyInteractiveBackground(bgData, loadVersion, thumbnailEl, fullEl) {
 
   fullEl.src = bgData.url || bgData.thumb;
   requestAnimationFrame(() => {
+    revealBackgroundLayer({
+      thumbnailEl,
+      layerEl: fullEl,
+      layerClasses: ['loaded'],
+      hideDelayMs: IMAGE_THUMBNAIL_HIDE_DELAY_MS,
+      isStale: () => loadVersion !== backgroundLoadVersion
+    });
     if (loadVersion !== backgroundLoadVersion) {
       return;
     }
-
-    fullEl.classList.add('loaded');
-    hideBackgroundOverlay();
-    thumbnailEl.classList.add('clearing');
-
-    // crossfadeDelayMs is evaluated once here, so the delay is fixed at scheduling time.
-    backgroundTransitionTimeout = window.scheduleThumbnailHide(
-      thumbnailEl,
-      crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),
-      () => loadVersion !== backgroundLoadVersion
-    );
 
     if (window._interactiveBackground) {
       window._interactiveBackground.apply(bgData.id);
@@ -733,24 +749,18 @@ function applyVideoBackground(bgData, loadVersion, thumbnailEl, fullEl, videoEl,
       startVideoPlayback();
 
       // Add active class to trigger video fade-in (2s ease-in-out)
-      videoEl.classList.add('active');
-      videoEl.classList.add('ready');
-      hideBackgroundOverlay();
-
-      // Fade the still-blurred thumbnail out as the video fades in.
+      // Fades the still-blurred thumbnail out as the video fades in.
+      // The 3000ms hide delay is a buffer past the 2.5s .background-thumbnail.clearing
+      // fade; the video's own .background-video opacity fade is 2s.
       // The blur stays static: filter is not compositor-animatable, so
       // animating it re-blurs the viewport every frame (#978).
-      thumbnailEl.classList.add('clearing');
-
-      // After crossfade completes, fully hide the thumbnail
-      // Use 3000ms to ensure video is fully visible before hiding thumbnail
-      // This matches the 2.5s opacity transition in CSS
-      // Match CSS opacity transition duration
-      backgroundTransitionTimeout = window.scheduleThumbnailHide(
+      revealBackgroundLayer({
         thumbnailEl,
-        crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
-        isStaleVideo
-      );
+        layerEl: videoEl,
+        layerClasses: ['active', 'ready'],
+        hideDelayMs: VIDEO_THUMBNAIL_HIDE_DELAY_MS,
+        isStale: isStaleVideo
+      });
     };
 
     bindVideoHandlers(videoEl, {
@@ -832,27 +842,17 @@ function applyImageFallback(bgData, loadVersion, thumbnailEl, fullEl) {
 
     fullEl.src = bgData.url;
     // Small delay to ensure browser has rendered
+    // Fades the still-blurred thumbnail out while the full image fades in.
+    // The blur stays static: filter is not compositor-animatable, so
+    // animating it re-blurs the viewport every frame (#978).
     requestAnimationFrame(() => {
-      if (loadVersion !== backgroundLoadVersion) {
-        return;
-      }
-
-      fullEl.classList.add('loaded');
-      hideBackgroundOverlay();
-      
-      // Fade the still-blurred thumbnail out while the full image fades in.
-      // The blur stays static: filter is not compositor-animatable, so
-      // animating it re-blurs the viewport every frame (#978).
-      thumbnailEl.classList.add('clearing');
-      
-      // After crossfade completes, fully hide the thumbnail
-      // Use 2500ms to match the CSS clearing transition duration (2.5s opacity)
-      // Match CSS clearing transition duration
-      backgroundTransitionTimeout = window.scheduleThumbnailHide(
+      revealBackgroundLayer({
         thumbnailEl,
-        crossfadeDelayMs(IMAGE_THUMBNAIL_HIDE_DELAY_MS),
-        () => loadVersion !== backgroundLoadVersion
-      );
+        layerEl: fullEl,
+        layerClasses: ['loaded'],
+        hideDelayMs: IMAGE_THUMBNAIL_HIDE_DELAY_MS,
+        isStale: () => loadVersion !== backgroundLoadVersion
+      });
     });
   };
   fullImg.onerror = function() {
