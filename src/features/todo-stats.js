@@ -297,16 +297,26 @@
 
   // Summary row below the heatmap: 30-day total, day-over-day trend, best
   // day and 7-day average completions per day (issue #1225).
-  function paintSummary(stats) {
+  // Single source of truth for every stats-panel value: [elementId, text].
+  function getStatsPanelEntries(stats) {
+    return [
+      ['todo-stats-today', String(getCompletedToday(stats))],
+      ['todo-stats-week', String(getCompletedThisWeek(stats))],
+      ['todo-stats-current-streak', String(stats.currentStreak)],
+      ['todo-stats-longest-streak', String(stats.longestStreak)],
+      ['todo-stats-total', String(getTodoStatsTotal(stats))],
+      ['todo-stats-trend', formatTodoStatsTrend(getTodoStatsTrend(stats))],
+      ['todo-stats-best-day', formatTodoStatsBestDay(stats)],
+      ['todo-stats-rolling-avg', String(getTodoStatsRollingAverage(7, stats))]
+    ];
+  }
+
+  function paintStatsPanel(stats) {
     const data = stats || loadStats();
-    const total = document.getElementById('todo-stats-total');
-    const trend = document.getElementById('todo-stats-trend');
-    const best = document.getElementById('todo-stats-best-day');
-    const avg = document.getElementById('todo-stats-rolling-avg');
-    if (total) total.textContent = String(getTodoStatsTotal(data));
-    if (trend) trend.textContent = formatTodoStatsTrend(getTodoStatsTrend(data));
-    if (best) best.textContent = formatTodoStatsBestDay(data);
-    if (avg) avg.textContent = String(getTodoStatsRollingAverage(7, data));
+    for (const [id, text] of getStatsPanelEntries(data)) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
   }
 
   function renderStats() {
@@ -316,18 +326,8 @@
     // Read-only render: recalculate in memory for display, never persist here.
     recalculateStreaks(stats);
 
-    const todayEl = document.getElementById('todo-stats-today');
-    const weekEl = document.getElementById('todo-stats-week');
-    const currentStreakEl = document.getElementById('todo-stats-current-streak');
-    const longestStreakEl = document.getElementById('todo-stats-longest-streak');
-
-    if (todayEl) todayEl.textContent = String(getCompletedToday(stats));
-    if (weekEl) weekEl.textContent = String(getCompletedThisWeek(stats));
-    if (currentStreakEl) currentStreakEl.textContent = String(stats.currentStreak);
-    if (longestStreakEl) longestStreakEl.textContent = String(stats.longestStreak);
-
     renderHeatmap(stats);
-    paintSummary(stats);
+    paintStatsPanel(stats);
   }
 
   function isStatsEnabled() {
@@ -376,17 +376,7 @@
     if (!isStatsEnabled()) return false;
     const stats = loadStats();
     recalculateStreaks(stats);
-    const expected = [
-      ['todo-stats-today', getCompletedToday(stats)],
-      ['todo-stats-week', getCompletedThisWeek(stats)],
-      ['todo-stats-current-streak', stats.currentStreak],
-      ['todo-stats-longest-streak', stats.longestStreak],
-      ['todo-stats-total', getTodoStatsTotal(stats)],
-      ['todo-stats-trend', formatTodoStatsTrend(getTodoStatsTrend(stats))],
-      ['todo-stats-best-day', formatTodoStatsBestDay(stats)],
-      ['todo-stats-rolling-avg', String(getTodoStatsRollingAverage(7, stats))]
-    ];
-    return window.panelTextDesynced(expected);
+    return window.panelTextDesynced(getStatsPanelEntries(stats));
   }
 
   window.observeStatsResync({
