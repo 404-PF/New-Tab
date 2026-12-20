@@ -369,7 +369,7 @@ window.i18n.__registerLocale('pt', {
   releaseNotes063ReminderMarkDone: 'Lembretes: "Marcar como concluída" no lembrete de uma tarefa agora conta nas suas estatísticas',
   releaseNotes063RecentSearchesGlass: 'Liquid glass: o painel de pesquisas recentes agora usa o estilo liquid glass',
   releaseNotes063AddAppGlyph: 'Liquid glass: o ícone Adicionar app aparece branco nos dois temas',
-  releaseNotes063FaviconQuality: 'Ícones de apps: os ícones de sites são reamostrados para 128 px suaves antes de entrarem no cache',
+  releaseNotes063FaviconQuality: 'Ícones de apps: os ícones de sites são reamostrados para imagens suavizadas de 128 px antes de entrarem no cache',
   releaseNotes063PomodoroElapsed: 'Pomodoro: alterar a duração de uma fase mantém o tempo decorrido',
   releaseNotes063StartupLoad: 'Inicialização: recursos pouco usados são carregados no primeiro uso, para uma exibição inicial mais rápida',
   releaseNotes062ReminderCompleted: 'Lembretes: lembretes na fila não disparam mais para tarefas que você já concluiu',

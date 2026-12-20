@@ -369,7 +369,7 @@ window.i18n.__registerLocale('es', {
   releaseNotes063ReminderMarkDone: 'Recordatorios: "Marcar como hecho" en el recordatorio de una tarea ahora cuenta en tus estadísticas',
   releaseNotes063RecentSearchesGlass: 'Cristal líquido: el panel de búsquedas recientes ahora usa el estilo cristal líquido',
   releaseNotes063AddAppGlyph: 'Cristal líquido: el icono de añadir aplicación se muestra en blanco en ambos temas',
-  releaseNotes063FaviconQuality: 'Iconos de apps: los iconos de sitios web se remuestrean a 128 px suaves antes de guardarse en caché',
+  releaseNotes063FaviconQuality: 'Iconos de apps: los iconos de sitios web se remuestrean como imágenes suavizadas de 128 px antes de guardarse en caché',
   releaseNotes063PomodoroElapsed: 'Pomodoro: al cambiar la duración de una fase se conserva el tiempo transcurrido',
   releaseNotes063StartupLoad: 'Inicio: las funciones menos usadas se cargan al usarlas por primera vez, para una carga inicial más rápida',
   releaseNotes062ReminderCompleted: 'Recordatorios: los recordatorios pendientes ya no se activan para tareas que ya completaste',
