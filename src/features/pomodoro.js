@@ -259,6 +259,13 @@
     return changed === true;
   }
 
+  function markResumedAsOwner() {
+    state.paused = false;
+    state.pauseReason = null;
+    state.ownerId = TAB_ID;
+    state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
+  }
+
   function updateFocusButtons() {
     const i18n = window.i18n;
     document.querySelectorAll('.todo-focus-btn').forEach(function (focusBtn) {
@@ -663,13 +670,10 @@
     return runLeaderMutation(async function (persisted) {
       state = persisted;
       if (state.paused) {
-        state.paused = false;
-        state.pauseReason = null;
         if (state.timeRemaining > 0) {
           state.deadline = Date.now() + state.timeRemaining * 1000;
         }
-        state.ownerId = TAB_ID;
-        state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
+        markResumedAsOwner();
         _isLeader = true;
         stopCoordinationInterval();
         await saveTimerStateAsync();
@@ -702,11 +706,8 @@
 
       completePhase({ record: false, persist: false });
       if (wasPaused) {
-        state.paused = false;
-        state.pauseReason = null;
         state.deadline = Date.now() + state.timeRemaining * 1000;
-        state.ownerId = TAB_ID;
-        state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
+        markResumedAsOwner();
       }
       await saveTimerStateAsync();
       updateWidget();
@@ -947,10 +948,7 @@
       state.timeRemaining = getPhaseDuration(state.phase);
       state.appliedPhaseDuration = state.timeRemaining;
       state.deadline = Date.now() + state.timeRemaining * 1000;
-      state.paused = false;
-      state.pauseReason = null;
-      state.ownerId = TAB_ID;
-      state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
+      markResumedAsOwner();
       await saveTimerStateAsync();
       updateWidget();
       startInterval();
@@ -1010,11 +1008,8 @@
           await saveTimerStateAsync();
           updateWidget();
         } else if (!document.hidden && state.paused && state.pauseReason === 'visibility') {
-          state.paused = false;
-          state.pauseReason = null;
           state.deadline = Date.now() + state.timeRemaining * 1000;
-          state.ownerId = TAB_ID;
-          state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
+          markResumedAsOwner();
           await saveTimerStateAsync();
           updateWidget();
           startInterval();
