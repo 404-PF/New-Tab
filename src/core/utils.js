@@ -301,6 +301,16 @@
     }
   }
 
+  // Shared quota-exceeded recovery: warn, then free space so later caches succeed.
+  const recoverFromIconCacheQuota = (cache) => {
+    console.warn('localStorage quota exceeded, cannot cache icon');
+    try {
+      cache.pruneIconCache();
+    } catch (pruneError) {
+      console.warn('Failed to prune icon cache after quota error:', pruneError);
+    }
+  };
+
   const iconCache = {
     // Fetch an icon and convert to data URL
     async fetchIconAsDataUrl(iconUrl) {
@@ -346,12 +356,7 @@
         };
         const persisted = localStorage.setItem(cacheKey, JSON.stringify(cacheEntry));
         if (persisted === false) { // NOSONAR
-          console.warn('localStorage quota exceeded, cannot cache icon');
-          try {
-            this.pruneIconCache();
-          } catch (error) {
-            console.warn('Failed to prune icon cache after quota error:', error);
-          }
+          recoverFromIconCacheQuota(this);
           return false;
         }
         return true;
@@ -362,13 +367,7 @@
           error.code === 22
         );
         if (isQuotaError) {
-          console.warn('localStorage quota exceeded, cannot cache icon');
-          // Free space so subsequent caches succeed
-          try {
-            this.pruneIconCache();
-          } catch (pruneError) {
-            console.warn('Failed to prune icon cache after quota error:', pruneError);
-          }
+          recoverFromIconCacheQuota(this);
         } else {
           console.warn('Failed to cache icon:', error);
         }
