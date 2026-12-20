@@ -403,6 +403,17 @@ async function evaluateDueReminders(todos, notified, snoozedUntil, warnedInvalid
   return { updated: pending.length > 0, warnedUpdated };
 }
 
+// Single place that builds the reminder persist payload. `warned` is omitted
+// (undefined) on exits that never touched warnedInvalidDueDates, and the snooze
+// map is written only when `snoozeDirty` is set.
+async function persistReminderState({ dirty, notified, warned, snoozedUntil, snoozeDirty }) {
+  if (!dirty) return;
+  const payload = { todoReminderNotified: notified };
+  if (warned !== undefined) payload.warnedInvalidDueDates = warned;
+  if (snoozeDirty) payload.todoReminderSnoozedUntil = snoozedUntil;
+  await setToStorage(payload);
+}
+
 async function runReminderCheck(todosJson, options = {}) {
   const keys = [
     'todoReminderEnabled',
@@ -433,31 +444,40 @@ async function runReminderCheck(todosJson, options = {}) {
   const notified = syncResult.notified;
   const resetApplied = syncResult.resetApplied;
   const syncSnoozeUpdated = syncResult.snoozeUpdated;
-  const syncSnoozeUpdates = syncSnoozeUpdated ? { todoReminderSnoozedUntil: snoozedUntil } : {};
-
   if (String(data.todoReminderEnabled) !== 'true') {
-    if (resetApplied || syncSnoozeUpdated) {
-      await setToStorage({ todoReminderNotified: notified, ...syncSnoozeUpdates });
-    }
+    await persistReminderState({
+      dirty: resetApplied || syncSnoozeUpdated,
+      notified,
+      snoozedUntil,
+      snoozeDirty: syncSnoozeUpdated
+    });
     return;
   }
   const warnedInvalidDueDates = data.warnedInvalidDueDates || {};
   if (!Array.isArray(todos)) {
-    if (resetApplied || syncSnoozeUpdated) {
-      await setToStorage({ todoReminderNotified: notified, warnedInvalidDueDates, ...syncSnoozeUpdates });
-    }
+    await persistReminderState({
+      dirty: resetApplied || syncSnoozeUpdated,
+      notified,
+      warned: warnedInvalidDueDates,
+      snoozedUntil,
+      snoozeDirty: syncSnoozeUpdated
+    });
     return;
   }
 
   const staleNotifiedUpdated = pruneStaleNotified(notified, todos);
   const staleWarnedUpdated = pruneStaleWarned(warnedInvalidDueDates, todos);
   const staleSnoozeUpdated = pruneStaleSnoozes(snoozedUntil, todos);
-  const snoozeUpdates = staleSnoozeUpdated || syncSnoozeUpdated ? { todoReminderSnoozedUntil: snoozedUntil } : {};
+  const snoozeDirty = staleSnoozeUpdated || syncSnoozeUpdated;
 
   if (todos.length === 0) {
-    if (staleNotifiedUpdated || staleWarnedUpdated || staleSnoozeUpdated || syncSnoozeUpdated || resetApplied) {
-      await setToStorage({ todoReminderNotified: notified, warnedInvalidDueDates, ...snoozeUpdates });
-    }
+    await persistReminderState({
+      dirty: staleNotifiedUpdated || staleWarnedUpdated || snoozeDirty || resetApplied,
+      notified,
+      warned: warnedInvalidDueDates,
+      snoozedUntil,
+      snoozeDirty
+    });
     return;
   }
 
@@ -469,17 +489,19 @@ async function runReminderCheck(todosJson, options = {}) {
   // notification and stores any marks rolled back after a failed creation,
   // keeping those reminders retryable; if the write itself fails, the durable
   // PENDING_NOTIFIED_MARK still retries them on the next check.
-  if (
-    reminderResult.updated ||
-    staleNotifiedUpdated ||
-    staleWarnedUpdated ||
-    staleSnoozeUpdated ||
-    syncSnoozeUpdated ||
-    reminderResult.warnedUpdated ||
-    resetApplied
-  ) {
-    await setToStorage({ todoReminderNotified: notified, warnedInvalidDueDates, ...snoozeUpdates });
-  }
+  await persistReminderState({
+    dirty:
+      reminderResult.updated ||
+      staleNotifiedUpdated ||
+      staleWarnedUpdated ||
+      snoozeDirty ||
+      reminderResult.warnedUpdated ||
+      resetApplied,
+    notified,
+    warned: warnedInvalidDueDates,
+    snoozedUntil,
+    snoozeDirty
+  });
 }
 
 /**
