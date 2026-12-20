@@ -426,8 +426,8 @@
     return `${Math.abs(lat).toFixed(2)}°${ns}, ${Math.abs(lon).toFixed(2)}°${ew}`;
   }
 
-  // Auto-location labels are coordinates and are not persisted, so they are
-  // rebuilt from the in-session coordinates when a cache entry is rendered.
+  // Auto-location labels are rebuilt from the persisted rounded (~1 km) coordinates
+  // when a cache entry is rendered.
   function getCacheLocationName(cache) {
     if (cache.locationName) return cache.locationName;
     const coords = getCacheCoords(cache);
