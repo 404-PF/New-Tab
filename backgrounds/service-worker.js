@@ -23,7 +23,7 @@ const SNOOZE_ALARM_PREFIX = 'todoSnooze_';
 // Shared recurrence step math (classic script). No-op in tests, where
 // tests/setup.js injects it before the worker is evaluated.
 if (typeof importScripts === 'function') importScripts('../src/core/recurrence.js');
-const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, stepRecurrence } = globalThis.TodoRecurrence;
+const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, isSameCalendarDate, stepRecurrence } = globalThis.TodoRecurrence;
 
 // dueDate is written as a local YYYY-MM-DD string, but
 // legacy or hand-edited todos may hold other shapes. Accept only that format and
@@ -53,7 +53,7 @@ function parseDueDate(dueDate, dueTime, { allowGap = false } = {}) {
   // round-tripping the components.
   const date = new Date(year, month - 1, day, hours, minutes, seconds);
   date.setMilliseconds(milliseconds);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+  if (!isSameCalendarDate(date, year, month, day)) return null;
   // A wall-clock time skipped by a DST spring-forward (e.g. 02:30) is silently
   // moved forward by the engine; reject it rather than report the shifted time.
   // Reminders opt in via allowGap so the due instant still fires (at the shifted time).

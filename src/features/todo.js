@@ -63,7 +63,7 @@
   const STAGGER_DELAY = 0.05; // seconds between each item
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const MAX_SUBTASKS = 50;
-  const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, shiftMonthClamped, stepRecurrence } = window.TodoRecurrence;
+  const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, isSameCalendarDate, shiftMonthClamped, stepRecurrence } = window.TodoRecurrence;
   const DUE_TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
   // DOM elements
@@ -390,7 +390,7 @@
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const [year, month, day] = value.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    return isSameCalendarDate(date, year, month, day);
   }
 
   function parseLocalDate(dateString) {
@@ -429,10 +429,7 @@
 
   function buildLocalDate(year, month, day) {
     const date = new Date(year, month - 1, day);
-    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
-      return null;
-    }
-    return date;
+    return isSameCalendarDate(date, year, month, day) ? date : null;
   }
 
   function weekdayIndexFromPhrase(token) {
