@@ -521,6 +521,18 @@
     );
   }
 
+  function warnUnsaved(err) {
+    if (arguments.length) {
+      console.warn('Focus session was not saved to focus stats:', err);
+    } else {
+      console.warn('Focus session was not saved to focus stats.');
+    }
+  }
+
+  function shouldRecordPhase(opts) {
+    return !opts || opts.record !== false;
+  }
+
   function tryRecordWorkSession(todoId) {
     try {
       const minutes = Math.round(getPhaseDuration(PHASES.WORK) / 60);
@@ -531,12 +543,12 @@
         const recorded = window.recordPomodoroSession(detail);
         if (recorded && typeof recorded.then === 'function') {
           recorded.then((saved) => {
-            if (saved === false) console.warn('Focus session was not saved to focus stats.');
+            if (saved === false) warnUnsaved();
           }).catch((err) => {
-            console.warn('Focus session was not saved to focus stats:', err);
+            warnUnsaved(err);
           });
         } else if (recorded === false) {
-          console.warn('Focus session was not saved to focus stats.');
+          warnUnsaved();
         }
       } else {
         try {
@@ -549,7 +561,7 @@
   }
 
   function advancePhase(opts) {
-    const shouldRecord = !opts || opts.record !== false;
+    const shouldRecord = shouldRecordPhase(opts);
     const nextPhase = getNextPhase(shouldRecord);
     state.phase = nextPhase;
     state.timeRemaining = getPhaseDuration(nextPhase);
@@ -563,7 +575,7 @@
 
   function onPhaseComplete(opts) {
     if (!state.active || !_isLeader) return;
-    const shouldRecord = !opts || opts.record !== false;
+    const shouldRecord = shouldRecordPhase(opts);
     const isWork = state.phase === PHASES.WORK;
     const i18n = window.i18n;
     if (isWork) {
