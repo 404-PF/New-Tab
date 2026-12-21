@@ -601,9 +601,15 @@
 
   // Mirrors AppGridStorage.saveCustomApps: a url must be a string that the
   // shared normalizer accepts. Fails closed if the normalizer is unavailable.
+  // A custom app needs a non-blank string name, or a string nameKey when name is omitted.
+  function hasValidCustomAppName(item) {
+    if (item.name === undefined) return typeof item.nameKey === 'string';
+    return typeof item.name === 'string' && item.name.trim() !== '';
+  }
+
   function isValidCustomAppEntry(item) {
     if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
-    if (item.name !== undefined && typeof item.name !== 'string') return false;
+    if (!hasValidCustomAppName(item)) return false;
     if (!Object.prototype.hasOwnProperty.call(item, 'url')) return true;
     if (typeof item.url !== 'string') return false;
     if (typeof window.normalizeCustomAppUrl !== 'function') return false;
@@ -630,9 +636,24 @@
     return validator(conversation);
   }
 
+  // Drops the invalid name from entries that have a string nameKey to fall back
+  // on, and drops entries with no usable name, so the backup passes import.
+  function sanitizeCustomAppsForExport(apps) {
+    return apps.flatMap(function (item) {
+      if (typeof item !== 'object' || item === null || hasValidCustomAppName(item)) return [item];
+      if (typeof item.nameKey !== 'string') return [];
+      const copy = Object.assign({}, item);
+      delete copy.name;
+      return [copy];
+    });
+  }
+
   function sanitizeExportValue(key, value) {
     if (key === 'appFolders' && Array.isArray(value)) {
       return value.filter(isValidFolderEntry);
+    }
+    if (key === 'customApps' && Array.isArray(value)) {
+      return sanitizeCustomAppsForExport(value);
     }
     return value;
   }
