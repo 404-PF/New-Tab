@@ -89,9 +89,10 @@ describe('DataManager backup validation', () => {
 
   it('rejects customApps entries whose url would be rejected by the URL normalizer', () => {
     const validate = (customApps) => window.DataManager.validateImportData({ version: 1, data: { customApps } });
+    expect(validate([{ id: 'x', name: 'X', url: 'javascript:alert(1)' }]).valid).toBe(false);
+    expect(validate([{ id: 'x', name: 'X', url: 'data:text/html,<script>alert(1)</script>' }]).valid).toBe(false);
+    expect(validate([{ id: 'x', name: 'X', url: 42 }]).valid).toBe(false);
     expect(validate([{ id: 'x', url: 'javascript:alert(1)' }]).valid).toBe(false);
-    expect(validate([{ id: 'x', url: 'data:text/html,<script>alert(1)</script>' }]).valid).toBe(false);
-    expect(validate([{ id: 'x', url: 42 }]).valid).toBe(false);
     expect(validate([{ id: 'x', name: 'X', url: 'https://example.com' }]).valid).toBe(true);
   });
 
@@ -100,9 +101,11 @@ describe('DataManager backup validation', () => {
     expect(validate([{ id: 'a1', name: 42, url: 'https://example.com' }]).valid).toBe(false);
     expect(validate([{ id: 'a1', name: { x: 1 }, url: 'https://example.com' }]).valid).toBe(false);
     expect(validate([{ id: 'a1', name: '   ', url: 'https://example.com' }]).valid).toBe(false);
-    expect(validate([{ id: 'a1', url: 'https://example.com' }]).valid).toBe(false);
+    expect(validate([{ id: 'a1', nameKey: '  ', url: 'https://example.com' }]).valid).toBe(false);
     expect(validate([{ id: 'a1', nameKey: 42, url: 'https://example.com' }]).valid).toBe(false);
     expect(validate([{ id: 'a1', nameKey: 'weather', url: 'https://example.com' }]).valid).toBe(true);
+    expect(validate([{ id: 'a1', url: 'https://example.com' }]).valid).toBe(true);
+    expect(validate([{ id: 'a1', url: 'javascript:alert(1)' }]).valid).toBe(false);
     expect(validate([{ id: 'a1', name: 'Docs', url: 'https://example.com' }]).valid).toBe(true);
   });
 
@@ -112,12 +115,16 @@ describe('DataManager backup validation', () => {
       { id: 'bad-num', name: 42, nameKey: 'weather', url: 'https://example.com' },
       { id: 'bad-blank', name: '  ', url: 'https://example.com' },
       { id: 'no-name', url: 'https://example.com' },
-      { id: 'good', name: 'Docs', url: 'https://example.com' }
+      { id: 'good', name: 'Docs', url: 'https://example.com' },
+      null,
+      'stray-string'
     ]));
     const exported = await exportDataForTest();
     const ids = exported.data.customApps.map(app => app.id);
-    expect(ids).toEqual(['bad-num', 'good']);
+    expect(ids).toEqual(['bad-null', 'bad-num', 'bad-blank', 'no-name', 'good']);
     expect(exported.data.customApps[0]).not.toHaveProperty('name');
+    expect(exported.data.customApps[1]).not.toHaveProperty('name');
+    expect(exported.data.customApps[2]).not.toHaveProperty('name');
     expect(window.DataManager.validateImportData(exported).valid).toBe(true);
   });
 

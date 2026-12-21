@@ -599,14 +599,19 @@
     return true;
   }
 
-  // Mirrors AppGridStorage.saveCustomApps: a url must be a string that the
-  // shared normalizer accepts. Fails closed if the normalizer is unavailable.
-  // A custom app needs a non-blank string name, or a string nameKey when name is omitted.
-  function hasValidCustomAppName(item) {
-    if (item.name === undefined) return typeof item.nameKey === 'string';
-    return typeof item.name === 'string' && item.name.trim() !== '';
+  function isNonBlankString(value) {
+    return typeof value === 'string' && value.trim() !== '';
   }
 
+  // A present name must be a non-blank string. Without a name, a present nameKey
+  // must be a non-blank string; entries with neither are allowed.
+  function hasValidCustomAppName(item) {
+    if (item.name !== undefined) return isNonBlankString(item.name);
+    return item.nameKey === undefined || isNonBlankString(item.nameKey);
+  }
+
+  // Mirrors AppGridStorage.saveCustomApps: a url must be a string that the
+  // shared normalizer accepts. Fails closed if the normalizer is unavailable.
   function isValidCustomAppEntry(item) {
     if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
     if (!hasValidCustomAppName(item)) return false;
@@ -636,14 +641,15 @@
     return validator(conversation);
   }
 
-  // Drops the invalid name from entries that have a string nameKey to fall back
-  // on, and drops entries with no usable name, so the backup passes import.
+  // Drops non-object entries and strips invalid name/nameKey fields so the backup
+  // passes import. Entries are kept; an invalid name falls back to nameKey when valid.
   function sanitizeCustomAppsForExport(apps) {
     return apps.flatMap(function (item) {
-      if (typeof item !== 'object' || item === null || hasValidCustomAppName(item)) return [item];
-      if (typeof item.nameKey !== 'string') return [];
+      if (typeof item !== 'object' || item === null) return [];
+      if (hasValidCustomAppName(item)) return [item];
       const copy = Object.assign({}, item);
       delete copy.name;
+      if (!isNonBlankString(copy.nameKey)) delete copy.nameKey;
       return [copy];
     });
   }
