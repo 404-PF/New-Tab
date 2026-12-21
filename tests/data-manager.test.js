@@ -87,6 +87,14 @@ describe('DataManager backup validation', () => {
     expect(window.DataManager.validateImportData({ version: 2, data: {} }).valid).toBe(false);
   });
 
+  it('rejects customApps entries whose url would be rejected by the URL normalizer', () => {
+    const validate = (customApps) => window.DataManager.validateImportData({ version: 1, data: { customApps } });
+    expect(validate([{ id: 'x', url: 'javascript:alert(1)' }]).valid).toBe(false);
+    expect(validate([{ id: 'x', url: 'data:text/html,<script>alert(1)</script>' }]).valid).toBe(false);
+    expect(validate([{ id: 'x', url: 42 }]).valid).toBe(false);
+    expect(validate([{ id: 'x', url: 'https://example.com' }]).valid).toBe(true);
+  });
+
   it('requires AIStore-compatible AI conversation fields', () => {
     const validConversation = {
       id: 'conv-1',
