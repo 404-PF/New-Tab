@@ -1,31 +1,32 @@
 // src/core/version.js - Centralized version management
 
-function getCurrentVersion() {
+function readManifest(errorMessage) {
   try {
     if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function') {
-      return chrome.runtime.getManifest().version || null;
+      const manifest = chrome.runtime.getManifest();
+      if (!manifest) {
+        throw new Error('Manifest is unavailable');
+      }
+      return manifest;
     }
   } catch (error) {
-    console.error('Failed to read extension version from manifest:', error);
+    console.error(errorMessage, error);
   }
 
   return null;
 }
 
-function getDisplayVersion() {
-  try {
-    if (typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.getManifest === 'function') {
-      const manifest = chrome.runtime.getManifest();
-      if (manifest && typeof manifest.version_name === 'string' && manifest.version_name.trim() !== '') {
-        return manifest.version_name.trim();
-      }
-      return manifest.version || null;
-    }
-  } catch (error) {
-    console.error('Failed to read extension display version from manifest:', error);
-  }
+function getCurrentVersion() {
+  const manifest = readManifest('Failed to read extension version from manifest:');
+  return manifest?.version || null;
+}
 
-  return null;
+function getDisplayVersion() {
+  const manifest = readManifest('Failed to read extension display version from manifest:');
+  if (typeof manifest?.version_name === 'string' && manifest.version_name.trim() !== '') {
+    return manifest.version_name.trim();
+  }
+  return manifest?.version || null;
 }
 
 const CURRENT_VERSION = getCurrentVersion();
