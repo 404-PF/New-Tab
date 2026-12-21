@@ -599,6 +599,16 @@
     return true;
   }
 
+  // Mirrors AppGridStorage.saveCustomApps: a url must be a string that the
+  // shared normalizer accepts. Fails closed if the normalizer is unavailable.
+  function isValidCustomAppEntry(item) {
+    if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
+    if (!Object.prototype.hasOwnProperty.call(item, 'url')) return true;
+    if (typeof item.url !== 'string') return false;
+    if (typeof window.normalizeCustomAppUrl !== 'function') return false;
+    return window.normalizeCustomAppUrl(item.url) !== null;
+  }
+
   function isValidFolderEntry(folder) {
     if (typeof folder !== 'object' || folder === null || Array.isArray(folder)) return false;
     if (typeof folder.id !== 'string' || folder.id.trim() === '') return false;
@@ -713,7 +723,7 @@
     mottoEnabled: function (v) { return typeof v === 'boolean'; },
     searchBoxEnabled: function (v) { return typeof v === 'boolean'; },
     appOrder: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
-    customApps: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'object' && item !== null && typeof item.id === 'string'; }); },
+    customApps: function (v) { return Array.isArray(v) && v.every(isValidCustomAppEntry); },
     appFolders: function (v) { return Array.isArray(v) && v.every(isValidFolderEntry); },
     hiddenDefaultApps: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
     openAppsInNewTab: function (v) { return typeof v === 'boolean'; },
