@@ -20,6 +20,11 @@
     return date;
   }
 
+  // False when `date` rolled over (e.g. new Date(2026, 1, 31) lands in March).
+  function isSameCalendarDate(date, year, month, day) {
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }
+
   // Advances `date` in place by one recurrence step. Unknown values are a no-op.
   function stepRecurrence(date, recurrence, anchorDay) {
     if (recurrence === 'daily') {
@@ -35,6 +40,7 @@
   root.TodoRecurrence = Object.freeze({
     RECURRENCE_VALUES,
     isValidRecurrenceAnchorDay,
+    isSameCalendarDate,
     shiftMonthClamped,
     stepRecurrence
   });
