@@ -189,4 +189,24 @@ describe('simple-mode', () => {
     expect(videoEl.dataset.simpleModePaused).toBe('true');
     expect(playSpy).not.toHaveBeenCalled();
   });
+
+  it('setSimpleMode persists, applies, and reports only failed writes', () => {
+    const persistSpy = vi.fn((key, value) => {
+      localStorage.setItem(key, String(value));
+      return true;
+    });
+    const reportSpy = vi.fn(() => true);
+    window.persistSetting = persistSpy;
+    window.reportFeatureToggleSaveError = reportSpy;
+
+    window.setSimpleMode(true);
+    expect(persistSpy).toHaveBeenCalledWith('simpleMode', true);
+    expect(document.body.classList.contains('simple-mode')).toBe(true);
+    expect(reportSpy).not.toHaveBeenCalled();
+
+    persistSpy.mockImplementationOnce(() => false);
+    window.setSimpleMode(false);
+    expect(reportSpy).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('simple-mode-checkbox').checked).toBe(true);
+  });
 });

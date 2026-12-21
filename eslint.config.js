@@ -84,6 +84,7 @@ const srcGlobals = {
   openAddAppModal: 'readonly',
   applySimpleMode: 'readonly',
   loadSimpleMode: 'readonly',
+  setSimpleMode: 'readonly',
   applyFocusMode: 'readonly',
   loadFocusMode: 'readonly',
   resolveTheme: 'readonly',

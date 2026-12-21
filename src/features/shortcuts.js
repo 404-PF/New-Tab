@@ -581,6 +581,10 @@
   function toggleSimpleMode() {
     const checkbox = document.getElementById('simple-mode-checkbox');
     if (checkbox) {
+      if (typeof window.setSimpleMode === 'function') {
+        window.setSimpleMode(!checkbox.checked);
+        return;
+      }
       checkbox.checked = !checkbox.checked;
       const persisted = persistToggleOrFallback('simpleMode', checkbox.checked);
       if (typeof window.applySimpleMode === 'function') {
