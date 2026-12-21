@@ -603,6 +603,7 @@
   // shared normalizer accepts. Fails closed if the normalizer is unavailable.
   function isValidCustomAppEntry(item) {
     if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
+    if (item.name !== undefined && typeof item.name !== 'string') return false;
     if (!Object.prototype.hasOwnProperty.call(item, 'url')) return true;
     if (typeof item.url !== 'string') return false;
     if (typeof window.normalizeCustomAppUrl !== 'function') return false;

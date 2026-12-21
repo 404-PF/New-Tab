@@ -95,6 +95,13 @@ describe('DataManager backup validation', () => {
     expect(validate([{ id: 'x', url: 'https://example.com' }]).valid).toBe(true);
   });
 
+  it('rejects customApps entries whose name is not a string', () => {
+    const validate = (customApps) => window.DataManager.validateImportData({ version: 1, data: { customApps } });
+    expect(validate([{ id: 'a1', name: 42, url: 'https://example.com' }]).valid).toBe(false);
+    expect(validate([{ id: 'a1', name: { x: 1 }, url: 'https://example.com' }]).valid).toBe(false);
+    expect(validate([{ id: 'a1', name: 'Docs', url: 'https://example.com' }]).valid).toBe(true);
+  });
+
   it('requires AIStore-compatible AI conversation fields', () => {
     const validConversation = {
       id: 'conv-1',

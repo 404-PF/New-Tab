@@ -606,7 +606,8 @@ const AppGridState = {
     if (app.nameKey && window.i18n && typeof window.i18n.t === 'function') {
       return window.i18n.t(app.nameKey);
     }
-    return app.name || app.nameKey || '';
+    const name = app.name || app.nameKey || '';
+    return typeof name === 'string' ? name : String(name);
   },
 
   // Collation follows the selected UI language so translated names sort by
