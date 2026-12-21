@@ -581,7 +581,7 @@
   function toggleSimpleMode() {
     const checkbox = document.getElementById('simple-mode-checkbox');
     if (checkbox) {
-      if (typeof window.setSimpleMode === 'function') {
+      if (typeof window.setSimpleMode === 'function' && typeof window.persistSetting === 'function') {
         window.setSimpleMode(!checkbox.checked);
         return;
       }
