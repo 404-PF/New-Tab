@@ -603,10 +603,16 @@ const AppGridState = {
   // the single source of truth: app-manager.js and app-folders.js delegate
   // here so sort order can never drift from the displayed names.
   getAppDisplayName(app) {
-    if (app.nameKey && window.i18n && typeof window.i18n.t === 'function') {
+    if (typeof app.nameKey === 'string' && app.nameKey && window.i18n && typeof window.i18n.t === 'function') {
       return window.i18n.t(app.nameKey);
     }
-    return app.name || app.nameKey || '';
+    const name = app.name || app.nameKey || '';
+    if (typeof name === 'string') return name;
+    try {
+      return String(name);
+    } catch {
+      return '';
+    }
   },
 
   // Collation follows the selected UI language so translated names sort by

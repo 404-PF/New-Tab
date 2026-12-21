@@ -1063,6 +1063,17 @@ describe('renderAllApps order validation', () => {
   });
 });
 
+describe('getAppDisplayName with stored non-string names', () => {
+  it('returns a string that escapeHtml can render', () => {
+    const numericKey = window.AppGridState.getAppDisplayName({ id: 'a', nameKey: 42 });
+    const numericName = window.AppGridState.getAppDisplayName({ id: 'b', name: 42 });
+    expect(numericKey).toBe('42');
+    expect(numericName).toBe('42');
+    expect(() => window.escapeHtml(numericKey)).not.toThrow();
+    expect(() => window.escapeHtml(numericName)).not.toThrow();
+  });
+});
+
 describe('__appGridState', () => {
   beforeEach(() => {
     window.__appGridState.reset();
