@@ -32,17 +32,22 @@ function initSimpleMode() {
   if (!checkbox || !toggleContainer) return;
   
   checkbox.addEventListener('change', function() {
-    const persisted = window.persistSetting('simpleMode', this.checked);
-    // Re-apply either way: after a rejected write it restores the checkbox to
-    // the rolled-back value instead of leaving it desynced.
-    applySimpleMode();
-    if (!persisted) window.reportFeatureToggleSaveError();
+    setSimpleMode(this.checked);
   });
   
   applySimpleMode();
+}
+
+function setSimpleMode(enabled) {
+  const persisted = window.persistSetting('simpleMode', enabled);
+  // Re-apply either way: after a rejected write it restores the checkbox to
+  // the rolled-back value instead of leaving it desynced.
+  applySimpleMode();
+  if (!persisted) window.reportFeatureToggleSaveError();
 }
 
 window.onDomReady(initSimpleMode);
 
 window.applySimpleMode = applySimpleMode;
 window.loadSimpleMode = loadSimpleMode;
+window.setSimpleMode = setSimpleMode;
