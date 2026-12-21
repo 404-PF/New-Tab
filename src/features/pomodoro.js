@@ -8,15 +8,7 @@
   const LEASE_DURATION_MS = 5000;
   const LEADERSHIP_LOCK_NAME = 'pomodoro-leadership';
   function generateTabId() {
-    if (typeof crypto.randomUUID === 'function') {
-      return 'pomodoro-' + crypto.randomUUID();
-    }
-
-    const randomBytes = new Uint8Array(16);
-    crypto.getRandomValues(randomBytes);
-    return 'pomodoro-' + Array.from(randomBytes, function (byte) {
-      return byte.toString(16).padStart(2, '0');
-    }).join('');
+    return 'pomodoro-' + window.generateUuidV4();
   }
 
   const TAB_ID = generateTabId();
