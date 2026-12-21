@@ -220,23 +220,6 @@
     return window.pickScheduledSide(currentMinutes, dayMinutes, nightMinutes, 'day', 'night');
   }
 
-  function shuffleArray(arr) {
-    const copy = arr.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const randomValue = new Uint32Array(1);
-      const range = i + 1;
-      const maxUnbiasedValue = Math.floor(0x100000000 / range) * range;
-      do {
-        crypto.getRandomValues(randomValue);
-      } while (randomValue[0] >= maxUnbiasedValue);
-      const j = randomValue[0] % range;
-      const tmp = copy[i];
-      copy[i] = copy[j];
-      copy[j] = tmp;
-    }
-    return copy;
-  }
-
   let shuffledPool = [];
   let poolIndex = 0;
   // The rotation advance whose homepageBg write has not settled yet, plus the
@@ -253,7 +236,7 @@
     if (pool.length === 0) return null;
 
     if (shuffledPool.length === 0 || poolChanged(pool)) {
-      shuffledPool = shuffleArray(pool);
+      shuffledPool = window.secureShuffle(pool);
       poolIndex = 0;
     }
 
@@ -336,7 +319,7 @@
     const pool = getActivePool();
     if (pool.length === 0) return true;
     if (shuffledPool.length === 0 || poolChanged(pool)) {
-      shuffledPool = shuffleArray(pool);
+      shuffledPool = window.secureShuffle(pool);
       poolIndex = 0;
     }
     skipShownBackgroundOnNextAdvance();
@@ -401,7 +384,7 @@
       // advanceOnceOnLoad(), never here — startRotation() also runs for
       // settings changes, picker edits, and imports, which must not
       // advance until the next load.
-      shuffledPool = shuffleArray(pool);
+      shuffledPool = window.secureShuffle(pool);
       poolIndex = 0;
       return;
     }
@@ -425,7 +408,7 @@
       }, intervalMs, false, false);
     }
 
-    shuffledPool = shuffleArray(pool);
+    shuffledPool = window.secureShuffle(pool);
     poolIndex = 0;
   }
 

@@ -1028,6 +1028,24 @@
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
+  // Fisher-Yates over crypto.getRandomValues with rejection sampling; returns a shuffled copy.
+  function secureShuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const randomValue = new Uint32Array(1);
+      const range = i + 1;
+      const maxUnbiasedValue = Math.floor(0x100000000 / range) * range;
+      do {
+        crypto.getRandomValues(randomValue);
+      } while (randomValue[0] >= maxUnbiasedValue);
+      const j = randomValue[0] % range;
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
   // Parse "HH:MM" string into minutes since midnight
   function parseTimeMinutes(timeStr) {
     const parts = String(timeStr).split(':');
@@ -1061,6 +1079,7 @@
   // Make utilities available globally
   window.isImeComposingKeyEvent = isImeComposingKeyEvent;
   window.generateUuidV4 = generateUuidV4;
+  window.secureShuffle = secureShuffle;
   window.formatLocalDateISO = formatLocalDateISO;
   window.parseTimeMinutes = parseTimeMinutes;
   window.pickScheduledSide = pickScheduledSide;

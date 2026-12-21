@@ -27,23 +27,13 @@
 
   const t = window.gamesHelpers?.t || function (key) { return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(key) : key; };
 
-  function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(window.GameRegistry.secureRandom() * (i + 1));
-      const tmp = arr[i];
-      arr[i] = arr[j];
-      arr[j] = tmp;
-    }
-    return arr;
-  }
-
   // ===================== Game Logic =====================
 
   function createCards() {
     const selected = EMOJIS.slice(0, PAIRS);
     const pairs = selected.concat(selected);
-    shuffle(pairs);
-    return pairs.map(function (emoji, idx) {
+    const shuffled = window.secureShuffle(pairs);
+    return shuffled.map(function (emoji, idx) {
       return {
         id: idx,
         emoji: emoji,
