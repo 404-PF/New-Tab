@@ -594,9 +594,8 @@
     return { deltaSessions: ds, deltaMinutes: dm, direction: dir };
   }
   window.getPomodoroTrend = getPomodoroTrend;
-  // Boot last: the initial paint() reads the window.* helpers assigned above
-  // (getPomodoroTotalFormatted, getPomodoroTrend, ...), so it must not run
-  // before they exist.
+  // paint() calls the local helpers directly, so it does not depend on the
+  // window.* assignments above; those exist for external consumers.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
