@@ -1090,7 +1090,7 @@
     if (isReady()) {
       open();
     } else if (window.loadFeatureScript) {
-      window.loadFeatureScript(source).then(open).catch(function (error) {
+      window.loadFeatureScript(source).then(open, function (error) {
         console.error('Failed to load ' + label + ':', error);
       });
     }
