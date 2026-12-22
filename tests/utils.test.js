@@ -108,7 +108,7 @@ describe('URL validation', () => {
     expect(result.status).toBe('valid');
   });
 
-  it.each(['node.js tutorial', 'best laptop 2.0 review', 'what is 3.14', 'Mr. Smith', 'exa mple.com'])(
+  it.each(['node.js tutorial', 'best laptop 2.0 review', 'what is 3.14', 'Mr. Smith', 'exa mple.com', 'mailto:foo bar@example.com'])(
     'treats dotted input with whitespace as a search query: %s',
     (input) => {
       expect(validateUrl(input).status).toBe('undetectable');
