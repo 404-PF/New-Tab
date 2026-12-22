@@ -117,6 +117,20 @@ const AIStore = (function() {
     return 'conv_' + Date.now() + '_' + randomSuffix;
   }
 
+  /** Ensure every message has a stable id so the renderer can update
+   *  individual messages in place instead of rebuilding the whole list. */
+  function ensureMessageIds(conversations) {
+    conversations.forEach(conversation => {
+      if (Array.isArray(conversation.messages)) {
+        conversation.messages.forEach(message => {
+          if (!message.id) {
+            message.id = generateId();
+          }
+        });
+      }
+    });
+  }
+
   function createNewConversation() {
     return {
       id: generateId(),
@@ -331,17 +345,7 @@ const AIStore = (function() {
 
       state.conversations = valid;
 
-      // Ensure every message has a stable id so the renderer can update
-      // individual messages in place instead of rebuilding the whole list.
-      state.conversations.forEach(conversation => {
-        if (Array.isArray(conversation.messages)) {
-          conversation.messages.forEach(message => {
-            if (!message.id) {
-              message.id = generateId();
-            }
-          });
-        }
-      });
+      ensureMessageIds(state.conversations);
 
       // A request interrupted mid-stream persists isStreaming: true and no
       // live request owns it after a restart, so clear that transient flag
@@ -428,15 +432,7 @@ const AIStore = (function() {
       return false;
     }
 
-    conversations.forEach(conversation => {
-      if (Array.isArray(conversation.messages)) {
-        conversation.messages.forEach(message => {
-          if (!message.id) {
-            message.id = generateId();
-          }
-        });
-      }
-    });
+    ensureMessageIds(conversations);
 
     state.conversations = conversations;
     if (!state.conversations.some(conversation => conversation.id === state.currentConversationId)) {
