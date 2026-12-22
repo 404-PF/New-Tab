@@ -329,7 +329,7 @@
   // to a dash instead of throwing; the panel repaints once every bootstrap
   // script has run (see the bootstrapComplete listener in boot()).
   function formatMinutesByTodo() {
-    const agg = window.getPomodoroMinutesByTodoThisWeek();
+    const agg = getPomodoroMinutesByTodoThisWeek();
     const ids = Object.keys(agg);
     if (ids.length === 0 || typeof window.loadTodos !== 'function') return '—';
     let todos;
@@ -342,7 +342,7 @@
     ids.forEach(function (id) {
       const todo = todos.find(function (entry) { return entry && String(entry.id) === id; });
       if (!todo || typeof todo.text !== 'string' || !todo.text) return;
-      parts.push(todo.text + ': ' + window.formatPomodoroDuration(agg[id]));
+      parts.push(todo.text + ': ' + formatPomodoroDuration(agg[id]));
     });
     if (parts.length === 0) return '—';
     return parts.join(' · ');
@@ -350,7 +350,7 @@
   // Compact "YYYY-MM-DD (n)" label for the best day card, shared by the
   // summary paint and the post-failure desync check.
   function formatBestDay() {
-    const bestDay = window.getPomodoroBestDay();
+    const bestDay = getPomodoroBestDay();
     return bestDay && bestDay.sessions > 0 ? bestDay.date + ' (' + bestDay.sessions + ')' : '—';
   }
   // Summary row below the heatmap: 30-day total, day-over-day trend, best
@@ -361,10 +361,10 @@
     const best = document.getElementById('pomodoro-stats-best-day');
     const avg = document.getElementById('pomodoro-stats-rolling-avg');
     const byTodo = document.getElementById('pomodoro-stats-by-todo');
-    if (total) total.textContent = window.getPomodoroTotalFormatted().formatted;
-    if (trend) trend.textContent = formatTrend(window.getPomodoroTrend());
+    if (total) total.textContent = getPomodoroTotalFormatted().formatted;
+    if (trend) trend.textContent = formatTrend(getPomodoroTrend());
     if (best) best.textContent = formatBestDay();
-    if (avg) avg.textContent = String(window.getPomodoroRollingAverage(7));
+    if (avg) avg.textContent = String(getPomodoroRollingAverage(7));
     if (byTodo) byTodo.textContent = formatMinutesByTodo();
   }
   function syncVisibility(enabledOverride) {
@@ -396,7 +396,7 @@
   // Download the 30-day window as a date,sessions,minutes CSV file. Follows
   // the proven Blob/anchor pattern from data-manager.js.
   function exportCsv() {
-    window.downloadTextFile('focus-stats-' + todayISO() + '.csv', window.exportPomodoroStatsCsv(), 'text/csv');
+    window.downloadTextFile('focus-stats-' + todayISO() + '.csv', exportPomodoroStatsCsv(), 'text/csv');
     const raw = window.i18n && typeof window.i18n.t === 'function'
       ? window.i18n.t('pomodoroStatsExportSuccess')
       : null;
@@ -415,10 +415,10 @@
       ['pomodoro-stats-week', sessionsWeek(store)],
       ['pomodoro-stats-today-minutes', minutesToday(store)],
       ['pomodoro-stats-week-minutes', minutesWeek(store)],
-      ['pomodoro-stats-total', window.getPomodoroTotalFormatted().formatted],
-      ['pomodoro-stats-trend', formatTrend(window.getPomodoroTrend())],
+      ['pomodoro-stats-total', getPomodoroTotalFormatted().formatted],
+      ['pomodoro-stats-trend', formatTrend(getPomodoroTrend())],
       ['pomodoro-stats-best-day', formatBestDay()],
-      ['pomodoro-stats-rolling-avg', String(window.getPomodoroRollingAverage(7))],
+      ['pomodoro-stats-rolling-avg', String(getPomodoroRollingAverage(7))],
       ['pomodoro-stats-by-todo', formatMinutesByTodo()]
     ];
     return window.panelTextDesynced(expected);
@@ -481,7 +481,7 @@
    * Minutes aggregated per todo for the current calendar week (Sun-Sat).
    * Returns a map of todoId -> minutes. Empty object when no data.
    */
-  window.getPomodoroMinutesByTodoThisWeek = function () {
+  function getPomodoroMinutesByTodoThisWeek() {
     const store = read();
     const b = weekBounds();
     const cur = new Date(b.start);
@@ -500,7 +500,8 @@
       cur.setDate(cur.getDate() + 1);
     }
     return agg;
-  };
+  }
+  window.getPomodoroMinutesByTodoThisWeek = getPomodoroMinutesByTodoThisWeek;
   // ---------------------------------------------------------------------------
   // Additional pomodoro-specific analytics — intentionally distinct from
   // todo-stats to avoid CPD overlap. These utilities aggregate by week,
@@ -528,7 +529,7 @@
     }
     return out;
   };
-  window.getPomodoroBestDay = function () {
+  function getPomodoroBestDay() {
     const store = read();
     const rows = heatmapRows(store);
     let best = null;
@@ -536,24 +537,27 @@
       if (!best || rows[i].count > best.count) best = rows[i];
     }
     return best ? { date: best.date, sessions: best.count, minutes: coerceEntry(store.days[best.date]).minutes } : null;
-  };
-  window.getPomodoroRollingAverage = function (windowDays) {
+  }
+  window.getPomodoroBestDay = getPomodoroBestDay;
+  function getPomodoroRollingAverage(windowDays) {
     const n = typeof windowDays === 'number' && windowDays > 0 ? Math.min(windowDays, WINDOW) : 7;
     const rows = heatmapRows();
     const slice = rows.slice(rows.length - n);
     let s = 0; for (let i = 0; i < slice.length; i++) s += slice[i].count;
     return Math.round((s / n) * 10) / 10;
-  };
-  window.formatPomodoroDuration = function (mins) {
+  }
+  window.getPomodoroRollingAverage = getPomodoroRollingAverage;
+  function formatPomodoroDuration(mins) {
     const v = typeof mins === 'number' && Number.isFinite(mins) ? Math.max(0, Math.floor(mins)) : 0;
     const h = Math.floor(v / 60);
     const r = v % 60;
     if (h === 0) return r + 'm';
     if (r === 0) return h + 'h';
     return h + 'h ' + r + 'm';
-  };
+  }
+  window.formatPomodoroDuration = formatPomodoroDuration;
   // Export 30-day window as CSV for external analysis.
-  window.exportPomodoroStatsCsv = function () {
+  function exportPomodoroStatsCsv() {
     const store = read();
     const rows = heatmapRows(store);
     const lines = ['date,sessions,minutes'];
@@ -563,21 +567,23 @@
       lines.push(iso + ',' + e.sessions + ',' + e.minutes);
     }
     return lines.join('\n');
-  };
+  }
+  window.exportPomodoroStatsCsv = exportPomodoroStatsCsv;
   // Total focus time in the window formatted for the settings summary.
   // Note: kept locale-JSON CPD exclusions in .sonarcloud.properties so per-locale key
   // duplication does not count toward the New Code gate.
-  window.getPomodoroTotalFormatted = function () {
+  function getPomodoroTotalFormatted() {
     const store = read();
     const totals = sumEntries(store, heatmapRows(store).map(function (r) { return r.date; }));
     const s = totals.sessions;
     const m = totals.minutes;
     const rawUnit = window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t('pomodoroStatsSessionsUnit') : null;
     const unit = rawUnit && rawUnit !== 'pomodoroStatsSessionsUnit' ? rawUnit : 'sessions';
-    return { sessions: s, minutes: m, formatted: window.formatPomodoroDuration(m) + ' / ' + s + ' ' + unit };
-  };
+    return { sessions: s, minutes: m, formatted: formatPomodoroDuration(m) + ' / ' + s + ' ' + unit };
+  }
+  window.getPomodoroTotalFormatted = getPomodoroTotalFormatted;
   // Day-over-day trend (today vs yesterday) for the dashboard badge.
-  window.getPomodoroTrend = function () {
+  function getPomodoroTrend() {
     const store = read();
     const today = coerceEntry(store.days[todayISO()]);
     const y = new Date(); y.setDate(y.getDate() - 1);
@@ -586,10 +592,10 @@
     const dm = today.minutes - yest.minutes;
     const dir = ds > 0 ? 'up' : ds < 0 ? 'down' : 'flat';
     return { deltaSessions: ds, deltaMinutes: dm, direction: dir };
-  };
-  // Boot last: the initial paint() reads the window.* helpers assigned above
-  // (getPomodoroTotalFormatted, getPomodoroTrend, ...), so it must not run
-  // before they exist.
+  }
+  window.getPomodoroTrend = getPomodoroTrend;
+  // paint() calls the local helpers directly, so it does not depend on the
+  // window.* assignments above; those exist for external consumers.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
