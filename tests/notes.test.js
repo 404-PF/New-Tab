@@ -467,15 +467,17 @@ describe('Notes event handlers', () => {
     vi.useRealTimers();
   });
 
-  it('debouncedSave with empty text does not update note', () => {
+  it('debouncedSave persists cleared text as empty before blur', () => {
     vi.useFakeTimers();
-    addNote();
+    setNotes([{ id: '1', text: 'Old text', tag: '', order: 0, createdAt: '2026-01-01', updatedAt: '2026-01-01' }]);
+    initNotes();
     const ta = document.querySelector('.note-textarea');
     ta.value = '';
 
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     vi.advanceTimersByTime(500);
     expect(getNotes()[0].text).toBe('');
+    expect(getNotes()).toHaveLength(1);
     vi.useRealTimers();
   });
 

@@ -1832,9 +1832,7 @@
     cancelDebouncedSave(id);
     debounceTimers[id] = setTimeout(() => {
       delete debounceTimers[id];
-      const raw = text || '';
-      if (!raw) return;
-      updateNoteText(id, raw);
+      updateNoteText(id, text || '');
     }, 500);
   }
 
