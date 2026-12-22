@@ -3470,13 +3470,9 @@ function bindAboutListeners() {
           window.onboardingTour.reset();
           window.onboardingTour.start();
         };
-        if (window.onboardingTour) {
-          restartTour();
-        } else if (window.loadFeatureScript) {
-          window.loadFeatureScript('src/features/onboarding.js').then(restartTour, function (error) {
-            console.error('Failed to load onboarding tour:', error);
-          });
-        }
+        window.openFeatureWhenReady('src/features/onboarding.js', function () {
+          return !!window.onboardingTour;
+        }, restartTour, 'onboarding tour');
       });
     }
 
@@ -3494,13 +3490,9 @@ function bindAboutListeners() {
             window.releaseNotes.showReleaseNotesModal(window.CURRENT_VERSION);
           }
         };
-        if (window.releaseNotes) {
-          showNotes();
-        } else if (window.loadFeatureScript) {
-          window.loadFeatureScript('src/features/release-notes.js').then(showNotes).catch(function (error) {
-            console.error('Failed to load release notes:', error);
-          });
-        }
+        window.openFeatureWhenReady('src/features/release-notes.js', function () {
+          return !!window.releaseNotes;
+        }, showNotes, 'release notes');
       });
     }
 }

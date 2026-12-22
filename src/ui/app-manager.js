@@ -685,15 +685,11 @@ function openInternalApp(appId, event) {
     return true;
   }
   if (appId === 'weather-app') {
-    if (window.WeatherApp && window.WeatherApp.open) {
-      window.WeatherApp.open();
-    } else if (window.loadFeatureScript) {
-      window.loadFeatureScript('src/features/weather-app.js').then(function () {
-        if (window.WeatherApp && window.WeatherApp.open) window.WeatherApp.open();
-      }).catch(function (error) {
-        console.error('Failed to load weather app:', error);
-      });
-    }
+    window.openFeatureWhenReady('src/features/weather-app.js', function () {
+      return !!(window.WeatherApp && window.WeatherApp.open);
+    }, function () {
+      if (window.WeatherApp && window.WeatherApp.open) window.WeatherApp.open();
+    }, 'weather app');
     return true;
   }
   if (appId === 'games-app') {
