@@ -115,6 +115,11 @@ describe('URL validation', () => {
     }
   );
 
+  it('keeps whitespace in the path or query of a protocol-less URL', () => {
+    expect(validateUrl('example.com/docs with spaces').status).toBe('valid');
+    expect(validateUrl('example.com/search?q=a b').status).toBe('valid');
+  });
+
   it('keeps malformed feedback for whitespace-free URL-like input', () => {
     expect(validateUrl('exa-mple.com').status).toBe('valid');
     expect(validateUrl('exa_mple.com').status).toBe('malformed');

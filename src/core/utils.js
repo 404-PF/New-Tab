@@ -90,8 +90,11 @@
       return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
     }
 
-    // Whitespace without a protocol cannot be a URL, so treat it as a search query.
-    if (!detection.hasProtocol && /\s/.test(originalInput)) {
+    // Whitespace in the host of a protocol-less input cannot be a URL, so treat it as a search query.
+    const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(originalInput);
+    const authorityEnd = originalInput.search(/[/?#]/);
+    const authority = authorityEnd === -1 ? originalInput : originalInput.slice(0, authorityEnd);
+    if (!detection.hasProtocol && !hasScheme && /\s/.test(authority)) {
       return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
     }
 
