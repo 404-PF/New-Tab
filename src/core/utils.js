@@ -90,6 +90,11 @@
       return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
     }
 
+    // Whitespace without a protocol cannot be a URL, so treat it as a search query.
+    if (!detection.hasProtocol && /\s/.test(originalInput)) {
+      return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
+    }
+
     const urlToParse = normalizeUrlForParsing(originalInput, detection.hasProtocol);
 
     try {

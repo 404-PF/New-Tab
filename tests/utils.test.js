@@ -108,6 +108,18 @@ describe('URL validation', () => {
     expect(result.status).toBe('valid');
   });
 
+  it.each(['node.js tutorial', 'best laptop 2.0 review', 'what is 3.14', 'Mr. Smith', 'exa mple.com'])(
+    'treats dotted input with whitespace as a search query: %s',
+    (input) => {
+      expect(validateUrl(input).status).toBe('undetectable');
+    }
+  );
+
+  it('keeps malformed feedback for whitespace-free URL-like input', () => {
+    expect(validateUrl('exa-mple.com').status).toBe('valid');
+    expect(validateUrl('exa_mple.com').status).toBe('malformed');
+  });
+
   it('rejects invalid hostname characters', () => {
     const result = validateUrl('exa_mple.com');
     expect(result.status).toBe('malformed');
