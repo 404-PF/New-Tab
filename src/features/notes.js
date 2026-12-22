@@ -1310,6 +1310,7 @@
     if (note.text === text) return;
     const previousNotes = notes.map(n => ({ ...n }));
     note.text = text;
+    if (text) delete note.importedEmpty;
     note.updatedAt = new Date().toISOString();
     if (!saveNotes(notes)) {
       notes = previousNotes;

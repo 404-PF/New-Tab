@@ -481,6 +481,24 @@ describe('Notes event handlers', () => {
     vi.useRealTimers();
   });
 
+  it('deletes an imported empty note on blur after the user fills and clears it', () => {
+    vi.useFakeTimers();
+    setNotes([{ id: '1', text: '', tag: '', order: 0, importedEmpty: true, createdAt: '2026-01-01', updatedAt: '2026-01-01' }]);
+    initNotes();
+    const ta = document.querySelector('.note-textarea');
+
+    ta.value = 'Filled';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    ta.value = '';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    ta.dispatchEvent(new Event('blur'));
+
+    expect(getNotes()).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
   it('handleNotesClick deletes a note via delete button click', () => {
     addNote();
     expect(getNotes()).toHaveLength(1);
