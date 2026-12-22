@@ -2336,71 +2336,52 @@ function clearCompleted() {
   showClearCompletedDialog();
 }
 
-// Detaches the listeners of the currently open clear-completed dialog.
-// Kept at module scope so every close path (buttons, overlay, Escape) can run it.
-let detachClearCompletedListeners = null;
+// Hides the currently open clear-completed dialog and detaches its listeners.
+let hideClearCompletedDialogFn = null;
 
 // Show clear completed confirmation dialog
 function showClearCompletedDialog() {
   const dialog = document.getElementById('clear-completed-dialog');
-  const confirmBtn = document.getElementById('clear-completed-confirm');
-  const cancelBtn = dialog?.querySelector('.ai-confirm-cancel');
-  const overlay = dialog?.querySelector('.ai-confirm-overlay');
-  
   if (!dialog) return;
 
-  if (detachClearCompletedListeners) detachClearCompletedListeners();
-  
-  // Show the dialog
-  dialog.classList.add('ai-confirm-open');
-  
   const messageEl = dialog.querySelector('.ai-confirm-message');
   if (messageEl && window.i18n) {
     const message = window.i18n.t('clearCompletedConfirmMessage');
     messageEl.textContent = message;
   }
-  
-  // Handle confirm button click
-  const handleConfirm = () => {
-    const previousTodos = cloneTodos(todos);
-    // Record the completed slice with its pre-clear indices so this deletion
-    // goes through the same undo slot as single/bulk delete: it gives clear a
-    // usable Undo and replaces (invalidates) any earlier delete's group, whose
-    // indices would be stale after this later one (issue #1135).
-    const removed = previousTodos
-      .map((todo, index) => ({ todo, index }))
-      .filter(entry => entry.todo.completed);
-    // Actually clear the completed todos
-    commitTodoRemoval(todos.filter(t => !t.completed), previousTodos, removed);
 
-    hideClearCompletedDialog();
-  };
-  
-  // Handle cancel button click
-  const handleCancel = () => {
-    hideClearCompletedDialog();
-  };
-
-  detachClearCompletedListeners = () => {
-    confirmBtn?.removeEventListener('click', handleConfirm);
-    cancelBtn?.removeEventListener('click', handleCancel);
-    overlay?.removeEventListener('click', handleCancel);
-    detachClearCompletedListeners = null;
-  };
-  
-  // Add event listeners
-  confirmBtn?.addEventListener('click', handleConfirm);
-  cancelBtn?.addEventListener('click', handleCancel);
-  overlay?.addEventListener('click', handleCancel);
+  // Escape and focus stay with the page: accessibility.js and shortcuts.js route Escape here.
+  hideClearCompletedDialogFn = window.openConfirmDialog({
+    dialogId: 'clear-completed-dialog',
+    mergeBtnId: 'clear-completed-confirm',
+    focusFirst: false,
+    handleEscape: false,
+    onMerge: () => {
+      const previousTodos = cloneTodos(todos);
+      // Record the completed slice with its pre-clear indices so this deletion
+      // goes through the same undo slot as single/bulk delete: it gives clear a
+      // usable Undo and replaces (invalidates) any earlier delete's group, whose
+      // indices would be stale after this later one (issue #1135).
+      const removed = previousTodos
+        .map((todo, index) => ({ todo, index }))
+        .filter(entry => entry.todo.completed);
+      // Actually clear the completed todos
+      commitTodoRemoval(todos.filter(t => !t.completed), previousTodos, removed);
+    }
+  });
 }
 
-// Escape also routes here (accessibility.js and shortcuts.js), so listeners are detached on every close path.
 function hideClearCompletedDialog() {
+  const hideDialog = hideClearCompletedDialogFn;
+  hideClearCompletedDialogFn = null;
+  if (hideDialog) {
+    hideDialog();
+    return;
+  }
   const dialog = document.getElementById('clear-completed-dialog');
   if (dialog) {
     dialog.classList.remove('ai-confirm-open');
   }
-  if (detachClearCompletedListeners) detachClearCompletedListeners();
 }
 
 // Handle filter pill clicks

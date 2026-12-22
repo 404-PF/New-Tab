@@ -8,8 +8,18 @@
   const openCleanups = new WeakMap();
 
   // Wires merge/replace/cancel/overlay/Escape and returns hideDialog. onMerge and
-  // onReplace run before the dialog closes.
-  function openConfirmDialog({ dialogId, mergeBtnId, replaceBtnId, onMerge, onReplace }) {
+  // onReplace run before the dialog closes. Omit replaceBtnId for a confirm-only
+  // dialog (mergeBtnId is then the confirm button). focusFirst and handleEscape
+  // default to true; pass false to leave focus and Escape to the page.
+  function openConfirmDialog({
+    dialogId,
+    mergeBtnId,
+    replaceBtnId,
+    onMerge,
+    onReplace,
+    focusFirst = true,
+    handleEscape = true
+  }) {
     const dialog = document.getElementById(dialogId);
     if (!dialog) return null;
     openCleanups.get(dialog)?.();
@@ -17,21 +27,23 @@
     const overlay = dialog.querySelector('.ai-confirm-overlay');
     const cancelBtn = dialog.querySelector('.ai-confirm-cancel');
     const mergeBtn = document.getElementById(mergeBtnId);
-    const replaceBtn = document.getElementById(replaceBtnId);
+    const replaceBtn = replaceBtnId ? document.getElementById(replaceBtnId) : null;
 
     dialog.classList.add('ai-confirm-open');
 
-    requestAnimationFrame(() => {
-      const firstBtn = dialog.querySelector('button');
-      if (firstBtn) firstBtn.focus();
-    });
+    if (focusFirst) {
+      requestAnimationFrame(() => {
+        const firstBtn = dialog.querySelector('button');
+        if (firstBtn) firstBtn.focus();
+      });
+    }
 
     const cleanup = () => {
       mergeBtn?.removeEventListener('click', handleMerge);
       replaceBtn?.removeEventListener('click', handleReplace);
       cancelBtn?.removeEventListener('click', handleCancel);
       overlay?.removeEventListener('click', handleCancel);
-      dialog.removeEventListener('keydown', handleKeydown);
+      if (handleEscape) dialog.removeEventListener('keydown', handleKeydown);
     };
 
     const hideDialog = () => {
@@ -66,7 +78,7 @@
     replaceBtn?.addEventListener('click', handleReplace);
     cancelBtn?.addEventListener('click', handleCancel);
     overlay?.addEventListener('click', handleCancel);
-    dialog.addEventListener('keydown', handleKeydown);
+    if (handleEscape) dialog.addEventListener('keydown', handleKeydown);
     openCleanups.set(dialog, cleanup);
 
     return hideDialog;
