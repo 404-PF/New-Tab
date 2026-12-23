@@ -5,7 +5,7 @@
 
   const STORAGE_KEY = 'todoStats';
   const HEATMAP_DAYS = 30;
-  const RETENTION_DAYS = 90;
+  const { recordDayCompletion, recalculateStreaks, pruneOldDays } = window.TodoStatsCore;
 
   // Raw-string-keyed parse cache, mirroring games/game-registry.js: repeat
   // reads of unchanged data return the cached object instead of re-parsing.
@@ -69,106 +69,21 @@
     window.notifyToast(message, 'error', 'todo-stats');
   }
 
-  function recalculateStreaks(stats) {
-    let longest = 0;
-    let streak = 0;
-    const allDates = new Set(Object.keys(stats.days));
-
-    // Calculate longest streak from all historical data
-    const sortedDates = Object.keys(stats.days).sort((a, b) => a.localeCompare(b));
-    let prevDate = null;
-    for (const dateStr of sortedDates) {
-      if (stats.days[dateStr] > 0) {
-        // Check if this date is consecutive to the previous date
-        if (prevDate !== null) {
-          const [py, pm, pd] = prevDate.split('-').map(Number);
-          const [cy, cm, cd] = dateStr.split('-').map(Number);
-          const prev = new Date(py, pm - 1, pd);
-          const curr = new Date(cy, cm - 1, cd);
-          prev.setDate(prev.getDate() + 1);
-          const isConsecutive = prev.getTime() === curr.getTime();
-          if (isConsecutive) {
-            streak++;
-          } else {
-            streak = 1;
-          }
-        } else {
-          streak = 1;
-        }
-        if (streak > longest) longest = streak;
-        prevDate = dateStr;
-      } else {
-        streak = 0;
-        prevDate = null;
-      }
-    }
-
-    // Calculate current streak by walking backwards from today
-    let current = 0;
-    const d = new Date();
-    const todayStr = window.formatLocalDateISO(d);
-
-    // Grace period: if today has no completions, start checking from yesterday
-    if (!allDates.has(todayStr) || stats.days[todayStr] === 0) {
-      d.setDate(d.getDate() - 1);
-    }
-
-    while (true) {
-      const dateStr = window.formatLocalDateISO(d);
-      if (allDates.has(dateStr) && stats.days[dateStr] > 0) {
-        current++;
-        d.setDate(d.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-
-    // Keep the best streak ever observed: pruned history can no longer prove
-    // a longest streak that ran longer than the retention window.
-    stats.currentStreak = current;
-    stats.longestStreak = Math.max(longest, Number.isFinite(stats.longestStreak) ? stats.longestStreak : 0);
-  }
-
-  // Drop days outside the retention window so the key cannot grow forever.
-  // An active streak longer than the window keeps its own days so the current
-  // streak walk never breaks mid-streak.
-  function pruneOldDays(stats) {
-    const retentionDate = new Date();
-    retentionDate.setDate(retentionDate.getDate() - (RETENTION_DAYS - 1));
-    let cutoff = formatDate(retentionDate);
-    const streakDate = new Date();
-    streakDate.setDate(streakDate.getDate() - (stats.currentStreak || 0));
-    const streakCutoff = formatDate(streakDate);
-    if (streakCutoff < cutoff) cutoff = streakCutoff;
-    Object.keys(stats.days).forEach(function (dateStr) {
-      if (dateStr < cutoff) delete stats.days[dateStr];
-    });
-  }
-
   function recordCompletion(event) {
     if (!isStatsEnabled()) return;
     const stats = loadStats();
-    const today = getToday();
+    const now = new Date();
 
     // Deduplicate per-todo so re-checking the same todo on the same day does
     // not inflate the daily/weekly counts or the heatmap.
     const id = event && event.detail && event.detail.id;
-    if (id) {
-      stats.completedIds = stats.completedIds || {};
-      const todaysIds = stats.completedIds[today] || (stats.completedIds[today] = []);
-      Object.keys(stats.completedIds).forEach(function (d) {
-        if (d !== today) delete stats.completedIds[d];
-      });
-      if (todaysIds.indexOf(id) !== -1) {
-        renderStats();
-        return;
-      }
-      todaysIds.push(id);
+    if (!recordDayCompletion(stats, id, now)) {
+      renderStats();
+      return;
     }
 
-    stats.days[today] = (stats.days[today] || 0) + 1;
-    recalculateStreaks(stats);
-    pruneOldDays(stats);
+    recalculateStreaks(stats, now);
+    pruneOldDays(stats, now);
     const saved = saveStats(stats);
     renderStats();
     if (!saved) showStatsSaveError();
@@ -324,7 +239,7 @@
 
     const stats = loadStats();
     // Read-only render: recalculate in memory for display, never persist here.
-    recalculateStreaks(stats);
+    recalculateStreaks(stats, new Date());
 
     renderHeatmap(stats);
     paintStatsPanel(stats);
@@ -375,7 +290,7 @@
   function statsPanelDesynced() {
     if (!isStatsEnabled()) return false;
     const stats = loadStats();
-    recalculateStreaks(stats);
+    recalculateStreaks(stats, new Date());
     return window.panelTextDesynced(getStatsPanelEntries(stats));
   }
 
