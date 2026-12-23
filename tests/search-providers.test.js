@@ -412,6 +412,23 @@ describe('Search providers - backup integration', () => {
     };
     expect(window.DataManager.validateImportData(payload).valid).toBe(false);
   });
+
+  it('rejects custom providers whose suggestionsUrl the runtime loader would drop', () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      keyCount: 1,
+      data: {
+        customSearchProviders: [
+          { id: 'custom_1', name: 'Kagi', url: 'https://kagi.example/search?q={query}', suggestionsUrl: 'https://kagi.example/suggest' }
+        ]
+      }
+    };
+    expect(window.DataManager.validateImportData(payload).valid).toBe(false);
+
+    payload.data.customSearchProviders[0].suggestionsUrl = 'https://kagi.example/suggest?q={query}';
+    expect(window.DataManager.validateImportData(payload).valid).toBe(true);
+  });
 });
 
 describe('Search providers - settings UI', () => {
