@@ -809,6 +809,7 @@
       const builtInIds = window.BUILT_IN_PROVIDERS ? Object.keys(window.BUILT_IN_PROVIDERS) : [];
       const builtInBangCodes = window.SEARCH_BANGS ? Object.keys(window.SEARCH_BANGS) : ['g', 'b', 'd', 'w', 'yt'];
       const getProviderCode = window.getCustomProviderCode;
+      const isValidProviderUrl = window.isValidProviderUrlTemplate;
       const seenIds = {};
       const seenBangCodes = {};
       return v.every(function (item) {
@@ -824,13 +825,12 @@
           if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes[code]) return false;
           seenBangCodes[code] = true;
         }
-        if (typeof item.url !== 'string' || !item.url.includes('{query}')) return false;
-        try {
-          const parsed = new URL(item.url);
-          return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname);
-        } catch {
-          return false;
-        }
+        if (typeof isValidProviderUrl !== 'function') return false;
+        if (!isValidProviderUrl(item.url)) return false;
+        // Mirror the runtime loader (main.js isValidCustomSuggestionsUrl) so an
+        // imported provider is not silently dropped on the next load.
+        if (item.suggestionsUrl !== undefined && item.suggestionsUrl !== null && item.suggestionsUrl !== '' && !isValidProviderUrl(item.suggestionsUrl)) return false;
+        return true;
       });
     },
     focusMode: function (v) { return typeof v === 'boolean'; },
