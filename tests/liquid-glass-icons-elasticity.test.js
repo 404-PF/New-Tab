@@ -114,6 +114,42 @@ describe('liquid glass icons + elasticity (#1110)', () => {
     expect(icon.getAttribute('data-liquid-glass')).toBe('icon');
   });
 
+  itWhenLiquidEnabled('keeps the icon waiter when the grid is released mid-entrance', () => {
+    const lg = loadLiquidGlass();
+    const grid = document.getElementById('app-grid');
+    const icon = document.querySelector('.icon');
+    grid.getAnimations = () => [{ animationName: 'fadeSlideUp' }];
+    window.__appGridState.setPhase('rendered');
+    lg.release(grid);
+    expect(icon.hasAttribute('data-liquid-glass')).toBe(false);
+    grid.getAnimations = () => [];
+    const done = new Event('animationend');
+    done.animationName = 'fadeSlideUp';
+    grid.dispatchEvent(done);
+    expect(icon.getAttribute('data-liquid-glass')).toBe('icon');
+  });
+
+  itWhenLiquidEnabled('drops the pending icon waiter on disable and registers a new one on re-enable', () => {
+    loadLiquidGlass();
+    const grid = document.getElementById('app-grid');
+    const icon = document.querySelector('.icon');
+    grid.getAnimations = () => [{ animationName: 'fadeSlideUp' }];
+    window.__appGridState.setPhase('rendered');
+    const removeSpy = vi.spyOn(grid, 'removeEventListener');
+    localStorage.setItem('liquidGlassEnabled', 'false');
+    window.LiquidGlass.init();
+    expect(removeSpy).toHaveBeenCalledWith('animationend', expect.any(Function));
+    localStorage.setItem('liquidGlassEnabled', 'true');
+    const addSpy = vi.spyOn(grid, 'addEventListener');
+    window.LiquidGlass.init();
+    expect(addSpy).toHaveBeenCalledWith('animationend', expect.any(Function));
+    grid.getAnimations = () => [];
+    const done = new Event('animationend');
+    done.animationName = 'fadeSlideUp';
+    grid.dispatchEvent(done);
+    expect(icon.getAttribute('data-liquid-glass')).toBe('icon');
+  });
+
   itWhenLiquidEnabled('enhances icons added after render', async () => {
     loadLiquidGlass();
     window.__appGridState.setPhase('rendered');
