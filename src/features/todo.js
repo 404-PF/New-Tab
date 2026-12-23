@@ -1930,13 +1930,32 @@
   }
 
   // Subtask management
+  function snapshotTodo(todo) {
+    return { ...todo, subtasks: cloneSubtasks(todo.subtasks) };
+  }
+
+  // Saves after a subtask mutation; on failure restores previousTodo and reports the error.
+  // onSaved runs only after a successful save, before the list is re-filtered.
+  function persistSubtaskChange(todo, previousTodo, onSaved) {
+    if (!saveTodos(todos)) {
+      Object.assign(todo, previousTodo);
+      applyFilters();
+      showTodoSaveError();
+      return false;
+    }
+
+    if (onSaved) onSaved();
+    applyFilters();
+    return true;
+  }
+
   function addSubtask(todoId, text) {
     if (!text || !text.trim()) return false;
     const todo = todos.find(t => t.id === todoId);
     if (!todo) return false;
     if (todo.subtasks && todo.subtasks.length >= MAX_SUBTASKS) return false;
 
-    const previousTodo = { ...todo, subtasks: cloneSubtasks(todo.subtasks) };
+    const previousTodo = snapshotTodo(todo);
     if (!todo.subtasks) todo.subtasks = [];
 
     todo.subtasks.push({
@@ -1945,22 +1964,14 @@
       checked: false
     });
 
-    if (!saveTodos(todos)) {
-      Object.assign(todo, previousTodo);
-      applyFilters();
-      showTodoSaveError();
-      return false;
-    }
-
-    applyFilters();
-    return true;
+    return persistSubtaskChange(todo, previousTodo);
   }
 
   function deleteSubtask(todoId, subtaskId) {
     const todo = todos.find(t => t.id === todoId);
     if (!todo || !todo.subtasks) return false;
 
-    const previousTodo = { ...todo, subtasks: cloneSubtasks(todo.subtasks) };
+    const previousTodo = snapshotTodo(todo);
     const originalLength = todo.subtasks.length;
     todo.subtasks = todo.subtasks.filter(st => st.id !== subtaskId);
 
@@ -1969,39 +1980,23 @@
       return false;
     }
 
-    if (!saveTodos(todos)) {
-      Object.assign(todo, previousTodo);
-      applyFilters();
-      showTodoSaveError();
-      return false;
-    }
-
     // Remove from pending set only after successful save
-    editModalState.pendingSubtaskIds.delete(subtaskId);
-
-    applyFilters();
-    return true;
+    return persistSubtaskChange(todo, previousTodo, () => {
+      editModalState.pendingSubtaskIds.delete(subtaskId);
+    });
   }
 
   function toggleSubtask(todoId, subtaskId) {
     const todo = todos.find(t => t.id === todoId);
     if (!todo || !todo.subtasks) return false;
 
-    const previousTodo = { ...todo, subtasks: cloneSubtasks(todo.subtasks) };
+    const previousTodo = snapshotTodo(todo);
     const subtask = todo.subtasks.find(st => st.id === subtaskId);
     if (!subtask) return false;
 
     subtask.checked = !subtask.checked;
 
-    if (!saveTodos(todos)) {
-      Object.assign(todo, previousTodo);
-      applyFilters();
-      showTodoSaveError();
-      return false;
-    }
-
-    applyFilters();
-    return true;
+    return persistSubtaskChange(todo, previousTodo);
   }
 
   function updateSubtaskText(todoId, subtaskId, newText) {
@@ -2009,21 +2004,13 @@
     if (!todo || !todo.subtasks) return false;
     if (!newText || !newText.trim()) return false;
 
-    const previousTodo = { ...todo, subtasks: cloneSubtasks(todo.subtasks) };
+    const previousTodo = snapshotTodo(todo);
     const subtask = todo.subtasks.find(st => st.id === subtaskId);
     if (!subtask) return false;
 
     subtask.text = newText.trim();
 
-    if (!saveTodos(todos)) {
-      Object.assign(todo, previousTodo);
-      applyFilters();
-      showTodoSaveError();
-      return false;
-    }
-
-    applyFilters();
-    return true;
+    return persistSubtaskChange(todo, previousTodo);
   }
 
   function getSubtaskProgress(todo) {
