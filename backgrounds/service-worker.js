@@ -24,6 +24,10 @@ const SNOOZE_ALARM_PREFIX = 'todoSnooze_';
 // tests/setup.js injects it before the worker is evaluated.
 if (typeof importScripts === 'function') importScripts('../src/core/recurrence.js');
 const { RECURRENCE_VALUES, isValidRecurrenceAnchorDay, isSameCalendarDate, stepRecurrence } = globalThis.TodoRecurrence;
+// Shared todo-stats streak and retention math (classic script). No-op in tests,
+// where tests/setup.js injects it before the worker is evaluated.
+if (typeof importScripts === 'function') importScripts('../src/core/todo-stats-core.js');
+const { localDateISO, recordDayCompletion, recalculateStreaks, pruneOldDays } = globalThis.TodoStatsCore;
 
 // dueDate is written as a local YYYY-MM-DD string, but
 // legacy or hand-edited todos may hold other shapes. Accept only that format and
@@ -550,12 +554,6 @@ function advanceDueDate(dueDate, recurrence, recurrenceAnchorDay) {
 }
 
 const TODO_STATS_KEY = 'todoStats';
-const TODO_STATS_RETENTION_DAYS = 90;
-
-function localDateISO(date) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
 
 // Mirror of recordCompletion in todo-stats.js so a completion made from the
 // notification is counted the same way as one made on the page. Returns the
@@ -570,61 +568,9 @@ function applyTodoCompletionToStats(rawStats, todoId, now) {
   if (!stats || typeof stats.days !== 'object' || stats.days === null || Array.isArray(stats.days)) {
     stats = { days: {}, currentStreak: 0, longestStreak: 0 };
   }
-  const today = localDateISO(now);
-  const todaysIds = stats.completedIds && Array.isArray(stats.completedIds[today])
-    ? stats.completedIds[today]
-    : [];
-  stats.completedIds = { [today]: todaysIds };
-  if (todaysIds.includes(todoId)) return null;
-  todaysIds.push(todoId);
-
-  stats.days[today] = (stats.days[today] || 0) + 1;
-
-  let current = 0;
-  const cursor = new Date(now);
-  while (stats.days[localDateISO(cursor)] > 0) {
-    current++;
-    cursor.setDate(cursor.getDate() - 1);
-  }
-
-  // Longest run across all retained history, mirroring recalculateStreaks.
-  let longest = 0;
-  let run = 0;
-  let prevDate = null;
-  Object.keys(stats.days).sort((a, b) => a.localeCompare(b)).forEach((dateStr) => {
-    const count = stats.days[dateStr];
-    if (!count || count <= 0) {
-      run = 0;
-      prevDate = null;
-      return;
-    }
-    const [py, pm, pd] = prevDate ? prevDate.split('-').map(Number) : [];
-    const [cy, cm, cd] = dateStr.split('-').map(Number);
-    const isConsecutive = prevDate !== null &&
-      new Date(py, pm - 1, pd + 1).getTime() === new Date(cy, cm - 1, cd).getTime();
-    run = isConsecutive ? run + 1 : 1;
-    if (run > longest) longest = run;
-    prevDate = dateStr;
-  });
-
-  stats.currentStreak = current;
-  stats.longestStreak = Math.max(
-    longest,
-    current,
-    Number.isFinite(stats.longestStreak) ? stats.longestStreak : 0
-  );
-
-  // Same retention rule as pruneOldDays: keep days covering an active streak.
-  const retentionDate = new Date(now);
-  retentionDate.setDate(retentionDate.getDate() - (TODO_STATS_RETENTION_DAYS - 1));
-  const streakDate = new Date(now);
-  streakDate.setDate(streakDate.getDate() - current);
-  let cutoff = localDateISO(retentionDate);
-  const streakCutoff = localDateISO(streakDate);
-  if (streakCutoff < cutoff) cutoff = streakCutoff;
-  Object.keys(stats.days).forEach((dateStr) => {
-    if (dateStr < cutoff) delete stats.days[dateStr];
-  });
+  if (!recordDayCompletion(stats, todoId, now)) return null;
+  recalculateStreaks(stats, now);
+  pruneOldDays(stats, now);
   return stats;
 }
 
