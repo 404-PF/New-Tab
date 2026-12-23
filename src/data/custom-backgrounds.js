@@ -79,7 +79,7 @@
   }
 
   function isStaleConnectionError(error) {
-    return !!error && (error.name === 'InvalidStateError' || error.name === 'VersionError');
+    return !!error && error.name === 'InvalidStateError';
   }
 
   function runTransaction(storeNames, mode, operation, errorMessage, isRetry) {
