@@ -58,6 +58,10 @@ describe('custom app URL security', () => {
 
     expect(window.getSafeCustomAppUrl('httpbin.org:8080')).toBe('https://httpbin.org:8080');
     expect(window.getSafeCustomAppUrl('/\\attacker.example/path')).toBe('#');
+    expect(window.normalizeCustomAppUrl('/\t/evil.example')).toBeNull();
+    expect(window.normalizeCustomAppUrl('/\n/evil.example')).toBeNull();
+    expect(window.normalizeCustomAppUrl('/\r\\evil.example')).toBeNull();
+    expect(window.normalizeCustomAppUrl('/\tpath')).toBe('/path');
 
     expect(JSON.parse(localStorage.getItem('customApps')).map(app => app.url)).toEqual(
       apps.map(app => app.url)
