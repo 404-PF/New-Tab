@@ -880,7 +880,12 @@
     if (trimmed === '#' || trimmed.startsWith('#')) return trimmed;
     if (trimmed.startsWith('//') || trimmed.startsWith('\\')) return null;
     if (trimmed.startsWith('/\\')) return null;
-    if (trimmed.startsWith('/')) return trimmed;
+    if (trimmed.startsWith('/')) {
+      // The URL parser drops tab/CR/LF anywhere, so "/\t/host" would resolve as "//host".
+      const pathOnly = trimmed.replace(/[\t\r\n]/g, '');
+      if (pathOnly.startsWith('//') || pathOnly.startsWith('/\\')) return null;
+      return pathOnly;
+    }
 
     if (hasHttpScheme(trimmed)) {
       try {
