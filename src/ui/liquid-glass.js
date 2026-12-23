@@ -264,18 +264,28 @@
   // Runs cb once el's fadeSlideUp* entrance animation has finished. Events
   // bubbling from children or for other animations are ignored, and pending
   // callbacks are tracked so teardown can cancel them (#1157).
+  // Waiters are keyed by element and owner so releasing an element's glass
+  // does not cancel an unrelated callback (e.g. icon marking on #app-grid).
   const entranceWaiters = new Map();
+  const DEFAULT_WAITER_OWNER = 'enhance';
+  const ICON_WAITER_OWNER = 'icons';
 
-  function whenEntranceSettled(el, cb) {
-    if (entranceWaiters.has(el)) return;
+  function whenEntranceSettled(el, cb, owner = DEFAULT_WAITER_OWNER) {
+    let byOwner = entranceWaiters.get(el);
+    if (byOwner && byOwner.has(owner)) return;
+    if (!byOwner) {
+      byOwner = new Map();
+      entranceWaiters.set(el, byOwner);
+    }
     const onSettled = (e) => {
       if (e.target !== el || !/^fadeSlideUp/.test(e.animationName || '')) return;
       el.removeEventListener('animationend', onSettled);
       el.removeEventListener('animationcancel', onSettled);
-      entranceWaiters.delete(el);
+      byOwner.delete(owner);
+      if (!byOwner.size) entranceWaiters.delete(el);
       cb();
     };
-    entranceWaiters.set(el, onSettled);
+    byOwner.set(owner, onSettled);
     el.addEventListener('animationend', onSettled);
     el.addEventListener('animationcancel', onSettled);
   }
@@ -283,12 +293,14 @@
   // Dropping an element (marker removed, node detached, teardown) must also
   // drop its pending entrance callback, otherwise the waiter can enhance it
   // again after the observer released it.
-  function cancelEntranceWaiter(el) {
-    const onSettled = entranceWaiters.get(el);
+  function cancelEntranceWaiter(el, owner = DEFAULT_WAITER_OWNER) {
+    const byOwner = entranceWaiters.get(el);
+    const onSettled = byOwner && byOwner.get(owner);
     if (!onSettled) return;
     el.removeEventListener('animationend', onSettled);
     el.removeEventListener('animationcancel', onSettled);
-    entranceWaiters.delete(el);
+    byOwner.delete(owner);
+    if (!byOwner.size) entranceWaiters.delete(el);
   }
 
   // Widgets such as #weather-widget rebuild their innerHTML and reset their
@@ -328,7 +340,10 @@
           // otherwise the removed subtree stays retained in the map.
           Array.from(entranceWaiters.keys())
             .filter((el) => node.contains(el))
-            .forEach((el) => cancelEntranceWaiter(el));
+            .forEach((el) => {
+              Array.from(entranceWaiters.get(el).keys())
+                .forEach((owner) => cancelEntranceWaiter(el, owner));
+            });
         });
         record.addedNodes.forEach((node) => {
           if (node instanceof Element) markAppIcons(node);
@@ -396,17 +411,7 @@
   function enhanceIconsWhenSettled() {
     const grid = document.getElementById('app-grid');
     if (grid && hasEntranceAnimation(grid)) {
-      const cleanup = () => {
-        grid.removeEventListener('animationend', done);
-        grid.removeEventListener('animationcancel', done);
-      };
-      const done = (e) => {
-        if (e.target !== grid || !/^fadeSlideUp/.test(e.animationName || '')) return;
-        cleanup();
-        markAppIcons();
-      };
-      grid.addEventListener('animationend', done);
-      grid.addEventListener('animationcancel', done);
+      whenEntranceSettled(grid, markAppIcons, ICON_WAITER_OWNER);
       return;
     }
     markAppIcons();
@@ -429,6 +434,8 @@
       window.removeEventListener('appGridReady', onAppGridReady);
       iconListenerAttached = false;
     }
+    const grid = document.getElementById('app-grid');
+    if (grid) cancelEntranceWaiter(grid, ICON_WAITER_OWNER);
     document.querySelectorAll(ICON_SELECTOR + `[${ATTR}]`).forEach((icon) => {
       icon.removeAttribute(ATTR);
     });
@@ -630,9 +637,11 @@
   // Drops the markers the hero widgets gained so Classic mode is left with
   // the plain markup and no liquid-glass state.
   function stopHeroWidgets() {
-    entranceWaiters.forEach((onSettled, el) => {
-      el.removeEventListener('animationend', onSettled);
-      el.removeEventListener('animationcancel', onSettled);
+    entranceWaiters.forEach((byOwner, el) => {
+      byOwner.forEach((onSettled) => {
+        el.removeEventListener('animationend', onSettled);
+        el.removeEventListener('animationcancel', onSettled);
+      });
     });
     entranceWaiters.clear();
     GLASS_MARKED.forEach(({ selector }) => {
@@ -681,7 +690,7 @@
           releaseAll();
           stopElasticity();
         } else if (isLiquid()) {
-          markAppIcons();
+          enhanceIconsWhenSettled();
           markHeroWidgets();
           enhanceAll();
           startElasticity();
