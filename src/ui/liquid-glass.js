@@ -396,17 +396,7 @@
   function enhanceIconsWhenSettled() {
     const grid = document.getElementById('app-grid');
     if (grid && hasEntranceAnimation(grid)) {
-      const cleanup = () => {
-        grid.removeEventListener('animationend', done);
-        grid.removeEventListener('animationcancel', done);
-      };
-      const done = (e) => {
-        if (e.target !== grid || !/^fadeSlideUp/.test(e.animationName || '')) return;
-        cleanup();
-        markAppIcons();
-      };
-      grid.addEventListener('animationend', done);
-      grid.addEventListener('animationcancel', done);
+      whenEntranceSettled(grid, markAppIcons);
       return;
     }
     markAppIcons();
@@ -429,6 +419,8 @@
       window.removeEventListener('appGridReady', onAppGridReady);
       iconListenerAttached = false;
     }
+    const grid = document.getElementById('app-grid');
+    if (grid) cancelEntranceWaiter(grid);
     document.querySelectorAll(ICON_SELECTOR + `[${ATTR}]`).forEach((icon) => {
       icon.removeAttribute(ATTR);
     });
