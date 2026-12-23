@@ -58,7 +58,18 @@
         }
       };
       request.onsuccess = function (e) {
-        db = e.target.result;
+        const database = e.target.result;
+        // The browser can close the connection (e.g. site data cleared while
+        // the tab is open). Drop the cache so the next call reopens instead of
+        // failing with InvalidStateError until reload.
+        database.onclose = function () {
+          if (db === database) db = null;
+        };
+        database.onversionchange = function () {
+          database.close();
+          if (db === database) db = null;
+        };
+        db = database;
         resolve(db);
       };
       request.onerror = function (e) {
@@ -67,10 +78,21 @@
     });
   }
 
-  function runTransaction(storeNames, mode, operation, errorMessage) {
+  function isStaleConnectionError(error) {
+    return !!error && error.name === 'InvalidStateError';
+  }
+
+  function runTransaction(storeNames, mode, operation, errorMessage, isRetry) {
     return openDB().then(function (database) {
       return new Promise(function (resolve, reject) {
-        const tx = database.transaction(storeNames, mode);
+        let tx;
+        try {
+          tx = database.transaction(storeNames, mode);
+        } catch (error) {
+          if (isStaleConnectionError(error)) db = null;
+          reject(error);
+          return;
+        }
         const request = operation(tx);
         let result;
         request.onsuccess = function () { result = request.result; };
@@ -80,6 +102,9 @@
         tx.onerror = function () { reject(request.error || tx.error || new Error('Transaction error')); };
       });
     }).catch(function (error) {
+      if (!isRetry && isStaleConnectionError(error)) {
+        return runTransaction(storeNames, mode, operation, errorMessage, true);
+      }
       console.error(errorMessage, error);
       throw error;
     });

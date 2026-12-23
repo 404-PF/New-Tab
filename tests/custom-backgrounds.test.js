@@ -677,3 +677,46 @@ describe('custom backgrounds save API (issue #996)', () => {
     }
   });
 });
+
+describe('custom backgrounds stale IndexedDB connection', () => {
+  it('reopens the database after the connection closes', async () => {
+    const harness = loadWithIndexedDB([{ id: 'custom_a', title: 'A', type: 'image', thumb: 't' }]);
+    const openSpy = vi.spyOn(globalThis.indexedDB, 'open');
+    try {
+      await window._customBackgrounds.getAll();
+      expect(openSpy).toHaveBeenCalledTimes(1);
+
+      harness.mockDB.onclose();
+      const list = await window._customBackgrounds.getAll();
+
+      expect(openSpy).toHaveBeenCalledTimes(2);
+      expect(list.map((bg) => bg.id)).toEqual(['custom_a']);
+    } finally {
+      openSpy.mockRestore();
+      harness.restore();
+    }
+  });
+
+  it('retries once when transaction() throws InvalidStateError on a stale handle', async () => {
+    const harness = loadWithIndexedDB([{ id: 'custom_b', title: 'B', type: 'image', thumb: 't' }]);
+    const originalTransaction = harness.mockDB.transaction;
+    let failures = 1;
+    harness.mockDB.transaction = function (...args) {
+      if (failures > 0) {
+        failures -= 1;
+        throw Object.assign(new Error('closed'), { name: 'InvalidStateError' });
+      }
+      return originalTransaction.apply(this, args);
+    };
+    const openSpy = vi.spyOn(globalThis.indexedDB, 'open');
+    try {
+      const list = await window._customBackgrounds.getAll();
+      expect(list.map((bg) => bg.id)).toEqual(['custom_b']);
+      // Initial open plus one reopen after the stale handle was dropped.
+      expect(openSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      openSpy.mockRestore();
+      harness.restore();
+    }
+  });
+});
