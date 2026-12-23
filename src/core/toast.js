@@ -457,8 +457,7 @@ function desyncClosestSize(key, fallback, options) {
 function desyncClampedInt(key, fallback, min, max) {
   const raw = localStorage.getItem(key);
   if (raw === null) return fallback;
-  const parsed = /^-?\d+$/.test(raw) ? Number(raw) : Number.NaN;
-  return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback;
+  return window.parseClampedIntSetting(raw, fallback, min, max);
 }
 function desyncOverlayTint(key, fallback) {
   const raw = localStorage.getItem(key);
