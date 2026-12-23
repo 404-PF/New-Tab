@@ -741,6 +741,12 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  // Parses a non-null stored integer string and clamps it; returns fallback when invalid.
+  function parseClampedIntSetting(raw, fallback, min, max) {
+    const parsed = /^-?\d+$/.test(raw) ? Number(raw) : Number.NaN;
+    return Number.isFinite(parsed) ? clamp(parsed, min, max) : fallback;
+  }
+
   function getClosestSizeOption(size, options) {
     return options.reduce((closest, option) => {
       return Math.abs(option - size) < Math.abs(closest - size) ? option : closest;
@@ -1166,6 +1172,7 @@
   window.validateIconUrl = validateIconUrl;
   window.escapeHtml = escapeHtml;
   window.clamp = clamp;
+  window.parseClampedIntSetting = parseClampedIntSetting;
   window.getClosestSizeOption = getClosestSizeOption;
   window.syncSizeChoiceButtons = syncSizeChoiceButtons;
   window.readDefaultOnFlag = readDefaultOnFlag;
