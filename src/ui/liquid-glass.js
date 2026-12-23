@@ -340,7 +340,10 @@
           // otherwise the removed subtree stays retained in the map.
           Array.from(entranceWaiters.keys())
             .filter((el) => node.contains(el))
-            .forEach((el) => cancelEntranceWaiter(el));
+            .forEach((el) => {
+              Array.from(entranceWaiters.get(el).keys())
+                .forEach((owner) => cancelEntranceWaiter(el, owner));
+            });
         });
         record.addedNodes.forEach((node) => {
           if (node instanceof Element) markAppIcons(node);
@@ -634,9 +637,11 @@
   // Drops the markers the hero widgets gained so Classic mode is left with
   // the plain markup and no liquid-glass state.
   function stopHeroWidgets() {
-    entranceWaiters.forEach((onSettled, el) => {
-      el.removeEventListener('animationend', onSettled);
-      el.removeEventListener('animationcancel', onSettled);
+    entranceWaiters.forEach((byOwner, el) => {
+      byOwner.forEach((onSettled) => {
+        el.removeEventListener('animationend', onSettled);
+        el.removeEventListener('animationcancel', onSettled);
+      });
     });
     entranceWaiters.clear();
     GLASS_MARKED.forEach(({ selector }) => {
