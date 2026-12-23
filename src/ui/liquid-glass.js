@@ -690,7 +690,7 @@
           releaseAll();
           stopElasticity();
         } else if (isLiquid()) {
-          markAppIcons();
+          enhanceIconsWhenSettled();
           markHeroWidgets();
           enhanceAll();
           startElasticity();
