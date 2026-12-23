@@ -22,16 +22,20 @@
     enabled: false
   };
 
-  let state = {
-    active: false,
-    phase: PHASES.WORK,
-    todoId: null,
-    timeRemaining: 0,
-    deadline: 0,
-    sessionsCompleted: 0,
-    paused: false,
-    pauseReason: null
-  };
+  function createIdleTimerState() {
+    return {
+      active: false,
+      phase: PHASES.WORK,
+      todoId: null,
+      timeRemaining: 0,
+      deadline: 0,
+      sessionsCompleted: 0,
+      paused: false,
+      pauseReason: null
+    };
+  }
+
+  let state = createIdleTimerState();
 
   let _timerInterval = null;
   let _coordinationInterval = null;
@@ -753,16 +757,7 @@
       _isLeader = false;
       stopInterval();
       stopCoordinationInterval();
-      state = {
-        active: false,
-        phase: PHASES.WORK,
-        todoId: null,
-        timeRemaining: 0,
-        deadline: 0,
-        sessionsCompleted: 0,
-        paused: false,
-        pauseReason: null
-      };
+      state = createIdleTimerState();
       updateWidget();
       return;
     }
