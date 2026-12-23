@@ -13,9 +13,11 @@
 
   // Counts one completion for today. Returns false when todoId is already
   // counted today (so the caller can skip saving); otherwise mutates stats.
-  function recordDayCompletion(stats, todoId, now) {
+  // Falsy IDs are only deduplicated when dedupeEmptyId is set (the worker's
+  // historical behavior); the page keeps counting them every time.
+  function recordDayCompletion(stats, todoId, now, dedupeEmptyId = false) {
     const today = localDateISO(now);
-    if (todoId) {
+    if (todoId || dedupeEmptyId) {
       const todaysIds = stats.completedIds && Array.isArray(stats.completedIds[today])
         ? stats.completedIds[today]
         : [];

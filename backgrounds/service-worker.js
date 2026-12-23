@@ -568,7 +568,7 @@ function applyTodoCompletionToStats(rawStats, todoId, now) {
   if (!stats || typeof stats.days !== 'object' || stats.days === null || Array.isArray(stats.days)) {
     stats = { days: {}, currentStreak: 0, longestStreak: 0 };
   }
-  if (!recordDayCompletion(stats, todoId, now)) return null;
+  if (!recordDayCompletion(stats, todoId, now, true)) return null;
   recalculateStreaks(stats, now);
   pruneOldDays(stats, now);
   return stats;
