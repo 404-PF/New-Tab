@@ -175,8 +175,7 @@
   }
 
   function isPacmanWalkable(c, r) {
-    const ch = tileChar(c, r);
-    return ch !== '#' && ch !== 'H' && ch !== 'D';
+    return isGhostWalkable(c, r, false);
   }
 
   function isGhostWalkable(c, r, allowHouse) {
