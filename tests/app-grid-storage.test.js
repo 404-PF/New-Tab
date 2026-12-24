@@ -8,6 +8,66 @@ beforeAll(() => {
   injectScript('src/core/app-grid-storage.js');
 });
 
+describe('AppGridStorage gridLayout migration (#1853)', () => {
+  const GRID_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout'];
+  const resetGridKeys = () => GRID_KEYS.forEach(key => localStorage.removeItem(key));
+  beforeEach(resetGridKeys);
+  afterEach(resetGridKeys);
+
+  it('places appOrder entries 1x1 in sequence, wrapping after 12 columns', () => {
+    const ids = Array.from({ length: 13 }, (_, i) => `app-${i}`);
+    localStorage.setItem('appOrder', JSON.stringify(ids));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles.map(tile => tile.id)).toEqual(ids);
+    expect(tiles[11]).toEqual({ id: 'app-11', kind: 'app', col: 11, row: 0, w: 1, h: 1 });
+    expect(tiles[12]).toEqual({ id: 'app-12', kind: 'app', col: 0, row: 1, w: 1, h: 1 });
+    expect(JSON.parse(localStorage.getItem('gridLayout')).version).toBe(1);
+  });
+
+  it('turns folders into folder tiles and drops apps already inside a folder', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'folder-1', 'app-b', 'app-c']));
+    localStorage.setItem('appFolders', JSON.stringify([{ id: 'folder-1', name: 'Work', apps: ['app-b'] }]));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles.map(tile => [tile.id, tile.kind])).toEqual([
+      ['app-a', 'app'],
+      ['folder-1', 'folder'],
+      ['app-c', 'app']
+    ]);
+  });
+
+  it('excludes hidden default apps from top-level tiles', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['games-app', 'notes-app']));
+    localStorage.setItem('hiddenDefaultApps', JSON.stringify(['games-app']));
+
+    expect(AppGridStorage.loadGridLayout().map(tile => tile.id)).toEqual(['notes-app']);
+  });
+
+  it('keeps stored sizes by id and first-fits around them', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
+    AppGridStorage.saveGridLayout([{ id: 'app-a', kind: 'app', col: 0, row: 0, w: 2, h: 2 }]);
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles).toEqual([
+      { id: 'app-a', kind: 'app', col: 0, row: 0, w: 2, h: 2 },
+      { id: 'app-b', kind: 'app', col: 2, row: 0, w: 1, h: 1 }
+    ]);
+  });
+
+  it('keeps the grid layout in step with appOrder on save and survives a reload', () => {
+    AppGridStorage.saveOrder(['app-a', 'app-b']);
+    AppGridStorage.saveOrder(['app-b', 'app-a']);
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles.map(tile => tile.id)).toEqual(['app-b', 'app-a']);
+    expect(JSON.parse(localStorage.getItem('gridLayout')).tiles).toEqual(tiles);
+  });
+});
+
 describe('AppGridStorage', () => {
   it('persists arrays and uses safe defaults for absent or corrupted values', () => {
     expect(AppGridStorage.loadOrder()).toBeNull();
