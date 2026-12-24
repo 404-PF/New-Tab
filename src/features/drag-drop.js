@@ -156,8 +156,19 @@
     const col = Math.min(layout.columns - 1, Math.max(0, Math.floor(relativeX / columnPitch)));
     const row = Math.max(0, Math.floor(relativeY / (firstIcon.offsetHeight + layout.rowGap)));
     
-    // Calculate index
-    let index = row * layout.columns + col;
+    // The grid cell counts folder tiles, but `icons` is app-only. Convert the
+    // cell to an app index by counting app tiles that occupy earlier cells.
+    // The dragged source is absolutely positioned and the placeholder is a
+    // virtual slot for it, so neither takes a cell in this count.
+    const cell = row * layout.columns + col;
+    const iconSet = new Set(icons);
+    const flow = Array.from(grid.children).filter(
+      el => !el.classList.contains('dragging') && !el.classList.contains('drag-placeholder')
+    );
+    let index = 0;
+    for (let i = 0; i < Math.min(cell, flow.length); i++) {
+      if (iconSet.has(flow[i])) index++;
+    }
     
     // Allow index to reach icons.length so we can drop after the last icon
     // Clamp index to [0, icons.length]
