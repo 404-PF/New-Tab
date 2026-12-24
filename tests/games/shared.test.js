@@ -49,14 +49,15 @@ describe('gamesHelpers.mountReadyScreen', () => {
     parent.querySelector('.games-ready-start').click();
     expect(onStart).toHaveBeenCalledTimes(1);
     expect(onUnavailable).not.toHaveBeenCalled();
+    parent.remove();
   });
 
   it('calls onUnavailable instead of mounting when the helper is missing', () => {
     const original = window.gamesHelpers.createReadyScreen;
     delete window.gamesHelpers.createReadyScreen;
+    const parent = document.createElement('div');
+    document.body.appendChild(parent);
     try {
-      const parent = document.createElement('div');
-      document.body.appendChild(parent);
       const onUnavailable = vi.fn();
 
       const screen = window.gamesHelpers.mountReadyScreen(parent, { onStart: vi.fn(), onUnavailable });
@@ -65,6 +66,7 @@ describe('gamesHelpers.mountReadyScreen', () => {
       expect(parent.querySelector('.games-ready-overlay')).toBeNull();
     } finally {
       window.gamesHelpers.createReadyScreen = original;
+      parent.remove();
     }
   });
 });

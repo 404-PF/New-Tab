@@ -419,11 +419,15 @@
     }
 
     started = false;
-    readyScreen = window.gamesHelpers.mountReadyScreen(gridEl, {
-      buttonText: t('gamesStart') || 'Start',
-      onStart: beginRun,
-      onUnavailable: beginRun
-    });
+    if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.mountReadyScreen(gridEl, {
+        buttonText: t('gamesStart') || 'Start',
+        onStart: beginRun,
+        onUnavailable: beginRun
+      });
+    } else {
+      beginRun();
+    }
   }
 
   function destroy() {

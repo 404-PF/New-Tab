@@ -1026,11 +1026,15 @@
     // Hold play until the user signals they are ready. A restored run offers
     // Continue instead of Start.
     started = false;
-    readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
-      buttonText: restoredRun ? (t('gamesContinue') || 'Continue') : (t('gamesStart') || 'Start'),
-      onStart: startRun,
-      onUnavailable: startRun
-    });
+    if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
+        buttonText: restoredRun ? (t('gamesContinue') || 'Continue') : (t('gamesStart') || 'Start'),
+        onStart: startRun,
+        onUnavailable: startRun
+      });
+    } else {
+      startRun();
+    }
   }
 
   function destroy() {
