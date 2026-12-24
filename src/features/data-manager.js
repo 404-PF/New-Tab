@@ -62,6 +62,7 @@
     'appOrder',
     'customApps',
     'appFolders',
+    'gridLayout',
     'hiddenDefaultApps',
     'openAppsInNewTab',
     'iconSize',
@@ -469,6 +470,14 @@
   // --- Export ---
 
   function exportAllData() {
+    // Backups made before the first grid save have appOrder but no gridLayout yet.
+    if (window.AppGridStorage) {
+      try {
+        window.AppGridStorage.loadGridLayout();
+      } catch (error) {
+        console.warn('[data-manager] Grid layout migration failed; exporting without it:', error);
+      }
+    }
     const data = {};
     let hasReadError = false;
     EXPORT_KEYS.forEach(function (key) {
@@ -510,7 +519,7 @@
       }
 
       const exportObj = {
-        version: 1,
+        version: 2,
         exportedAt: new Date().toISOString(),
         keyCount: Object.keys(data).length,
         data: data
@@ -619,6 +628,16 @@
     if (typeof item.url !== 'string') return false;
     if (typeof window.normalizeCustomAppUrl !== 'function') return false;
     return window.normalizeCustomAppUrl(item.url) !== null;
+  }
+
+  function isValidGridTile(tile) {
+    return isPlainObject(tile) && typeof tile.id === 'string' &&
+      (tile.kind === 'app' || tile.kind === 'folder') &&
+      Number.isInteger(tile.col) && tile.col >= 0 &&
+      Number.isInteger(tile.row) && tile.row >= 0 &&
+      Number.isInteger(tile.w) && tile.w >= 1 && tile.w <= 6 &&
+      Number.isInteger(tile.h) && tile.h >= 1 && tile.h <= 6 &&
+      tile.col + tile.w <= 12;
   }
 
   function isValidFolderEntry(folder) {
@@ -753,6 +772,7 @@
     appOrder: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
     customApps: function (v) { return Array.isArray(v) && v.every(isValidCustomAppEntry); },
     appFolders: function (v) { return Array.isArray(v) && v.every(isValidFolderEntry); },
+    gridLayout: function (v) { return isPlainObject(v) && v.version === 1 && Array.isArray(v.tiles) && v.tiles.every(isValidGridTile); },
     hiddenDefaultApps: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
     openAppsInNewTab: function (v) { return typeof v === 'boolean'; },
     iconSize: function (v) { return typeof v === 'string' || typeof v === 'number'; },
@@ -892,7 +912,7 @@
     if (!data.data || typeof data.data !== 'object' || data.data === null || Array.isArray(data.data)) {
       return { valid: false, error: t('dataImportInvalidStructure', 'Missing data section.') };
     }
-    if (data.version !== 1) return { valid: false, error: t('dataImportUnsupportedVersion', 'Unsupported backup version.') };
+    if (data.version !== 1 && data.version !== 2) return { valid: false, error: t('dataImportUnsupportedVersion', 'Unsupported backup version.') };
     // Verify every key in data.data is present in EXPORT_KEYS allowlist
     const importKeys = Object.keys(data.data);
     const disallowedKeys = importKeys.filter(function (key) {

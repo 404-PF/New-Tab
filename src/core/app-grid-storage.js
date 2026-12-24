@@ -1,7 +1,10 @@
 // src/core/app-grid-storage.js
 // Shared persistence helpers for custom app state.
 
-const APP_GRID_STORAGE_KEYS = new Set(['appOrder', 'customApps', 'appFolders', 'hiddenDefaultApps']);
+const APP_GRID_STORAGE_KEYS = new Set(['appOrder', 'customApps', 'appFolders', 'hiddenDefaultApps', 'gridLayout']);
+const GRID_LAYOUT_KEY = 'gridLayout';
+const GRID_LAYOUT_VERSION = 1;
+const GRID_COLUMNS = 12;
 const APP_GRID_SAVE_ERROR_FALLBACK = 'Failed to save app changes. Your last action was not saved.';
 function getAppGridSaveErrorMessage() {
   if (!window.i18n || typeof window.i18n.t !== 'function') {
@@ -146,13 +149,99 @@ function migrateCustomAppUrls(apps) {
   return mutated;
 }
 
+function readStoredGridTiles() {
+  try {
+    const raw = typeof window.observeStorageItem === 'function'
+      ? window.observeStorageItem(GRID_LAYOUT_KEY)
+      : localStorage.getItem(GRID_LAYOUT_KEY);
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== GRID_LAYOUT_VERSION || !Array.isArray(parsed.tiles)) return [];
+    return parsed.tiles.filter(tile => tile && typeof tile.id === 'string' &&
+      Number.isInteger(tile.w) && tile.w >= 1 && tile.w <= 6 &&
+      Number.isInteger(tile.h) && tile.h >= 1 && tile.h <= 6);
+  } catch (error) {
+    console.warn('Failed to parse gridLayout from localStorage, rebuilding from appOrder:', error);
+    return [];
+  }
+}
+
+function writeGridTiles(tiles) {
+  return writeJson(GRID_LAYOUT_KEY, { version: GRID_LAYOUT_VERSION, tiles });
+}
+
+// Rebuilds tiles from the flat appOrder. Folders become folder tiles; apps that
+// live inside a folder and hidden defaults never become top-level tiles. Tiles
+// are first-fit placed in order on the 12-column grid, so 1x1 tiles keep their
+// appOrder sequence. Sizes are carried over by id from previousTiles.
+function deriveGridTiles(order, folders, hiddenDefaults, previousTiles) {
+  const folderIds = new Set(folders.map(folder => folder.id));
+  const folderedAppIds = new Set(folders.flatMap(folder => Array.isArray(folder.apps) ? folder.apps : []));
+  const hiddenIds = new Set(hiddenDefaults);
+  const previousById = new Map(previousTiles.map(tile => [tile.id, tile]));
+  const seen = new Set();
+  const placed = [];
+  const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  for (const id of order) {
+    if (typeof id !== 'string' || seen.has(id)) continue;
+    const isFolder = folderIds.has(id);
+    if (!isFolder && (folderedAppIds.has(id) || hiddenIds.has(id))) continue;
+    seen.add(id);
+
+    const previous = previousById.get(id);
+    const w = Math.min(6, Math.max(1, previous ? previous.w : 1));
+    const h = Math.min(6, Math.max(1, previous ? previous.h : 1));
+    let slot = null;
+    for (let row = 0; !slot; row++) {
+      for (let col = 0; col + w <= GRID_COLUMNS && !slot; col++) {
+        const candidate = { x: col, y: row, w, h };
+        if (!placed.some(tile => overlaps(candidate, tile))) slot = candidate;
+      }
+    }
+    placed.push({ id, kind: isFolder ? 'folder' : 'app', ...slot });
+  }
+
+  return placed.map(({ id, kind, x, y, w, h }) => ({ id, kind, col: x, row: y, w, h }));
+}
+
+function buildGridTiles(order) {
+  const folders = AppGridStorage.loadFolders().filter(folder => folder && typeof folder === 'object');
+  return deriveGridTiles(
+    Array.isArray(order) ? order : [],
+    folders,
+    AppGridStorage.loadHiddenDefaultApps(),
+    readStoredGridTiles()
+  );
+}
+
 const AppGridStorage = {
   loadOrder() {
     return readJsonArray('appOrder', null, 'appOrder', 'null');
   },
 
   saveOrder(order) {
-    return writeJson('appOrder', order);
+    const saved = writeJson('appOrder', order);
+    if (saved && Array.isArray(order)) writeGridTiles(buildGridTiles(order));
+    return saved;
+  },
+
+  // Migration path: appOrder stays the write path for now, so gridLayout is
+  // rebuilt from it whenever it has drifted (first load, or a backup import).
+  loadGridLayout() {
+    const order = this.loadOrder();
+    if (!Array.isArray(order)) return [];
+
+    const tiles = buildGridTiles(order);
+    if (JSON.stringify(readStoredGridTiles()) !== JSON.stringify(tiles)) {
+      writeGridTiles(tiles);
+    }
+    return tiles;
+  },
+
+  saveGridLayout(tiles) {
+    return writeGridTiles(tiles);
   },
 
   loadCustomApps() {

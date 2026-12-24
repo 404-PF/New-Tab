@@ -30,6 +30,7 @@ beforeAll(() => {
   injectScript('src/core/toast.js');
   injectScript('src/core/confirm-dialog.js');
   injectScript('src/features/timezone-clocks.js');
+  injectScript('src/core/app-grid-storage.js');
   injectScript('src/ai/conversation-validator.js');
   injectScript('src/features/data-manager.js');
   injectScript('src/features/simple-mode.js');
@@ -84,7 +85,12 @@ describe('DataManager backup validation', () => {
     } })).toEqual({ valid: true });
     expect(window.DataManager.validateImportData({ version: 1, data: { dangerous: true } }).valid).toBe(false);
     expect(window.DataManager.validateImportData({ version: 1, data: { todos: [{}] } }).valid).toBe(false);
-    expect(window.DataManager.validateImportData({ version: 2, data: {} }).valid).toBe(false);
+    expect(window.DataManager.validateImportData({ version: 3, data: {} }).valid).toBe(false);
+    expect(window.DataManager.validateImportData({ version: 2, data: {} }).valid).toBe(true);
+    const gridLayout = (tiles) => window.DataManager.validateImportData({ version: 2, data: { gridLayout: { version: 1, tiles } } });
+    expect(gridLayout([{ id: 'app-a', kind: 'app', col: 0, row: 0, w: 1, h: 1 }]).valid).toBe(true);
+    expect(gridLayout([{ id: 'app-a', kind: 'app', col: 11, row: 0, w: 2, h: 1 }]).valid).toBe(false);
+    expect(gridLayout([{ id: 'app-a', kind: 'widget', col: 0, row: 0, w: 1, h: 1 }]).valid).toBe(false);
   });
 
   it('rejects customApps entries whose url would be rejected by the URL normalizer', () => {
@@ -723,7 +729,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
     localStorage.setItem('games_enabled', 'false');
     localStorage.setItem('games_keymap', 'ijkl');
     localStorage.setItem('searchHistoryEnabled', 'false');
-
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
     const origCreateObjectURL = URL.createObjectURL;
     const origRevokeObjectURL = URL.revokeObjectURL;
     let capturedJson = null;
@@ -744,7 +750,8 @@ describe('DataManager eye-care/games/search-history settings', () => {
       expect(clickSpy).toHaveBeenCalled();
 
       exported = JSON.parse(capturedJson);
-      expect(exported.version).toBe(1);
+      expect(exported.version).toBe(2);
+      expect(exported.data.gridLayout.tiles.map(tile => tile.id)).toEqual(['app-a', 'app-b']);
       // Export carries only the persistent settings; timer bookkeeping stays local.
       expect(exported.data.eyeCareReminder).toEqual(EYE_CARE_SETTINGS);
       expect(exported.data.games_enabled).toBe(false);
