@@ -48,27 +48,28 @@
   // Returns a new array in the input order; the input is not mutated.
   function placeTile(tiles, incoming) {
     const placed = normalizeTile(incoming);
+    const replaceIndex = tiles.findIndex((tile) => tile.id === placed.id);
     const others = tiles
       .map((tile, index) => ({ index, tile: normalizeTile(tile) }))
-      .filter(({ tile }) => tile.id !== placed.id)
+      .filter(({ index }) => index !== replaceIndex)
       .sort((a, b) => a.tile.y - b.tile.y || a.tile.x - b.tile.x || a.index - b.index);
 
-    const settled = new Map([[placed.id, placed]]);
+    const settledByIndex = new Array(tiles.length);
     const settledList = [placed];
 
-    for (const { tile } of others) {
+    for (const { index, tile } of others) {
       let current = tile;
       let blockers = settledList.filter((s) => collides(current, s));
       while (blockers.length > 0) {
         current = { ...current, y: Math.max(...blockers.map((s) => s.y + s.h)) };
         blockers = settledList.filter((s) => collides(current, s));
       }
-      settled.set(current.id, current);
+      settledByIndex[index] = current;
       settledList.push(current);
     }
 
-    const result = tiles.map((tile) => settled.get(tile.id));
-    if (!tiles.some((tile) => tile.id === placed.id)) result.push(placed);
+    const result = tiles.map((_, index) => (index === replaceIndex ? placed : settledByIndex[index]));
+    if (replaceIndex === -1) result.push(placed);
     return result;
   }
 

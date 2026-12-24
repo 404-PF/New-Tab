@@ -31,6 +31,24 @@ describe('GridLayout (issue #1852)', () => {
     expect(tile.y).toBe(0);
   });
 
+  it('normalizes out-of-range sizes and right-edge x when placed through placeTile', () => {
+    const [tile] = GL().placeTile([], { id: 'a', x: 11, y: 0, w: 9, h: 0 });
+    expect(tile).toMatchObject({ id: 'a', x: 6, y: 0, w: 6, h: 1 });
+
+    const [minTile] = GL().placeTile([], { id: 'b', x: 11, y: 0, w: 0, h: 1 });
+    expect(minTile).toMatchObject({ id: 'b', x: 11, y: 0, w: 1, h: 1 });
+  });
+
+  it('gives each duplicate-id input tile its own placement without overlaps', () => {
+    const tiles = [
+      { id: 'dup', x: 0, y: 0, w: 2, h: 1 },
+      { id: 'dup', x: 0, y: 0, w: 2, h: 1 }
+    ];
+    const result = GL().placeTile(tiles, { id: 'new', x: 0, y: 0, w: 2, h: 1 });
+    expect(result).toHaveLength(3);
+    expect(GL().hasOverlaps(result)).toBe(false);
+  });
+
   it('detects collisions only for true rectangle overlap', () => {
     const a = { id: 'a', x: 0, y: 0, w: 2, h: 2 };
     expect(GL().collides(a, { id: 'b', x: 1, y: 1, w: 2, h: 2 })).toBe(true);
@@ -40,7 +58,9 @@ describe('GridLayout (issue #1852)', () => {
 
   it('pushes an overlapping tile down out of the way', () => {
     const tiles = [{ id: 'old', x: 0, y: 0, w: 3, h: 2 }];
-    const result = byId(GL().placeTile(tiles, { id: 'new', x: 0, y: 0, w: 3, h: 1 }));
+    const placed = GL().placeTile(tiles, { id: 'new', x: 0, y: 0, w: 3, h: 1 });
+    expect(placed.map((tile) => tile.id)).toEqual(['old', 'new']);
+    const result = byId(placed);
     expect(result.new).toMatchObject({ x: 0, y: 0 });
     expect(result.old.y).toBe(1);
     expect(GL().hasOverlaps(Object.values(result))).toBe(false);
