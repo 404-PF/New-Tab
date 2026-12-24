@@ -1909,23 +1909,36 @@
     }
   }
 
-  // Delete a todo
-  function deleteTodo(id) {
-    const previousTodos = cloneTodos(todos);
-    const removedIndex = todos.findIndex(t => t.id === id);
-    todos = todos.filter(t => t.id !== id);
+  // Saves nextTodos and, on success, runs the removal side effects and offers Undo.
+  // On save failure restores previousTodos, reports the error and returns false.
+  function commitTodoRemoval(nextTodos, previousTodos, removed, reminderArg) {
+    todos = nextTodos;
     if (!saveTodos(todos)) {
       todos = previousTodos;
       applyFilters();
       showTodoSaveError();
-      return;
+      return false;
     }
 
+    removed.forEach(entry => invalidateTodoVector(entry.todo.id));
     applyFilters();
-    invalidateTodoVector(id);
-    scheduleTodoReminderCheck(id);
-    if (removedIndex !== -1) {
-      offerTodoUndo([{ todo: previousTodos[removedIndex], index: removedIndex }]);
+    scheduleTodoReminderCheck(reminderArg);
+    if (removed.length > 0) {
+      offerTodoUndo(removed);
+    }
+    return true;
+  }
+
+  // Delete a todo
+  function deleteTodo(id) {
+    const previousTodos = cloneTodos(todos);
+    const removedIndex = todos.findIndex(t => t.id === id);
+    const removed = removedIndex !== -1
+      ? [{ todo: previousTodos[removedIndex], index: removedIndex }]
+      : [];
+    const committed = commitTodoRemoval(todos.filter(t => t.id !== id), previousTodos, removed, id);
+    if (committed && removed.length === 0) {
+      invalidateTodoVector(id);
     }
   }
 
@@ -2307,21 +2320,10 @@ function bulkDeleteSelected() {
   const removed = previousTodos
     .map((todo, index) => ({ todo, index }))
     .filter(entry => selectedIds.has(entry.todo.id));
-  todos = todos.filter(todo => !selectedIds.has(todo.id));
+  const nextTodos = todos.filter(todo => !selectedIds.has(todo.id));
 
-  if (!saveTodos(todos)) {
-    todos = previousTodos;
-    applyFilters();
-    showTodoSaveError();
-    return;
-  }
-
-  clearTodoSelection();
-  removed.forEach(entry => invalidateTodoVector(entry.todo.id));
-  applyFilters();
-  scheduleTodoReminderCheck();
-  if (removed.length > 0) {
-    offerTodoUndo(removed);
+  if (commitTodoRemoval(nextTodos, previousTodos, removed)) {
+    clearTodoSelection();
   }
 }
 
@@ -2369,19 +2371,7 @@ function showClearCompletedDialog() {
       .map((todo, index) => ({ todo, index }))
       .filter(entry => entry.todo.completed);
     // Actually clear the completed todos
-    todos = todos.filter(t => !t.completed);
-    if (!saveTodos(todos)) {
-      todos = previousTodos;
-      applyFilters();
-      showTodoSaveError();
-    } else {
-      removed.forEach(entry => invalidateTodoVector(entry.todo.id));
-      applyFilters();
-      scheduleTodoReminderCheck();
-      if (removed.length > 0) {
-        offerTodoUndo(removed);
-      }
-    }
+    commitTodoRemoval(todos.filter(t => !t.completed), previousTodos, removed);
 
     hideClearCompletedDialog();
   };
