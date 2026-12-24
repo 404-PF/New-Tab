@@ -90,6 +90,13 @@
       return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
     }
 
+    // Whitespace before the first path/query/fragment delimiter cannot be part of a protocol-less URL, so treat it as a search query.
+    const authorityEnd = originalInput.search(/[/?#]/);
+    const authority = authorityEnd === -1 ? originalInput : originalInput.slice(0, authorityEnd);
+    if (!detection.hasProtocol && /\s/.test(authority)) {
+      return createUrlValidationResult('undetectable', null, 'This URL appears to be invalid. Press Enter to Create', originalInput);
+    }
+
     const urlToParse = normalizeUrlForParsing(originalInput, detection.hasProtocol);
 
     try {
