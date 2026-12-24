@@ -244,6 +244,50 @@
     return true;
   };
 
+  // Owns the paused/manualPause pair shared by the pausable games. pause()
+  // (visibility) honors canPause; pauseManually() (Space/gamepad) never does.
+  // resume() is the visibility resume and is skipped after a manual pause;
+  // resumeFromManualPause() is the player's resume. isBlocked() gates both
+  // resumes. stopLoops/startLoops control the game's loops and draw() repaints.
+  window.gamesHelpers.createPauseController = function ({ canPause, isBlocked, stopLoops, startLoops, draw }) {
+    let paused = false;
+    let manualPause = false;
+    return {
+      isPaused: () => paused,
+      isManualPaused: () => manualPause,
+      reset() {
+        paused = false;
+        manualPause = false;
+      },
+      pause() {
+        if (!canPause()) return;
+        if (!paused) manualPause = false;
+        paused = true;
+        stopLoops();
+        draw();
+      },
+      pauseManually() {
+        paused = true;
+        manualPause = true;
+        stopLoops();
+        draw();
+      },
+      resume() {
+        if (isBlocked() || manualPause) return;
+        paused = false;
+        startLoops();
+        draw();
+      },
+      resumeFromManualPause() {
+        if (isBlocked()) return;
+        manualPause = false;
+        paused = false;
+        startLoops();
+        draw();
+      }
+    };
+  };
+
   // Keep at most one state overlay (for example paused or game over) on a
   // stage. sync(stage, kind, optionsFor) re-renders only when kind changes;
   // optionsFor(kind) returns renderDOMOverlay options. A null kind clears it.

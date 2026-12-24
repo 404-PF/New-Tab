@@ -43,8 +43,13 @@
   let score = 0;
   let speed = BASE_SPEED;
   let started = false;
-  let paused = false;
-  let manualPause = false;
+  const pauseCtl = window.gamesHelpers.createPauseController({
+    canPause: () => started && !gameOver,
+    isBlocked: () => !started || gameOver,
+    stopLoops: () => stopAnimation(),
+    startLoops: () => startAnimation(),
+    draw: () => draw(nowMs())
+  });
   let gameOver = false;
   let lastFrameAt = 0;
   let particles = [];
@@ -119,8 +124,7 @@
     score = 0;
     speed = BASE_SPEED;
     started = false;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     gameOver = false;
     particles = [];
     shakeUntil = 0;
@@ -319,7 +323,7 @@
   }
 
   function frame(timestamp) {
-    if (!started || paused || gameOver) return;
+    if (!started || pauseCtl.isPaused() || gameOver) return;
 
     const elapsed = Math.max(0, timestamp - lastFrameAt);
     lastFrameAt = timestamp;
@@ -437,7 +441,7 @@
 
   function syncStateOverlay() {
     if (!stage) return;
-    const kind = gameOver ? 'game-over' : (paused ? 'paused' : null);
+    const kind = gameOver ? 'game-over' : (pauseCtl.isPaused() ? 'paused' : null);
     if (kind === stateOverlayKind) return;
 
     clearStateOverlay();
@@ -462,8 +466,7 @@
   function endGame() {
     if (gameOver) return;
     gameOver = true;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     stopAnimation();
     spawnDeathParticles();
     shakeUntil = reducedMotion() ? 0 : nowMs() + DEATH_ANIMATION_MS;
@@ -485,7 +488,7 @@
   }
 
   function flap() {
-    if (!started || paused || gameOver) return;
+    if (!started || pauseCtl.isPaused() || gameOver) return;
     bird.vy = FLAP_VELOCITY;
     draw(nowMs());
   }
@@ -493,27 +496,11 @@
   function resetAndStart() {
     resetState();
     started = true;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     updateScoreHud();
     draw(nowMs());
     startAnimation();
     try { canvas?.focus(); } catch (_e) { /* ignore */ }
-  }
-
-  function resumeFromManualPause() {
-    if (!started || gameOver) return;
-    manualPause = false;
-    paused = false;
-    startAnimation();
-    draw(nowMs());
-  }
-
-  function pauseRun() {
-    paused = true;
-    manualPause = true;
-    stopAnimation();
-    draw(nowMs());
   }
 
   // The shared key helpers in shared.js always load before this game (the
@@ -528,7 +515,7 @@
       return;
     }
 
-    if (window.gamesHelpers.togglePauseOnSpace(e, manualPause, pauseRun, resumeFromManualPause)) return;
+    if (window.gamesHelpers.togglePauseOnSpace(e, pauseCtl.isManualPaused(), pauseCtl.pauseManually, pauseCtl.resumeFromManualPause)) return;
 
     if (window.gamesHelpers.parseDirection(e) === 'up') {
       e.preventDefault();
@@ -549,7 +536,7 @@
       }
       return;
     }
-    if (!started || paused || !touchActive) {
+    if (!started || pauseCtl.isPaused() || !touchActive) {
       touchActive = false;
       return;
     }
@@ -631,8 +618,7 @@
     score = savedState.score;
     speed = savedState.speed;
     started = false;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     gameOver = false;
     particles = [];
     shakeUntil = 0;
@@ -703,9 +689,8 @@
         buttonText: restoredRun ? tr('gamesContinue') : tr('gamesStart'),
         onStart: function () {
           if (restoredRun) {
+            pauseCtl.reset();
             started = true;
-            paused = false;
-            manualPause = false;
             lastFrameAt = nowMs();
             draw(lastFrameAt);
             startAnimation();
@@ -758,20 +743,8 @@
     suppressClickUntil = 0;
   }
 
-  function pause() {
-    if (!started || gameOver) return;
-    if (!paused) manualPause = false;
-    paused = true;
-    stopAnimation();
-    draw(nowMs());
-  }
-
-  function resume() {
-    if (!started || gameOver || manualPause) return;
-    paused = false;
-    startAnimation();
-    draw(nowMs());
-  }
+  function pause() { pauseCtl.pause(); }
+  function resume() { pauseCtl.resume(); }
 
   window.GameRegistry?.register({
     id: 'flappy-bird',
@@ -799,8 +772,8 @@
         score: score,
         speed: speed,
         started: started,
-        paused: paused,
-        manualPause: manualPause,
+        paused: pauseCtl.isPaused(),
+        manualPause: pauseCtl.isManualPaused(),
         gameOver: gameOver
       };
     },
