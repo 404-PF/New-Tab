@@ -1364,13 +1364,16 @@
     draw();
 
     toggleInputListeners(true);
-    readyScreen = window.gamesHelpers.createReadyScreen(stage, {
-      text: tr('gamesReady'),
-      sub: tr('gamesReadyStart'),
-      buttonText: tr(restoredRun ? 'gamesContinue' : 'gamesStart'),
-      onStart: restoredRun ? continueRestoredRun : resetAndStart
-    });
-    if (!readyScreen) resetAndStart();
+    const startRun = restoredRun ? continueRestoredRun : resetAndStart;
+    if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
+        buttonText: tr(restoredRun ? 'gamesContinue' : 'gamesStart'),
+        onStart: startRun,
+        onUnavailable: startRun
+      });
+    } else {
+      startRun();
+    }
   }
 
   function continueRestoredRun() {

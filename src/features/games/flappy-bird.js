@@ -698,10 +698,8 @@
     canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
     canvas.addEventListener('click', handleClick);
 
-    if (typeof window.gamesHelpers?.createReadyScreen === 'function') {
-      readyScreen = window.gamesHelpers.createReadyScreen(stage, {
-        text: tr('gamesReady'),
-        sub: tr('gamesReadyStart'),
+    if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
         buttonText: restoredRun ? tr('gamesContinue') : tr('gamesStart'),
         onStart: function () {
           if (restoredRun) {
@@ -715,7 +713,8 @@
           } else {
             resetAndStart();
           }
-        }
+        },
+        onUnavailable: resetAndStart
       });
     } else {
       resetAndStart();

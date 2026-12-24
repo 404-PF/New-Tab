@@ -407,6 +407,23 @@
     return { start: start, remove: remove };
   };
 
+  // Mounts the shared ready screen with translated default text. When the
+  // helper is unavailable (or yields no screen), onUnavailable runs instead so
+  // the game can start immediately rather than sit with started === false.
+  // options: { buttonText, onStart, onUnavailable }
+  window.gamesHelpers.mountReadyScreen = function (parentEl, options) {
+    const screen = typeof window.gamesHelpers.createReadyScreen === 'function'
+      ? window.gamesHelpers.createReadyScreen(parentEl, {
+        text: window.gamesHelpers.t('gamesReady') || 'Ready?',
+        sub: window.gamesHelpers.t('gamesReadyStart') || 'Press Space or tap to start',
+        buttonText: options?.buttonText,
+        onStart: options?.onStart
+      })
+      : null;
+    if (!screen && typeof options?.onUnavailable === 'function') options.onUnavailable();
+    return screen;
+  };
+
   // Builds the board stage + focusable canvas shared by the canvas games and
   // appends them to container. Callers keep their own bgCache setup.
   window.gamesHelpers.mountGameStage = function (container, opts) {

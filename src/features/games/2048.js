@@ -475,20 +475,19 @@
     // ready; a restored run skips it and is playable immediately.
     if (restored) return;
 
+    function beginRun() {
+      started = true;
+    }
+
     started = false;
-    if (typeof window.gamesHelpers?.createReadyScreen === 'function') {
-      readyScreen = window.gamesHelpers.createReadyScreen(boardEl, {
-        text: t('gamesReady') || 'Ready?',
-        sub: t('gamesReadyStart') || 'Press Space or tap to start',
+    if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.mountReadyScreen(boardEl, {
         buttonText: t('gamesStart') || 'Start',
-        onStart: function () {
-          started = true;
-        }
+        onStart: beginRun,
+        onUnavailable: beginRun
       });
     } else {
-      // No ready-screen helper available: start immediately so the game is
-      // still playable instead of being stuck with started === false.
-      started = true;
+      beginRun();
     }
   }
 
