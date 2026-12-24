@@ -125,8 +125,13 @@
   let modeIndex = 0;
   let modeMsLeft = MODE_SEQUENCE[0].ms;
   let started = false;
-  let paused = false;
-  let manualPause = false;
+  const pauseCtl = window.gamesHelpers.createPauseController({
+    canPause: () => started && !gameOver,
+    isBlocked: () => !started || gameOver,
+    stopLoops: () => stopAnimation(),
+    startLoops: () => startAnimation(),
+    draw: () => draw()
+  });
   let gameOver = false;
   let lastFrameAt = 0;
   // Optional FPS readout (#1036); null while the setting is off. Rides the
@@ -606,8 +611,7 @@
     modeIndex = 0;
     modeMsLeft = MODE_SEQUENCE[0].ms;
     started = false;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     gameOver = false;
     resetDots();
     resetPositions();
@@ -655,8 +659,7 @@
   function endRun() {
     if (gameOver) return;
     gameOver = true;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     stopAnimation();
     window.gamesHelpers.recordRunResult('pacman', score);
     void window.GameRegistry?.clearSave?.('pacman');
@@ -683,7 +686,7 @@
   }
 
   function update(dt) {
-    if (!started || paused || gameOver || !pacman) return;
+    if (!started || pauseCtl.isPaused() || gameOver || !pacman) return;
     clockMs += dt * 1000;
 
     if (!isFrightened()) {
@@ -973,7 +976,7 @@
   function syncStateOverlay() {
     let kind = null;
     if (gameOver) kind = 'game-over';
-    else if (paused) kind = 'paused';
+    else if (pauseCtl.isPaused()) kind = 'paused';
     stateOverlay.sync(stage, kind, stateOverlayOptions);
   }
 
@@ -989,7 +992,7 @@
   }
 
   function frame(timestamp) {
-    if (!started || paused || gameOver) return;
+    if (!started || pauseCtl.isPaused() || gameOver) return;
     // Clamp the step to 50 ms so a stalled tab cannot tunnel through walls.
     update(Math.min(Math.max(0, timestamp - lastFrameAt) / 1000, 0.05));
     lastFrameAt = timestamp;
@@ -1133,8 +1136,7 @@
     modeIndex = savedState.modeIndex;
     modeMsLeft = savedState.modeMsLeft;
     started = false;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     gameOver = false;
 
     pacman = {
@@ -1213,13 +1215,6 @@
 
   // ===================== Input =====================
 
-  function pauseRun() {
-    paused = true;
-    manualPause = true;
-    stopAnimation();
-    draw();
-  }
-
   function handleKeydown(e) {
     // Swallow the browser default (page scroll) for game control keys even
     // when the event itself is dropped below: a held direction key or Space
@@ -1246,7 +1241,7 @@
       return;
     }
 
-    if (window.gamesHelpers.togglePauseOnSpace(e, manualPause, pauseRun, resumeFromManualPause)) return;
+    if (window.gamesHelpers.togglePauseOnSpace(e, pauseCtl.isManualPaused(), pauseCtl.pauseManually, pauseCtl.resumeFromManualPause)) return;
 
     if (dir) {
       e.preventDefault();
@@ -1278,8 +1273,8 @@
   // starts, both lift the ready screen (handled by createSteeringInputs).
   function handleGamepadPause() {
     if (gameOver) return;
-    if (manualPause) resumeFromManualPause();
-    else pauseRun();
+    if (pauseCtl.isManualPaused()) pauseCtl.resumeFromManualPause();
+    else pauseCtl.pauseManually();
   }
 
   function handleGamepadRestart() {
@@ -1291,20 +1286,11 @@
   function resetAndStart() {
     resetState();
     started = true;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     updateScoreHud();
     draw();
     startAnimation();
     try { canvas?.focus(); } catch (_e) { /* ignore */ }
-  }
-
-  function resumeFromManualPause() {
-    if (!started || gameOver) return;
-    manualPause = false;
-    paused = false;
-    startAnimation();
-    draw();
   }
 
   function init(containerEl, savedState) {
@@ -1377,8 +1363,7 @@
 
   function continueRestoredRun() {
     started = true;
-    paused = false;
-    manualPause = false;
+    pauseCtl.reset();
     draw();
     startAnimation();
     try { canvas.focus(); } catch (_e) { /* ignore */ }
@@ -1426,20 +1411,8 @@
     dotsRemaining = 0;
   }
 
-  function pause() {
-    if (!started || gameOver) return;
-    if (!paused) manualPause = false;
-    paused = true;
-    stopAnimation();
-    draw();
-  }
-
-  function resume() {
-    if (!started || gameOver || manualPause) return;
-    paused = false;
-    startAnimation();
-    draw();
-  }
+  function pause() { pauseCtl.pause(); }
+  function resume() { pauseCtl.resume(); }
 
   window.GameRegistry?.register({
     id: 'pacman',
@@ -1514,8 +1487,8 @@
         clockMs: clockMs,
         dotsRemaining: dotsRemaining,
         started: started,
-        paused: paused,
-        manualPause: manualPause,
+        paused: pauseCtl.isPaused(),
+        manualPause: pauseCtl.isManualPaused(),
         gameOver: gameOver,
         frightened: isFrightened(),
         frightenedChain: frightenedChain,

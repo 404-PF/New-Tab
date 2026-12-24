@@ -33,8 +33,7 @@
   const OPPOSITES = { up: 'down', down: 'up', left: 'right', right: 'left' };
   let score = 0;
   let gameOver = false;
-  let paused = false;
-  let manualPause = false;
+  let pauseController = null;
   // rAF-driven fixed-step logic loop state (#876); see stepLogic().
   let logicFrame = null;
   let logicLastAt = null;
@@ -163,7 +162,7 @@
   // facing moves earlier. A queued reversal is never applied here: tick()
   // keeps vetoing it at apply time.
   function applyQueuedTurnImmediately() {
-    if (paused || gameOver || logicFrame === null) return false;
+    if (getPause().isPaused() || gameOver || logicFrame === null) return false;
     const pending = directionQueue[0];
     if (!pending || pending === direction || OPPOSITES[pending] === direction) return false;
     direction = pending;
@@ -188,7 +187,7 @@
     tickMs = BASE_TICK_MS;
     updateScoreHud();
     gameOver = false;
-    paused = false;
+    getPause().reset();
     prevSnake = null;
     lastTickAt = nowMs();
     particles = [];
@@ -237,7 +236,7 @@
   }
 
   function tick() {
-    if (paused || gameOver) return;
+    if (getPause().isPaused() || gameOver) return;
 
     // Drain the turn queue, dropping any queued turn that would reverse the
     // head's current direction at apply time (legal when pressed, illegal
@@ -328,7 +327,7 @@
   function stepLogic(frameAt) {
     if (logicFrame === null) return;
     logicFrame = window.requestAnimationFrame(stepLogic);
-    if (paused || gameOver) return;
+    if (getPause().isPaused() || gameOver) return;
     const at = typeof frameAt === 'number' ? frameAt : nowMs();
     // Anchor the accumulator to the first frame's timestamp so scheduling
     // time and frame time never skew the first step.
@@ -342,7 +341,7 @@
     while (logicAccumulatorMs >= tickMs) {
       logicAccumulatorMs -= tickMs;
       tick();
-      if (paused || gameOver) return;
+      if (getPause().isPaused() || gameOver) return;
     }
   }
 
@@ -456,7 +455,7 @@
 
   function segmentPosition(idx, now) {
     const target = snake[idx];
-    const interpolate = !paused && !gameOver && !reducedMotion() && prevSnake?.[idx];
+    const interpolate = !getPause().isPaused() && !gameOver && !reducedMotion() && prevSnake?.[idx];
     let gx = target.x;
     let gy = target.y;
     if (interpolate) {
@@ -662,7 +661,7 @@
           t('gamesPressSpace') || 'Press Space to restart'
         ]
       );
-    } else if (paused) {
+    } else if (getPause().isPaused()) {
       drawOverlayPanel(t('gamesPaused') || 'Paused', '#e0e0e0', []);
     }
   }
@@ -713,16 +712,9 @@
   // manualPause keeps a visibility resume() from unpausing a pause the
   // player chose.
   function toggleManualPause() {
-    paused = !paused;
-    manualPause = paused;
-    if (paused) {
-      stopTick();
-      stopAnimation();
-    } else {
-      startTick();
-      startAnimation();
-    }
-    draw();
+    const ctl = getPause();
+    if (ctl.isPaused()) ctl.resumeFromManualPause();
+    else ctl.pauseManually();
   }
 
   // The shared key helpers in shared.js always load before this game (the
@@ -937,8 +929,7 @@
     tickMs = tickMsForScore(score);
     updateScoreHud();
     gameOver = false;
-    paused = false;
-    manualPause = false;
+    getPause().reset();
     prevSnake = null;
     lastTickAt = nowMs();
     particles = [];
@@ -954,8 +945,7 @@
   // reduced-motion users would otherwise see it until the first tick.
   function startRun() {
     started = true;
-    manualPause = false;
-    paused = false;
+    getPause().reset();
     draw();
     startTick();
     startAnimation();
@@ -1066,22 +1056,23 @@
     scoreEl = null;
   }
 
-  function pause() {
-    if (!paused) manualPause = false;
-    paused = true;
-    stopTick();
-    stopAnimation();
-    draw();
+  // Lazily created so the game still registers when shared.js is absent.
+  // Visibility pause/resume; a game not yet started stays on the ready screen.
+  function getPause() {
+    if (!pauseController) {
+      pauseController = window.gamesHelpers.createPauseController({
+        canPause: () => true,
+        isBlocked: () => !started || gameOver,
+        stopLoops: () => { stopTick(); stopAnimation(); },
+        startLoops: () => { startTick(); startAnimation(); },
+        draw: () => draw()
+      });
+    }
+    return pauseController;
   }
 
-  function resume() {
-    // A game that hasn't been started yet must stay on the ready screen.
-    if (!started || gameOver || manualPause) return;
-    paused = false;
-    startTick();
-    startAnimation();
-    draw();
-  }
+  function pause() { getPause().pause(); }
+  function resume() { getPause().resume(); }
 
   window.GameRegistry?.register({
     id: 'snake',
