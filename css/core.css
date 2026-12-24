@@ -992,13 +992,14 @@ body.light-theme .custom-search-providers-empty {
 }
 
 .app-grid {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: clamp(24px, 4vw, 40px);
+  --grid-columns: 12;
+  --grid-cell-min: 64px;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
   row-gap: 32px;
   padding: 24px clamp(20px, 5vw, 56px);
-  width: fit-content;
-  max-width: min(1200px, calc(100% - 40px));
+  width: min(1200px, calc(100% - 40px));
+  min-width: calc(var(--grid-columns) * var(--grid-cell-min));
   margin: 0 auto;
 }
 
@@ -1006,7 +1007,9 @@ body.light-theme .custom-search-providers-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: calc(var(--app-icon-size) + 24px);
+  justify-self: center;
+  width: 100%;
+  max-width: calc(var(--app-icon-size) + 24px);
   text-decoration: none;
   color: #333;
 }
