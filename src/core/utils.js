@@ -1102,6 +1102,18 @@
   window.parseTimeMinutes = parseTimeMinutes;
   window.pickScheduledSide = pickScheduledSide;
 
+  // Opens a feature now if isReady() holds, otherwise loads its script first
+  // and calls open() once it resolves.
+  window.openFeatureWhenReady = function openFeatureWhenReady(source, isReady, open, label) {
+    if (isReady()) {
+      open();
+    } else if (window.loadFeatureScript) {
+      window.loadFeatureScript(source).then(open, function (error) {
+        console.error('Failed to load ' + label + ':', error);
+      });
+    }
+  };
+
   // Shared video-background reset; callers pass their own transition-timeout clearer and pause/load wrappers
   function resetBackgroundVideoEl(videoEl, unloadSource, { clearTransitionTimeout, pause, load }) {
     if (!videoEl) return;

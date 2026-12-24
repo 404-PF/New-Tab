@@ -685,12 +685,18 @@ function openInternalApp(appId, event) {
     return true;
   }
   if (appId === 'weather-app') {
-    if (window.WeatherApp && window.WeatherApp.open) {
-      window.WeatherApp.open();
+    const isWeatherReady = function () {
+      return !!(window.WeatherApp && window.WeatherApp.open);
+    };
+    const openWeather = function () {
+      if (window.WeatherApp && window.WeatherApp.open) window.WeatherApp.open();
+    };
+    if (typeof window.openFeatureWhenReady === 'function') {
+      window.openFeatureWhenReady('src/features/weather-app.js', isWeatherReady, openWeather, 'weather app');
+    } else if (isWeatherReady()) {
+      openWeather();
     } else if (window.loadFeatureScript) {
-      window.loadFeatureScript('src/features/weather-app.js').then(function () {
-        if (window.WeatherApp && window.WeatherApp.open) window.WeatherApp.open();
-      }).catch(function (error) {
+      window.loadFeatureScript('src/features/weather-app.js').then(openWeather, function (error) {
         console.error('Failed to load weather app:', error);
       });
     }
