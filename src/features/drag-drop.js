@@ -80,9 +80,9 @@
     if (!grid) return null;
     
     const style = window.getComputedStyle(grid);
-    const fallbackGap = parseFloat(style.gap) || 50;
-    const columnGap = parseFloat(style.columnGap) || fallbackGap;
-    const rowGap = parseFloat(style.rowGap) || fallbackGap;
+    // column-gap is 'normal' (0) on the app grid; only row-gap is explicit.
+    const columnGap = parseFloat(style.columnGap) || 0;
+    const rowGap = parseFloat(style.rowGap) || 50;
     const paddingLeft = parseInt(style.paddingLeft) || 70;
     const paddingRight = parseInt(style.paddingRight) || 70;
     
@@ -95,12 +95,19 @@
       return null;
     }
 
+    // Resolved track sizes, one entry per column. Falls back to a single
+    // column when the browser reports no tracks (e.g. non-layout environments).
+    const tracks = style.gridTemplateColumns.split(/\s+/).map(parseFloat).filter(Number.isFinite);
+    const columns = tracks.length || 1;
+    const trackWidth = tracks[0] || gridWidth;
+
     return {
       columnGap,
       rowGap,
       paddingLeft,
       paddingRight,
-      gridWidth
+      columns,
+      trackWidth
     };
   }
 
@@ -124,13 +131,10 @@
     const icons = getDraggableIcons();
     if (icons.length === 0) return 0;
     
-    // Get the first icon to calculate item dimensions
+    // Get the first icon to calculate row height
     const firstIcon = icons[0];
-    const firstWidth = firstIcon.offsetWidth || firstIcon.clientWidth;
-    const itemWidth = firstWidth + layout.columnGap;
-    if (!isFinite(itemWidth) || itemWidth <= 0) return -1;
-
-    const itemsPerRow = Math.max(1, Math.floor((layout.gridWidth + layout.columnGap) / itemWidth));
+    const columnPitch = layout.trackWidth + layout.columnGap;
+    if (!isFinite(columnPitch) || columnPitch <= 0) return -1;
 
     // Get grid bounding rect
     const gridRect = grid.getBoundingClientRect();
@@ -139,20 +143,32 @@
     // Validate event coordinates
     if (!isFinite(e.clientX) || !isFinite(e.clientY)) return -1;
 
-    // Calculate position relative to grid
-    const relativeX = e.clientX - gridRect.left - layout.paddingLeft;
+    // Calculate position relative to grid content. scrollLeft accounts for
+    // the grid scrolling horizontally on narrow windows.
+    const relativeX = e.clientX - gridRect.left - layout.paddingLeft + grid.scrollLeft;
     const firstIconEl = grid.querySelector('.app-icon');
     const firstIconOffsetTop = firstIconEl && Number.isFinite(firstIconEl.offsetTop)
       ? firstIconEl.offsetTop
       : 30;
     const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
     
-    // Calculate row and column
-    const col = Math.max(0, Math.floor(relativeX / itemWidth));
+    // Calculate row and column against the grid's real column count
+    const col = Math.min(layout.columns - 1, Math.max(0, Math.floor(relativeX / columnPitch)));
     const row = Math.max(0, Math.floor(relativeY / (firstIcon.offsetHeight + layout.rowGap)));
     
-    // Calculate index
-    let index = row * itemsPerRow + col;
+    // The grid cell counts folder tiles, but `icons` is app-only. Convert the
+    // cell to an app index by counting app tiles that occupy earlier cells.
+    // The dragged source is absolutely positioned and the placeholder is a
+    // virtual slot for it, so neither takes a cell in this count.
+    const cell = row * layout.columns + col;
+    const iconSet = new Set(icons);
+    const flow = Array.from(grid.children).filter(
+      el => !el.classList.contains('dragging') && !el.classList.contains('drag-placeholder')
+    );
+    let index = 0;
+    for (let i = 0; i < Math.min(cell, flow.length); i++) {
+      if (iconSet.has(flow[i])) index++;
+    }
     
     // Allow index to reach icons.length so we can drop after the last icon
     // Clamp index to [0, icons.length]

@@ -992,13 +992,18 @@ body.light-theme .custom-search-providers-empty {
 }
 
 .app-grid {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: clamp(24px, 4vw, 40px);
+  --grid-columns: 12;
+  --grid-cell-min: 64px;
+  --grid-padding-x: clamp(20px, 5vw, 56px);
+  display: grid;
+  /* Tracks never shrink below --grid-cell-min; on narrow windows the overflow
+     scrolls inside .app-grid (padding included) instead of the page. */
+  grid-template-columns: repeat(var(--grid-columns), minmax(var(--grid-cell-min), 1fr));
   row-gap: 32px;
-  padding: 24px clamp(20px, 5vw, 56px);
-  width: fit-content;
-  max-width: min(1200px, calc(100% - 40px));
+  padding: 24px var(--grid-padding-x);
+  width: min(1200px, calc(100% - 40px));
+  max-width: 100%;
+  overflow-x: auto;
   margin: 0 auto;
 }
 
@@ -1006,7 +1011,9 @@ body.light-theme .custom-search-providers-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: calc(var(--app-icon-size) + 24px);
+  justify-self: center;
+  width: 100%;
+  max-width: calc(var(--app-icon-size) + 24px);
   text-decoration: none;
   color: #333;
 }
