@@ -756,6 +756,14 @@ const AIService = (function() {
       }
     }
 
+    function settleAssistantMessage(content) {
+      if (assistantMsg?.isStreaming) {
+        syncAssistantField('isStreaming', false);
+        syncAssistantField('content', content);
+      }
+      rerenderOnSaveFailure(AIStore.saveConversations());
+    }
+
     let accumulatedContent = '';
     let lastRenderTime = 0;
     const RENDER_THROTTLE_MS = 50;
@@ -885,28 +893,19 @@ const AIService = (function() {
         // Finalize the exact assistant message created for this request, not
         // whatever is last in the current conversation: a newer request may
         // have started (or the conversation switched) before this one settled.
-        if (assistantMsg?.isStreaming) {
-          const finalContent = streamAborted
-            ? accumulatedContent || '[Cancelled]'
-            : accumulatedContent || result.content || '';
-          syncAssistantField('isStreaming', false);
-          syncAssistantField('content', finalContent);
-        }
+        const finalContent = streamAborted
+          ? accumulatedContent || '[Cancelled]'
+          : accumulatedContent || result.content || '';
 
         {
           const liveEl = getLiveStreamingTextEl();
           if (liveEl) liveEl.classList.remove('ai-message-streaming');
         }
 
-        rerenderOnSaveFailure(AIStore.saveConversations());
+        settleAssistantMessage(finalContent);
         renderConversationUI();
       } else if (result.aborted) {
-        if (assistantMsg?.isStreaming) {
-          syncAssistantField('isStreaming', false);
-          syncAssistantField('content', accumulatedContent || '[Cancelled]');
-        }
-
-        rerenderOnSaveFailure(AIStore.saveConversations());
+        settleAssistantMessage(accumulatedContent || '[Cancelled]');
         // Re-render so the '[Cancelled]' marker (or the partial content)
         // becomes visible: the streaming text node was blank when the user
         // stopped before the first chunk, and stopStreaming only removed the
@@ -924,12 +923,7 @@ const AIService = (function() {
           // deleting it (#843).
           showError(result.error);
 
-          if (assistantMsg?.isStreaming) {
-            syncAssistantField('isStreaming', false);
-            syncAssistantField('content', failedPartialContent);
-          }
-
-          rerenderOnSaveFailure(AIStore.saveConversations());
+          settleAssistantMessage(failedPartialContent);
           renderConversationUI();
         } else {
           showError(result.error);
@@ -939,11 +933,7 @@ const AIService = (function() {
       }
     } catch (error) {
       if (error.name === 'AbortError' || AIStore.state.abortController === null) {
-        if (assistantMsg?.isStreaming) {
-          syncAssistantField('isStreaming', false);
-          syncAssistantField('content', accumulatedContent || '[Cancelled]');
-        }
-        rerenderOnSaveFailure(AIStore.saveConversations());
+        settleAssistantMessage(accumulatedContent || '[Cancelled]');
         // Re-render so the '[Cancelled]' marker (or the partial content)
         // becomes visible when the user stopped before the first chunk.
         renderConversationUI();
