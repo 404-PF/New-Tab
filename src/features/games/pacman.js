@@ -1364,14 +1364,15 @@
     draw();
 
     toggleInputListeners(true);
+    const startRun = restoredRun ? continueRestoredRun : resetAndStart;
     if (typeof window.gamesHelpers?.mountReadyScreen === 'function') {
       readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
         buttonText: tr(restoredRun ? 'gamesContinue' : 'gamesStart'),
-        onStart: restoredRun ? continueRestoredRun : resetAndStart,
-        onUnavailable: resetAndStart
+        onStart: startRun,
+        onUnavailable: startRun
       });
     } else {
-      resetAndStart();
+      startRun();
     }
   }
 
