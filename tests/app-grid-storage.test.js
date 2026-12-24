@@ -58,6 +58,19 @@ describe('AppGridStorage gridLayout migration (#1853)', () => {
     ]);
   });
 
+  it('drops stored grid tiles without valid integer sizes instead of looping', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'app-a', kind: 'app', col: 0, row: 0 },
+      { id: 'app-b', kind: 'app', col: 0, row: 0, w: 2, h: 'x' }
+    ] }));
+
+    expect(AppGridStorage.loadGridLayout().map(tile => [tile.id, tile.w, tile.h])).toEqual([
+      ['app-a', 1, 1],
+      ['app-b', 1, 1]
+    ]);
+  });
+
   it('keeps the grid layout in step with appOrder on save and survives a reload', () => {
     AppGridStorage.saveOrder(['app-a', 'app-b']);
     AppGridStorage.saveOrder(['app-b', 'app-a']);

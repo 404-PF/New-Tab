@@ -158,7 +158,9 @@ function readStoredGridTiles() {
 
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== GRID_LAYOUT_VERSION || !Array.isArray(parsed.tiles)) return [];
-    return parsed.tiles.filter(tile => tile && typeof tile.id === 'string');
+    return parsed.tiles.filter(tile => tile && typeof tile.id === 'string' &&
+      Number.isInteger(tile.w) && tile.w >= 1 && tile.w <= 6 &&
+      Number.isInteger(tile.h) && tile.h >= 1 && tile.h <= 6);
   } catch (error) {
     console.warn('Failed to parse gridLayout from localStorage, rebuilding from appOrder:', error);
     return [];

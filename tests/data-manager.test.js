@@ -30,6 +30,7 @@ beforeAll(() => {
   injectScript('src/core/toast.js');
   injectScript('src/core/confirm-dialog.js');
   injectScript('src/features/timezone-clocks.js');
+  injectScript('src/core/app-grid-storage.js');
   injectScript('src/ai/conversation-validator.js');
   injectScript('src/features/data-manager.js');
   injectScript('src/features/simple-mode.js');
@@ -728,7 +729,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
     localStorage.setItem('games_enabled', 'false');
     localStorage.setItem('games_keymap', 'ijkl');
     localStorage.setItem('searchHistoryEnabled', 'false');
-
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
     const origCreateObjectURL = URL.createObjectURL;
     const origRevokeObjectURL = URL.revokeObjectURL;
     let capturedJson = null;
@@ -750,6 +751,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
 
       exported = JSON.parse(capturedJson);
       expect(exported.version).toBe(2);
+      expect(exported.data.gridLayout.tiles.map(tile => tile.id)).toEqual(['app-a', 'app-b']);
       // Export carries only the persistent settings; timer bookkeeping stays local.
       expect(exported.data.eyeCareReminder).toEqual(EYE_CARE_SETTINGS);
       expect(exported.data.games_enabled).toBe(false);

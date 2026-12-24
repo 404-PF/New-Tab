@@ -470,6 +470,8 @@
   // --- Export ---
 
   function exportAllData() {
+    // Backups made before the first grid save have appOrder but no gridLayout yet.
+    if (window.AppGridStorage) window.AppGridStorage.loadGridLayout();
     const data = {};
     let hasReadError = false;
     EXPORT_KEYS.forEach(function (key) {
