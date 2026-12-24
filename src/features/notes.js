@@ -594,6 +594,10 @@
   // Notes created this session: duplicate checks run on blur for these only,
   // so a stored note does not trigger inference on every edit.
   const _newNoteIds = new Set();
+  // Notes whose text the user cleared this session. The debounced save
+  // persists '' right away, so stored text alone cannot tell a cleared note
+  // from a new empty one on preview-button blur.
+  const _clearedNoteIds = new Set();
 
   function previewLabel(text) {
     const line = String(text || '').trim().split('\n')[0];
@@ -1296,6 +1300,7 @@
       return;
     }
     _newNoteIds.delete(id);
+    _clearedNoteIds.delete(id);
     invalidateNoteVector(id);
     bumpSemanticGeneration();
     renderNotes();
@@ -1309,13 +1314,17 @@
     // re-embed on the next search. Skip the no-op write entirely.
     if (note.text === text) return;
     const previousNotes = notes.map(n => ({ ...n }));
+    const wasFilled = !!note.text;
     note.text = text;
+    if (text) delete note.importedEmpty;
     note.updatedAt = new Date().toISOString();
     if (!saveNotes(notes)) {
       notes = previousNotes;
       renderNotes();
       return;
     }
+    if (!text && wasFilled) _clearedNoteIds.add(id);
+    else if (text) _clearedNoteIds.delete(id);
     invalidateNoteVector(id);
     if (_duplicateHint && (_duplicateHint.noteId === id || _duplicateHint.matchId === id)) hideDuplicateHint();
     // Drop in-flight reranks (their base predates this edit) but do NOT
@@ -1832,9 +1841,7 @@
     cancelDebouncedSave(id);
     debounceTimers[id] = setTimeout(() => {
       delete debounceTimers[id];
-      const raw = text || '';
-      if (!raw) return;
-      updateNoteText(id, raw);
+      updateNoteText(id, text || '');
     }, 500);
   }
 
@@ -1856,7 +1863,8 @@
     }
     if (wasPreview) {
       const note = notes.find(n => n.id === id);
-      if ((hadPending || (note && note.text)) && !isImportedEmptyNote(id)) {
+      const wasCleared = _clearedNoteIds.has(id);
+      if ((hadPending || wasCleared || (note && note.text)) && !isImportedEmptyNote(id)) {
         deleteNote(id);
       }
     }

@@ -467,15 +467,54 @@ describe('Notes event handlers', () => {
     vi.useRealTimers();
   });
 
-  it('debouncedSave with empty text does not update note', () => {
+  it('debouncedSave persists cleared text as empty before blur', () => {
     vi.useFakeTimers();
-    addNote();
+    setNotes([{ id: '1', text: 'Old text', tag: '', order: 0, createdAt: '2026-01-01', updatedAt: '2026-01-01' }]);
+    initNotes();
     const ta = document.querySelector('.note-textarea');
     ta.value = '';
 
     ta.dispatchEvent(new Event('input', { bubbles: true }));
     vi.advanceTimersByTime(500);
     expect(getNotes()[0].text).toBe('');
+    expect(getNotes()).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
+  it('deletes a cleared saved note on preview blur after the debounced save persists empty text', () => {
+    vi.useFakeTimers();
+    setNotes([{ id: '1', text: 'Old text', tag: '', order: 0, createdAt: '2026-01-01', updatedAt: '2026-01-01' }]);
+    initNotes();
+    const card = document.querySelector('.note-item[data-id="1"]');
+    const ta = card.querySelector('.note-textarea');
+
+    ta.value = '';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    expect(getNotes()[0].text).toBe('');
+
+    card.querySelector('.note-preview-btn').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    ta.dispatchEvent(new Event('blur', { bubbles: true }));
+
+    expect(getNotes()).toHaveLength(0);
+    vi.useRealTimers();
+  });
+
+  it('deletes an imported empty note on blur after the user fills and clears it', () => {
+    vi.useFakeTimers();
+    setNotes([{ id: '1', text: '', tag: '', order: 0, importedEmpty: true, createdAt: '2026-01-01', updatedAt: '2026-01-01' }]);
+    initNotes();
+    const ta = document.querySelector('.note-textarea');
+
+    ta.value = 'Filled';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    ta.value = '';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    ta.dispatchEvent(new Event('blur'));
+
+    expect(getNotes()).toHaveLength(0);
     vi.useRealTimers();
   });
 
