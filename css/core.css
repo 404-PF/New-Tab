@@ -994,12 +994,16 @@ body.light-theme .custom-search-providers-empty {
 .app-grid {
   --grid-columns: 12;
   --grid-cell-min: 64px;
+  --grid-padding-x: clamp(20px, 5vw, 56px);
   display: grid;
-  grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+  /* Tracks never shrink below --grid-cell-min; on narrow windows the overflow
+     scrolls inside .app-grid (padding included) instead of the page. */
+  grid-template-columns: repeat(var(--grid-columns), minmax(var(--grid-cell-min), 1fr));
   row-gap: 32px;
-  padding: 24px clamp(20px, 5vw, 56px);
+  padding: 24px var(--grid-padding-x);
   width: min(1200px, calc(100% - 40px));
-  min-width: calc(var(--grid-columns) * var(--grid-cell-min));
+  max-width: 100%;
+  overflow-x: auto;
   margin: 0 auto;
 }
 

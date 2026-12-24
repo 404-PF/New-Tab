@@ -56,6 +56,22 @@ describe('App grid drag-and-drop cleanup', () => {
   });
 });
 
+// jsdom has no layout, so stub the app grid's computed track geometry
+// (12 columns, 32px row gap, 70px side padding) to match css/core.css.
+function stubAppGridGeometry() {
+  const realGetComputedStyle = window.getComputedStyle.bind(window);
+  return vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    if (el.id !== 'app-grid') return realGetComputedStyle(el, pseudo);
+    return {
+      columnGap: '0px',
+      rowGap: '32px',
+      paddingLeft: '70px',
+      paddingRight: '70px',
+      gridTemplateColumns: Array(12).fill('38px').join(' ')
+    };
+  });
+}
+
 describe('App grid drag-and-drop with folders present', () => {
   beforeAll(() => {
     injectScript('src/core/app-grid-storage.js');
@@ -111,6 +127,7 @@ describe('App grid drag-and-drop with folders present', () => {
       cb();
       return 0;
     });
+    const geometrySpy = stubAppGridGeometry();
 
     try {
       injectScript('src/features/drag-drop.js');
@@ -150,6 +167,7 @@ describe('App grid drag-and-drop with folders present', () => {
       // Clean up the drag session and remove the grid.
       grid.dispatchEvent(new Event('dragend', { bubbles: true }));
       grid.remove();
+      geometrySpy.mockRestore();
       vi.unstubAllGlobals();
     }
   });
@@ -319,6 +337,7 @@ describe('App grid drag-and-drop first-icon offsetTop (issue #1092)', () => {
       cb();
       return 0;
     });
+    const geometrySpy = stubAppGridGeometry();
 
     try {
       injectScript('src/features/drag-drop.js');
@@ -327,10 +346,9 @@ describe('App grid drag-and-drop first-icon offsetTop (issue #1092)', () => {
       Object.defineProperty(dragStart, 'dataTransfer', { value: dataTransfer });
       icons.B.dispatchEvent(dragStart);
 
-      // With the getGridLayout fallbacks (gap 50, padding 70) and 60px icons,
-      // row 1 starts at y=110 when the first icon's offsetTop of 0 is honored.
-      // The phantom-30 offset used to push this point into row 0, dropping B
-      // to the front instead of after the remaining icons.
+      // With 60px icons and a 32px row gap, row 1 starts at y=92 when the
+      // first icon's offsetTop of 0 is honored. The phantom-30 offset used to
+      // push y=115 into row 0, dropping B to the front instead of at the end.
       const dragOver = new Event('dragover', { bubbles: true });
       Object.defineProperties(dragOver, {
         dataTransfer: { value: dataTransfer },
@@ -347,6 +365,67 @@ describe('App grid drag-and-drop first-icon offsetTop (issue #1092)', () => {
     } finally {
       grid.dispatchEvent(new Event('dragend', { bubbles: true }));
       grid.remove();
+      geometrySpy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('App grid drag-and-drop uses the grid column count (#1868)', () => {
+  beforeAll(() => {
+    injectScript('src/core/app-grid-storage.js');
+    injectScript('src/core/app-grid-state.js');
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.querySelectorAll('#app-grid').forEach((el) => el.remove());
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  it('maps a pointer over track 3 of 12 to drop index 3, not a flex-wrap estimate', () => {
+    const ids = ['A', 'B', 'C', 'D', 'E', 'F'];
+    AppGridStorage.saveOrder(ids);
+    AppGridStorage.saveCustomApps(ids.map((id) => ({ id, url: `https://${id}.example`, name: id })));
+    const { grid, icons } = buildGrid(ids.map((id) => ({ id, className: 'app-icon custom-app' })));
+
+    vi.stubGlobal('requestAnimationFrame', (cb) => {
+      cb();
+      return 0;
+    });
+    const geometrySpy = stubAppGridGeometry();
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: () => {}, setDragImage: () => {} };
+
+    try {
+      injectScript('src/features/drag-drop.js');
+
+      const dragStart = new Event('dragstart', { bubbles: true });
+      Object.defineProperty(dragStart, 'dataTransfer', { value: dataTransfer });
+      icons.A.dispatchEvent(dragStart);
+
+      // Column 3 starts at paddingLeft (70) + 3 * 38px track pitch.
+      const dragOver = new Event('dragover', { bubbles: true });
+      Object.defineProperties(dragOver, {
+        dataTransfer: { value: dataTransfer },
+        clientX: { value: 70 + 3 * 38 + 5 },
+        clientY: { value: 30 }
+      });
+      document.body.dispatchEvent(dragOver);
+
+      const drop = new Event('drop', { bubbles: true });
+      Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer });
+      grid.dispatchEvent(drop);
+
+      expect(AppGridState.getOrder()).toEqual(['B', 'C', 'D', 'A', 'E', 'F']);
+    } finally {
+      grid.dispatchEvent(new Event('dragend', { bubbles: true }));
+      grid.remove();
+      geometrySpy.mockRestore();
       vi.unstubAllGlobals();
     }
   });
