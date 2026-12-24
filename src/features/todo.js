@@ -1936,7 +1936,10 @@
     const removed = removedIndex !== -1
       ? [{ todo: previousTodos[removedIndex], index: removedIndex }]
       : [];
-    commitTodoRemoval(todos.filter(t => t.id !== id), previousTodos, removed, id);
+    const committed = commitTodoRemoval(todos.filter(t => t.id !== id), previousTodos, removed, id);
+    if (committed && removed.length === 0) {
+      invalidateTodoVector(id);
+    }
   }
 
   // Subtask management
