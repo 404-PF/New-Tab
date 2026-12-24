@@ -207,9 +207,10 @@ function deriveGridTiles(order, folders, hiddenDefaults, previousTiles) {
 }
 
 function buildGridTiles(order) {
+  const folders = AppGridStorage.loadFolders().filter(folder => folder && typeof folder === 'object');
   return deriveGridTiles(
     Array.isArray(order) ? order : [],
-    AppGridStorage.loadFolders(),
+    folders,
     AppGridStorage.loadHiddenDefaultApps(),
     readStoredGridTiles()
   );

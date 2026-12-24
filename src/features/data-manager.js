@@ -471,7 +471,13 @@
 
   function exportAllData() {
     // Backups made before the first grid save have appOrder but no gridLayout yet.
-    if (window.AppGridStorage) window.AppGridStorage.loadGridLayout();
+    if (window.AppGridStorage) {
+      try {
+        window.AppGridStorage.loadGridLayout();
+      } catch (error) {
+        console.warn('[data-manager] Grid layout migration failed; exporting without it:', error);
+      }
+    }
     const data = {};
     let hasReadError = false;
     EXPORT_KEYS.forEach(function (key) {

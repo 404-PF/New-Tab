@@ -39,6 +39,16 @@ describe('AppGridStorage gridLayout migration (#1853)', () => {
     ]);
   });
 
+  it('ignores malformed folder records instead of throwing during migration', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'folder-1']));
+    localStorage.setItem('appFolders', JSON.stringify([null, { id: 'folder-1', name: 'Work', apps: [] }]));
+
+    expect(AppGridStorage.loadGridLayout().map(tile => [tile.id, tile.kind])).toEqual([
+      ['app-a', 'app'],
+      ['folder-1', 'folder']
+    ]);
+  });
+
   it('excludes hidden default apps from top-level tiles', () => {
     localStorage.setItem('appOrder', JSON.stringify(['games-app', 'notes-app']));
     localStorage.setItem('hiddenDefaultApps', JSON.stringify(['games-app']));
