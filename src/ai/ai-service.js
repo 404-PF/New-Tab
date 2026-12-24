@@ -769,6 +769,53 @@ const AIService = (function() {
     const RENDER_THROTTLE_MS = 50;
     let streamAborted = false;
 
+    function renderStreamingFrame(content, force) {
+      const now = Date.now();
+      if (!force && now - lastRenderTime < RENDER_THROTTLE_MS) return;
+
+      const liveEl = getLiveStreamingTextEl();
+      if (liveEl) AIRenderer.updateStreamingContent(liveEl, content);
+      lastRenderTime = now;
+
+      if (!AIStore.state.isUserScrolledUp) {
+        AIRenderer.scrollToBottom(false);
+      }
+    }
+
+    async function streamOfflineContent(content, signal) {
+      const chunks = content.split('');
+      let streamedContent = '';
+      let aborted = false;
+
+      for (let index = 0; index < chunks.length; index++) {
+        // Check this request's own signal, not the global controller: a
+        // new message sent right after Stop replaces the global abort
+        // controller, which would mask this request's abort and let the
+        // full offline response persist instead of the partial content
+        // the user stopped (issue #600).
+        if (signal.aborted) {
+          aborted = true;
+          break;
+        }
+
+        streamedContent += chunks[index];
+        syncAssistantField('content', streamedContent);
+        renderStreamingFrame(streamedContent, index === chunks.length - 1);
+
+        if (index % 10 === 0) {
+          await new Promise(resolve => setTimeout(resolve, 5));
+        }
+      }
+
+      if (!aborted) {
+        syncAssistantField('content', streamedContent);
+        const liveEl = getLiveStreamingTextEl();
+        if (liveEl) AIRenderer.updateStreamingContent(liveEl, streamedContent);
+      }
+
+      return { accumulatedContent: streamedContent, streamAborted: aborted };
+    }
+
     try {
       let result;
 
@@ -786,43 +833,10 @@ const AIService = (function() {
         // old success check fell through to the failure cleanup, which
         // destroyed the user's message (#872).
         if (result.content) {
-          const chunks = result.content.split('');
-
-          for (let index = 0; index < chunks.length; index++) {
-            // Check this request's own signal, not the global controller: a
-            // new message sent right after Stop replaces the global abort
-            // controller, which would mask this request's abort and let the
-            // full offline response persist instead of the partial content
-            // the user stopped (issue #600).
-            if (abortController.signal.aborted) {
-              streamAborted = true;
-              break;
-            }
-
-            accumulatedContent += chunks[index];
-            syncAssistantField('content', accumulatedContent);
-
-            const now = Date.now();
-            if (now - lastRenderTime >= RENDER_THROTTLE_MS || index === chunks.length - 1) {
-              const liveEl = getLiveStreamingTextEl();
-              if (liveEl) AIRenderer.updateStreamingContent(liveEl, accumulatedContent);
-              lastRenderTime = now;
-
-              if (!AIStore.state.isUserScrolledUp) {
-                AIRenderer.scrollToBottom(false);
-              }
-            }
-
-            if (index % 10 === 0) {
-              await new Promise(resolve => setTimeout(resolve, 5));
-            }
-          }
-
-          if (!streamAborted) {
-            syncAssistantField('content', accumulatedContent);
-            const liveEl = getLiveStreamingTextEl();
-            if (liveEl) AIRenderer.updateStreamingContent(liveEl, accumulatedContent);
-          }
+          ({ accumulatedContent, streamAborted } = await streamOfflineContent(
+            result.content,
+            abortController.signal
+          ));
         }
       } else {
         const handleStreamingChunk = chunk => {
@@ -833,17 +847,8 @@ const AIService = (function() {
             setLoadingStatus(getTranslation('aiThinking'));
           }
 
-          const now = Date.now();
-            if (now - lastRenderTime >= RENDER_THROTTLE_MS) {
-              const liveEl = getLiveStreamingTextEl();
-              if (liveEl) AIRenderer.updateStreamingContent(liveEl, accumulatedContent);
-              lastRenderTime = now;
-
-              if (!AIStore.state.isUserScrolledUp) {
-                AIRenderer.scrollToBottom(false);
-              }
-            }
-          };
+          renderStreamingFrame(accumulatedContent, false);
+        };
 
         result = await window.OpenRouterAPI.sendMessageStreaming(
           userMessage,
