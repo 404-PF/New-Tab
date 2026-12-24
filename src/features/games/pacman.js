@@ -1364,13 +1364,11 @@
     draw();
 
     toggleInputListeners(true);
-    readyScreen = window.gamesHelpers.createReadyScreen(stage, {
-      text: tr('gamesReady'),
-      sub: tr('gamesReadyStart'),
+    readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
       buttonText: tr(restoredRun ? 'gamesContinue' : 'gamesStart'),
-      onStart: restoredRun ? continueRestoredRun : resetAndStart
+      onStart: restoredRun ? continueRestoredRun : resetAndStart,
+      onUnavailable: resetAndStart
     });
-    if (!readyScreen) resetAndStart();
   }
 
   function continueRestoredRun() {

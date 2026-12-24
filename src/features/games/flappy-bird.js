@@ -698,28 +698,23 @@
     canvas.addEventListener('touchend', handleTouchEnd, { passive: true });
     canvas.addEventListener('click', handleClick);
 
-    if (typeof window.gamesHelpers?.createReadyScreen === 'function') {
-      readyScreen = window.gamesHelpers.createReadyScreen(stage, {
-        text: tr('gamesReady'),
-        sub: tr('gamesReadyStart'),
-        buttonText: restoredRun ? tr('gamesContinue') : tr('gamesStart'),
-        onStart: function () {
-          if (restoredRun) {
-            started = true;
-            paused = false;
-            manualPause = false;
-            lastFrameAt = nowMs();
-            draw(lastFrameAt);
-            startAnimation();
-            try { canvas.focus(); } catch (_e) { /* ignore */ }
-          } else {
-            resetAndStart();
-          }
+    readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
+      buttonText: restoredRun ? tr('gamesContinue') : tr('gamesStart'),
+      onStart: function () {
+        if (restoredRun) {
+          started = true;
+          paused = false;
+          manualPause = false;
+          lastFrameAt = nowMs();
+          draw(lastFrameAt);
+          startAnimation();
+          try { canvas.focus(); } catch (_e) { /* ignore */ }
+        } else {
+          resetAndStart();
         }
-      });
-    } else {
-      resetAndStart();
-    }
+      },
+      onUnavailable: resetAndStart
+    });
   }
 
   function destroy() {

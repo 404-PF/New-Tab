@@ -410,27 +410,20 @@
     setupBoard();
 
     // Hold play until the user signals they are ready.
-    started = false;
-    if (typeof window.gamesHelpers?.createReadyScreen === 'function') {
-      readyScreen = window.gamesHelpers.createReadyScreen(gridEl, {
-        text: t('gamesReady') || 'Ready?',
-        sub: t('gamesReadyStart') || 'Press Space or tap to start',
-        buttonText: t('gamesStart') || 'Start',
-        onStart: function () {
-          started = true;
-          // A pause taken before Start must not leak a stale pausedAt into the
-          // new run's elapsed-time math.
-          pausedAt = 0;
-          startTimer();
-        }
-      });
-    } else {
-      // No ready-screen helper available: start immediately so the game is
-      // still playable instead of being stuck with started === false.
+    function beginRun() {
       started = true;
+      // A pause taken before Start must not leak a stale pausedAt into the
+      // new run's elapsed-time math.
       pausedAt = 0;
       startTimer();
     }
+
+    started = false;
+    readyScreen = window.gamesHelpers.mountReadyScreen(gridEl, {
+      buttonText: t('gamesStart') || 'Start',
+      onStart: beginRun,
+      onUnavailable: beginRun
+    });
   }
 
   function destroy() {

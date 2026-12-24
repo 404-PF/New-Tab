@@ -1026,18 +1026,11 @@
     // Hold play until the user signals they are ready. A restored run offers
     // Continue instead of Start.
     started = false;
-    if (typeof window.gamesHelpers?.createReadyScreen === 'function') {
-      readyScreen = window.gamesHelpers.createReadyScreen(stage, {
-        text: t('gamesReady') || 'Ready?',
-        sub: t('gamesReadyStart') || 'Press Space or tap to start',
-        buttonText: restoredRun ? (t('gamesContinue') || 'Continue') : (t('gamesStart') || 'Start'),
-        onStart: startRun
-      });
-    } else {
-      // No ready-screen helper available: start immediately so the game is
-      // still playable instead of being stuck with started === false.
-      startRun();
-    }
+    readyScreen = window.gamesHelpers.mountReadyScreen(stage, {
+      buttonText: restoredRun ? (t('gamesContinue') || 'Continue') : (t('gamesStart') || 'Start'),
+      onStart: startRun,
+      onUnavailable: startRun
+    });
   }
 
   function destroy() {
