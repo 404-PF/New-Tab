@@ -45,6 +45,7 @@
     // Shared .ai-confirm-* dialog lifecycle used by todo.js and data-manager.js.
     'src/core/confirm-dialog.js',
     'src/core/app-grid-storage.js',
+    'src/core/grid-layout.js',
     'src/core/main.js',
     'src/features/timezone-clocks.js',
     'src/core/app-grid-state.js',
