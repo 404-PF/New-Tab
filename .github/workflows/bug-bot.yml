@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: bug-bot
+  group: issue-budget
   cancel-in-progress: false
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - name: Install Copilot CLI
         run: npm i -g @github/copilot
 
-      - name: Compute issue quota (shared 5-issue budget with refactor-bot)
+      - name: Compute issue quota (shared 10-issue budget with refactor-bot)
         id: quota
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
@@ -41,7 +41,7 @@ jobs:
           b=$(gh issue list --state open --limit 1000 --json title --jq '[.[] | select(.title | startswith("[bug-bot]"))] | length')
           r=$(gh issue list --state open --limit 1000 --json title --jq '[.[] | select(.title | startswith("[refactor-bot]"))] | length')
           bw=$((r + 1)); rw=$((b + 1)); w=$((bw + rw))
-          echo "quota=$(( (5 * bw + w / 2) / w ))" >> "$GITHUB_OUTPUT"
+          echo "quota=$(( (10 * bw + w / 2) / w ))" >> "$GITHUB_OUTPUT"
 
       - name: Snapshot existing issues
         env:
