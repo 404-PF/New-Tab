@@ -595,7 +595,6 @@ async function markTodoDoneFromNotification(todoId) {
   const update = { todoReminderNotified: notified, todoReminderSnoozedUntil: snoozedUntil, warnedInvalidDueDates };
   const statsEnabled = data.todoStatsEnabled === 'true';
 
-  let todosJson = (await getFromStorage(['todos'])).todos;
   // Track "we already advanced" separately from the cached value: a recurring
   // todo may legitimately have a null dueDate, which must not be mistaken for
   // the uninitialized sentinel and skip its first advance.
@@ -607,8 +606,12 @@ async function markTodoDoneFromNotification(todoId) {
   // re-anchored from it (mirror of ensureMonthlyRecurrenceAnchor in todo.js).
   let seededAnchorDay = null;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const todos = parseTodosPayload(todosJson, null);
+    // Read the list and stats right before mutating so the write is built from
+    // the freshest state, not the snapshot taken before the earlier awaits.
+    const latest = await getFromStorage(['todos', TODO_STATS_KEY]);
+    const todos = parseTodosPayload(latest.todos, null);
     let todosChanged = false;
+    let warnedChanged = false;
     if (Array.isArray(todos)) {
       const todo = todos.find((t) => t && t.id === todoId && !t.completed);
       if (todo) {
@@ -639,22 +642,20 @@ async function markTodoDoneFromNotification(todoId) {
       }
       // Mirror of runReminderCheck: prune only against a successfully parsed
       // list so a corrupt payload is never overwritten with [].
-      if (pruneStaleWarned(warnedInvalidDueDates, todos)) todosChanged = true;
-      update.todos = JSON.stringify(todos);
-    } else {
-      delete update.todos;
+      warnedChanged = pruneStaleWarned(warnedInvalidDueDates, todos);
     }
+    // Only write the list when this mutation changed it, so an unrelated
+    // reminder state update never overwrites a concurrent page edit.
+    if (todosChanged) update.todos = JSON.stringify(todos);
+    else delete update.todos;
     // Written in the same setToStorage call as the todo list so a completion
     // is never counted without being saved, or saved without being counted.
-    // Stats are re-read here, not from the initial snapshot, so a page
-    // completion recorded meanwhile is kept rather than overwritten.
     if (completedNow && statsEnabled) {
-      const freshStats = (await getFromStorage([TODO_STATS_KEY]))[TODO_STATS_KEY];
-      const nextStats = applyTodoCompletionToStats(freshStats, todoId, new Date());
+      const nextStats = applyTodoCompletionToStats(latest[TODO_STATS_KEY], todoId, new Date());
       if (nextStats) update[TODO_STATS_KEY] = JSON.stringify(nextStats);
       else delete update[TODO_STATS_KEY];
     }
-    if (!stateChanged && !todosChanged) break;
+    if (!stateChanged && !todosChanged && !warnedChanged) break;
     const writtenTodos = update.todos;
     // Persist before clearing the banner: if this write fails, the untouched
     // notification stays so the user can retry the action (#1233).
@@ -663,8 +664,7 @@ async function markTodoDoneFromNotification(todoId) {
     // A different stored value means a page save landed after our write and
     // clobbered it; re-apply the mutation on top of that fresher list.
     const after = (await getFromStorage(['todos'])).todos;
-    if (after === writtenTodos || after === todosJson) break;
-    todosJson = after;
+    if (after === writtenTodos || after === latest.todos) break;
   }
   chrome.notifications.clear('todo_reminder_' + todoId);
 }
