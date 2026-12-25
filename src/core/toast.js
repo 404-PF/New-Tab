@@ -496,13 +496,17 @@ function desyncFormatControl(pickerId, key, valid) {
   const picker = document.getElementById(pickerId);
   return Boolean(picker) && picker.value !== desyncStoredFormat(key, valid);
 }
+function desyncChoiceButtons(selector, isSelected) {
+  const buttons = document.querySelectorAll(selector);
+  return Array.prototype.some.call(buttons, function (btn) {
+    return btn.classList.contains('active') !== isSelected(btn);
+  });
+}
 function desyncSizeControl(group, key, fallback, options) {
   if (!desyncClockDateReady()) return false;
   const stored = desyncClosestSize(key, fallback, options);
-  const buttons = document.querySelectorAll('[data-size-group="' + group + '"] .size-choice-button');
-  return Array.prototype.some.call(buttons, function (btn) {
-    return btn.classList.contains('active') !== (Number.parseInt(btn.dataset.size, 10) === stored);
-  });
+  return desyncChoiceButtons('[data-size-group="' + group + '"] .size-choice-button',
+    (btn) => Number.parseInt(btn.dataset.size, 10) === stored);
 }
 function desyncVideoControl(checkboxId, key) {
   if (typeof window.applyVideoPlaybackSettings !== 'function') return false;
@@ -646,17 +650,13 @@ function featureToggleControlDesynced(key) {
     case 'weatherEnabled': return desyncCheckboxControl('weather-enabled-setting', key, true);
     case 'weatherUnit': {
       const stored = localStorage.getItem(key) === 'fahrenheit' ? 'fahrenheit' : 'celsius';
-      const buttons = document.querySelectorAll('[data-weather-choice="unit"] .weather-choice-button');
-      return Array.prototype.some.call(buttons, function (btn) {
-        return btn.classList.contains('active') !== (btn.dataset.value === stored);
-      });
+      return desyncChoiceButtons('[data-weather-choice="unit"] .weather-choice-button',
+        (btn) => btn.dataset.value === stored);
     }
     case 'weatherLocationMode': {
       const stored = localStorage.getItem(key) || 'auto';
-      const buttons = document.querySelectorAll('[data-weather-choice="mode"] .weather-choice-button');
-      return Array.prototype.some.call(buttons, function (btn) {
-        return btn.classList.contains('active') !== (btn.dataset.value === stored);
-      });
+      return desyncChoiceButtons('[data-weather-choice="mode"] .weather-choice-button',
+        (btn) => btn.dataset.value === stored);
     }
     case 'weatherManualCity': {
       const input = document.getElementById('weather-manual-city');
@@ -719,10 +719,8 @@ function featureToggleControlDesynced(key) {
             return Math.abs(option - parsed) < Math.abs(closest - parsed) ? option : closest;
           }, options[0])
         : 60;
-      const buttons = document.querySelectorAll('[data-size-group="icon"] .size-choice-button');
-      return Array.prototype.some.call(buttons, function (btn) {
-        return btn.classList.contains('active') !== (Number.parseInt(btn.dataset.size, 10) === stored);
-      });
+      return desyncChoiceButtons('[data-size-group="icon"] .size-choice-button',
+        (btn) => Number.parseInt(btn.dataset.size, 10) === stored);
     }
     case 'appsButtonCurvature': {
       const stored = localStorage.getItem(key) || '20';
