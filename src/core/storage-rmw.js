@@ -240,44 +240,52 @@
     const candidateArray = createArrayMap(candidate, baseKeys);
     if (!currentArray || !candidateArray) return clone(candidate);
 
-    const result = new Map();
     const allKeys = new Set([
       ...baseArray.map.keys(),
       ...currentArray.map.keys(),
       ...candidateArray.map.keys()
     ]);
 
-    allKeys.forEach(key => {
+    const result = mergeArrayEntries(allKeys, key => {
       const baseHas = baseArray.map.has(key);
       const currentHas = currentArray.map.has(key);
       const candidateHas = candidateArray.map.has(key);
-      const baseValue = baseHas ? baseArray.map.get(key) : missing;
-      const currentValue = currentHas ? currentArray.map.get(key) : missing;
-      const candidateValue = candidateHas ? candidateArray.map.get(key) : missing;
-      const resolved = resolveMergeEntry(
+      return resolveMergeEntry(
         baseHas,
         currentHas,
         candidateHas,
-        baseValue,
-        currentValue,
-        candidateValue
+        baseHas ? baseArray.map.get(key) : missing,
+        currentHas ? currentArray.map.get(key) : missing,
+        candidateHas ? candidateArray.map.get(key) : missing
       );
-
-      if (resolved.present) result.set(key, resolved.value);
     });
 
+    return orderMergedKeys(result, [
+      candidateArray.order,
+      currentArray.order,
+      baseArray.order,
+      allKeys
+    ]);
+  }
+
+  /** Resolve each key via resolveKey and collect the present values into a Map. */
+  function mergeArrayEntries(allKeys, resolveKey) {
+    const result = new Map();
+    allKeys.forEach(key => {
+      const resolved = resolveKey(key);
+      if (resolved.present) result.set(key, resolved.value);
+    });
+    return result;
+  }
+
+  /** Return merged values in the first-seen order across orderLists. */
+  function orderMergedKeys(result, orderLists) {
     const orderedKeys = [];
-    [
-      ...candidateArray.order,
-      ...currentArray.order,
-      ...baseArray.order,
-      ...allKeys
-    ].forEach(key => {
+    orderLists.flatMap(list => [...list]).forEach(key => {
       if (!orderedKeys.includes(key) && result.has(key)) {
         orderedKeys.push(key);
       }
     });
-
     return orderedKeys.map(key => result.get(key));
   }
 
@@ -297,16 +305,15 @@
       return clone(candidate);
     }
 
-    const result = new Map();
     const allKeys = new Set([
       ...currentArray.map.keys(),
       ...candidateArray.map.keys()
     ]);
 
-    allKeys.forEach(key => {
+    const result = mergeArrayEntries(allKeys, key => {
       const currentHas = currentArray.map.has(key);
       const candidateHas = candidateArray.map.has(key);
-      const resolved = resolveMergeEntry(
+      return resolveMergeEntry(
         false,
         currentHas,
         candidateHas,
@@ -314,21 +321,9 @@
         currentHas ? currentArray.map.get(key) : missing,
         candidateHas ? candidateArray.map.get(key) : missing
       );
-
-      if (resolved.present) result.set(key, resolved.value);
     });
 
-    const orderedKeys = [];
-    [
-      ...candidateArray.order,
-      ...currentArray.order
-    ].forEach(key => {
-      if (!orderedKeys.includes(key) && result.has(key)) {
-        orderedKeys.push(key);
-      }
-    });
-
-    return orderedKeys.map(key => result.get(key));
+    return orderMergedKeys(result, [candidateArray.order, currentArray.order]);
   }
 
   /** Recursively merge JSON values with local conflict precedence. */
