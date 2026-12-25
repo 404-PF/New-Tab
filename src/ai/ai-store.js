@@ -1319,40 +1319,46 @@ const AIStore = (function() {
     return filtered;
   }
 
+  // Takes the snapshot before `mutate` runs so rollback restores the pre-mutation state.
+  function mutateAndSave(mutate) {
+    const previousState = createSaveSnapshot();
+    mutate();
+    return saveConversationsSafely(previousState);
+  }
+
   function addMessageToConversation(message) {
     const conversation = getCurrentConversation();
     if (!conversation) return;
 
-    const previousState = createSaveSnapshot();
+    mutateAndSave(() => {
+      if (!message.id) {
+        message.id = generateId();
+      }
 
-    if (!message.id) {
-      message.id = generateId();
-    }
+      conversation.messages.push(message);
+      enforceMessageCap(conversation);
+      conversation.updatedAt = Date.now();
 
-    conversation.messages.push(message);
-    enforceMessageCap(conversation);
-    conversation.updatedAt = Date.now();
-
-    // Auto-titling only runs while the untouched placeholder title is still in
-    // place: a manual rename of the empty chat (#1014) must survive the first
-    // user message.
-    if (
-      conversation.messages.length === 1 &&
-      message.role === 'user' &&
-      conversation.title === getTranslation('aiNewConversation')
-    ) {
-      conversation.title = message.content.substring(0, 30) + (message.content.length > 30 ? '...' : '');
-    }
-
-    saveConversationsSafely(previousState);
+      // Auto-titling only runs while the untouched placeholder title is still in
+      // place: a manual rename of the empty chat (#1014) must survive the first
+      // user message.
+      if (
+        conversation.messages.length === 1 &&
+        message.role === 'user' &&
+        conversation.title === getTranslation('aiNewConversation')
+      ) {
+        conversation.title = message.content.substring(0, 30) + (message.content.length > 30 ? '...' : '');
+      }
+    });
   }
 
   function createNewChat() {
-    const previousState = createSaveSnapshot();
-    const conversation = createNewConversation();
-    state.conversations.unshift(conversation);
-    state.currentConversationId = conversation.id;
-    saveConversationsSafely(previousState);
+    let conversation;
+    mutateAndSave(() => {
+      conversation = createNewConversation();
+      state.conversations.unshift(conversation);
+      state.currentConversationId = conversation.id;
+    });
     return conversation;
   }
 
@@ -1361,9 +1367,9 @@ const AIStore = (function() {
       return false;
     }
 
-    const previousState = createSaveSnapshot();
-    state.currentConversationId = conversationId;
-    saveConversationsSafely(previousState);
+    mutateAndSave(() => {
+      state.currentConversationId = conversationId;
+    });
     return true;
   }
 
@@ -1371,23 +1377,22 @@ const AIStore = (function() {
     const index = state.conversations.findIndex(conversation => conversation.id === conversationId);
     if (index === -1) return false;
 
-    const previousState = createSaveSnapshot();
-    state.conversations.splice(index, 1);
-    if (window.NotesVectorCache && typeof window.NotesVectorCache.deleteCachedVectorsForNote === 'function') {
-      window.NotesVectorCache.deleteCachedVectorsForNote(SEMANTIC_KEY_PREFIX + conversationId).catch(() => {});
-    }
-
-    if (state.currentConversationId === conversationId) {
-      if (state.conversations.length > 0) {
-        state.currentConversationId = state.conversations[0].id;
-      } else {
-        const newConversation = createNewConversation();
-        state.conversations.push(newConversation);
-        state.currentConversationId = newConversation.id;
+    mutateAndSave(() => {
+      state.conversations.splice(index, 1);
+      if (window.NotesVectorCache && typeof window.NotesVectorCache.deleteCachedVectorsForNote === 'function') {
+        window.NotesVectorCache.deleteCachedVectorsForNote(SEMANTIC_KEY_PREFIX + conversationId).catch(() => {});
       }
-    }
 
-    saveConversationsSafely(previousState);
+      if (state.currentConversationId === conversationId) {
+        if (state.conversations.length > 0) {
+          state.currentConversationId = state.conversations[0].id;
+        } else {
+          const newConversation = createNewConversation();
+          state.conversations.push(newConversation);
+          state.currentConversationId = newConversation.id;
+        }
+      }
+    });
     return true;
   }
 
@@ -1408,9 +1413,9 @@ const AIStore = (function() {
     // Unchanged titles are a successful no-op: skip the storage write.
     if (nextTitle === conversation.title) return true;
 
-    const previousState = createSaveSnapshot();
-    conversation.title = nextTitle;
-    const saveResult = saveConversationsSafely(previousState);
+    const saveResult = mutateAndSave(() => {
+      conversation.title = nextTitle;
+    });
     if (typeof onSaveResult === 'function') onSaveResult(saveResult);
     return true;
   }
