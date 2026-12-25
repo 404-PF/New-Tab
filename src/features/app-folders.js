@@ -189,6 +189,7 @@
     if (!appGrid || !addApp) return;
     const folderEl = createFolderIconElement(folder);
     appGrid.insertBefore(folderEl, addApp);
+    if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
   }
 
   function updateFolderIconInGrid(folder) {
@@ -199,6 +200,7 @@
     if (existing) {
       const newEl = createFolderIconElement(folder);
       appGrid.replaceChild(newEl, existing);
+      if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
     }
   }
 

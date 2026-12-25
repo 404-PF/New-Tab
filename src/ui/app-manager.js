@@ -108,6 +108,26 @@ function createAppIconElement(app) {
   return a;
 }
 
+const APP_GRID_COLUMNS = 12;
+
+/**
+ * Returns the first free cell in row-major order after every tile, so the
+ * add button never backfills a gap left by a wider tile.
+ */
+function getTrailingGridCell(tiles) {
+  const occupied = new Set();
+  let start = 0;
+  tiles.forEach(tile => {
+    for (let r = tile.row; r < tile.row + tile.h; r++) {
+      for (let c = tile.col; c < tile.col + tile.w; c++) occupied.add(r * APP_GRID_COLUMNS + c);
+    }
+    start = Math.max(start, (tile.row + tile.h - 1) * APP_GRID_COLUMNS + tile.col + tile.w);
+  });
+  let index = start;
+  while (occupied.has(index)) index++;
+  return { row: Math.floor(index / APP_GRID_COLUMNS), col: index % APP_GRID_COLUMNS };
+}
+
 /**
  * Places each grid child on the 12-column grid from gridLayout. gridLayout is
  * derived from appOrder, so 1x1 tiles land exactly where DOM order puts them.
@@ -115,9 +135,15 @@ function createAppIconElement(app) {
 function applyGridPlacement() {
   const { appGrid } = getGridElements();
   if (!appGrid || !window.AppGridStorage) return;
-  const tilesById = new Map(window.AppGridStorage.loadGridLayout().map(tile => [tile.id, tile]));
+  const tiles = window.AppGridStorage.loadGridLayout();
+  const tilesById = new Map(tiles.map(tile => [tile.id, tile]));
+  const trailing = getTrailingGridCell(tiles);
   Array.from(appGrid.children).forEach(child => {
-    if (child.id === 'new-app') return;
+    if (child.id === 'new-app') {
+      child.style.gridColumn = `${trailing.col + 1} / span 1`;
+      child.style.gridRow = `${trailing.row + 1} / span 1`;
+      return;
+    }
     const tile = tilesById.get(child.id);
     child.style.gridColumn = tile ? `${tile.col + 1} / span ${tile.w}` : '';
     child.style.gridRow = tile ? `${tile.row + 1} / span ${tile.h}` : '';
@@ -389,6 +415,9 @@ async function cacheIconsAndRenderFallback() {
 window.onDomReady(cacheIconsAndRenderFallback);
 
 window.renderAllApps = renderAllApps;
+
+// Folder modules call this after inserting or replacing their grid tiles.
+window.applyGridPlacement = applyGridPlacement;
 
 // Item-scoped mutators (export for other modules, issue #934)
 window.addAppIcon = addAppIcon;
