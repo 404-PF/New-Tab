@@ -1773,20 +1773,13 @@ function applyEyeCareReminderSettings() {
   if (browserNotificationOption) browserNotificationOption.style.display = state.enabled ? '' : 'none';
 }
 
-const eyeCareEnabledSetting = document.getElementById('eye-care-enabled-setting');
-if (eyeCareEnabledSetting) {
-  eyeCareEnabledSetting.addEventListener('change', function () {
-    const updates = {
-      enabled: this.checked,
-      lastReminder: this.checked ? Date.now() : null,
-      elapsedVisibleMs: 0,
-      lastVisibleAt: this.checked ? Date.now() : null,
-      activeReminderAt: null,
-      activeElapsedVisibleMs: 0,
-      activeLastVisibleAt: null,
-      visibilityPaused: false
-    };
-    const saved = saveEyeCareReminderState(updates);
+// Shared change handler for an eye-care control: `buildUpdates` runs with the
+// element as `this` and returns the state patch to persist.
+function bindEyeCareSetting(id, buildUpdates) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('change', function () {
+    const saved = saveEyeCareReminderState(buildUpdates.call(this));
     // Re-apply either way: after a rejected write it restores the controls to
     // the rolled-back state instead of leaving them desynced.
     applyEyeCareReminderSettings();
@@ -1800,39 +1793,30 @@ if (eyeCareEnabledSetting) {
   });
 }
 
-const eyeCareIntervalSetting = document.getElementById('eye-care-interval-setting');
-if (eyeCareIntervalSetting) {
-  eyeCareIntervalSetting.addEventListener('change', function () {
-    const saved = saveEyeCareReminderState({
-      intervalMinutes: parseInt(this.value, 10) || 20
-    });
-    if (saved === false) {
-      applyEyeCareReminderSettings();
-      window.reportFeatureToggleSaveError();
-      return;
-    }
-    if (typeof window.refreshEyeCareReminder === 'function') {
-      window.refreshEyeCareReminder();
-    }
-  });
-}
+bindEyeCareSetting('eye-care-enabled-setting', function () {
+  return {
+    enabled: this.checked,
+    lastReminder: this.checked ? Date.now() : null,
+    elapsedVisibleMs: 0,
+    lastVisibleAt: this.checked ? Date.now() : null,
+    activeReminderAt: null,
+    activeElapsedVisibleMs: 0,
+    activeLastVisibleAt: null,
+    visibilityPaused: false
+  };
+});
 
-const eyeCareBrowserNotificationSetting = document.getElementById('eye-care-browser-notification-setting');
-if (eyeCareBrowserNotificationSetting) {
-  eyeCareBrowserNotificationSetting.addEventListener('change', function () {
-    const saved = saveEyeCareReminderState({
-      browserNotification: this.checked
-    });
-    if (saved === false) {
-      applyEyeCareReminderSettings();
-      window.reportFeatureToggleSaveError();
-      return;
-    }
-    if (typeof window.refreshEyeCareReminder === 'function') {
-      window.refreshEyeCareReminder();
-    }
-  });
-}
+bindEyeCareSetting('eye-care-interval-setting', function () {
+  return {
+    intervalMinutes: parseInt(this.value, 10) || 20
+  };
+});
+
+bindEyeCareSetting('eye-care-browser-notification-setting', function () {
+  return {
+    browserNotification: this.checked
+  };
+});
 
 // Notes enabled
 function loadNotesEnabled() {
