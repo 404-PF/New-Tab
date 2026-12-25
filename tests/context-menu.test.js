@@ -1080,8 +1080,9 @@ describe('remove from folder storage failures (#1137)', () => {
 
     const grid = createElement('div', 'app-grid');
     const refreshAppShortcutBadges = vi.fn();
+    const applyGridPlacement = vi.fn();
     try {
-      withWindowOverride('Shortcuts', { refreshAppShortcutBadges }, () => {
+      withWindowOverride('applyGridPlacement', applyGridPlacement, () => withWindowOverride('Shortcuts', { refreshAppShortcutBadges }, () => {
         // promptCreateFolder(): persist the folder optimistically, then insert
         // its tile — chrome.storage rejects the write a macrotask later.
         const folder = window.AppGridState.createFolder('New Folder', []);
@@ -1116,7 +1117,10 @@ describe('remove from folder storage failures (#1137)', () => {
         expect(order).not.toContain(folder.id);
         expect(order).toContain('folder-1');
         expect(refreshAppShortcutBadges).toHaveBeenCalledTimes(1);
-      });
+        // The grid layout shifted once the ghost left, so placement (and the
+        // trailing #new-app cell) must be reapplied.
+        expect(applyGridPlacement).toHaveBeenCalled();
+      }));
     } finally {
       grid.remove();
     }

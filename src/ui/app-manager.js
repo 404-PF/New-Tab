@@ -108,6 +108,48 @@ function createAppIconElement(app) {
   return a;
 }
 
+const APP_GRID_COLUMNS = 12;
+
+/**
+ * Returns the first free cell in row-major order after every tile, so the
+ * add button never backfills a gap left by a wider tile.
+ */
+function getTrailingGridCell(tiles) {
+  const occupied = new Set();
+  let start = 0;
+  tiles.forEach(tile => {
+    for (let r = tile.row; r < tile.row + tile.h; r++) {
+      for (let c = tile.col; c < tile.col + tile.w; c++) occupied.add(r * APP_GRID_COLUMNS + c);
+    }
+    start = Math.max(start, (tile.row + tile.h - 1) * APP_GRID_COLUMNS + tile.col + tile.w);
+  });
+  let index = start;
+  while (occupied.has(index)) index++;
+  return { row: Math.floor(index / APP_GRID_COLUMNS), col: index % APP_GRID_COLUMNS };
+}
+
+/**
+ * Places each grid child on the 12-column grid from gridLayout. gridLayout is
+ * derived from appOrder, so 1x1 tiles land exactly where DOM order puts them.
+ */
+function applyGridPlacement() {
+  const { appGrid } = getGridElements();
+  if (!appGrid || !window.AppGridStorage) return;
+  const tiles = window.AppGridStorage.loadGridLayout();
+  const tilesById = new Map(tiles.map(tile => [tile.id, tile]));
+  const trailing = getTrailingGridCell(tiles);
+  Array.from(appGrid.children).forEach(child => {
+    if (child.id === 'new-app') {
+      child.style.gridColumn = `${trailing.col + 1} / span 1`;
+      child.style.gridRow = `${trailing.row + 1} / span 1`;
+      return;
+    }
+    const tile = tilesById.get(child.id);
+    child.style.gridColumn = tile ? `${tile.col + 1} / span ${tile.w}` : '';
+    child.style.gridRow = tile ? `${tile.row + 1} / span ${tile.h}` : '';
+  });
+}
+
 /** Adds one icon to the grid without touching siblings; takes a record or id. */
 function addAppIcon(appOrId) {
   const { appGrid, addApp } = getGridElements();
@@ -124,6 +166,7 @@ function addAppIcon(appOrId) {
 
   const icon = createAppIconElement(record);
   appGrid.insertBefore(icon, getInsertionReference(appGrid, addApp, record.id));
+  applyGridPlacement();
 
   if (HANDLED_APP_HANDLER_IDS.has(record.id)) {
     attachSettingsAppHandler();
@@ -142,6 +185,7 @@ function removeAppIcon(id) {
   const element = document.getElementById(id);
   if (!appGrid || !isGridChild(element, appGrid)) return false;
   appGrid.removeChild(element);
+  applyGridPlacement();
   invalidateDragIconCache();
   refreshShortcutBadges();
   return true;
@@ -201,6 +245,7 @@ function syncAppGridOrder() {
     }
     reference = element;
   }
+  applyGridPlacement();
   invalidateDragIconCache();
   // Reordering shifts Alt+1..9 slots, so badges must follow the new order.
   refreshShortcutBadges();
@@ -324,6 +369,7 @@ function renderAllApps() {
 
   // Batch the rebuild into a single insertion (one relayout, not one per icon).
   appGrid.insertBefore(fragment, addApp);
+  applyGridPlacement();
 
   // Invalidate drag-drop icon cache after the grid is rebuilt
   invalidateDragIconCache();
@@ -369,6 +415,9 @@ async function cacheIconsAndRenderFallback() {
 window.onDomReady(cacheIconsAndRenderFallback);
 
 window.renderAllApps = renderAllApps;
+
+// Folder modules call this after inserting or replacing their grid tiles.
+window.applyGridPlacement = applyGridPlacement;
 
 // Item-scoped mutators (export for other modules, issue #934)
 window.addAppIcon = addAppIcon;

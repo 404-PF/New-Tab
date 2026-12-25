@@ -66,6 +66,56 @@ describe('app manager', () => {
     ]);
   });
 
+  it('places icons on the 12-column grid using gridLayout sizes (#1854)', () => {
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' }
+    ]));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 2, h: 2 }
+    ] }));
+
+    window.renderAllApps();
+
+    const custom = document.getElementById('custom-1');
+    expect([custom.style.gridColumn, custom.style.gridRow]).toEqual(['7 / span 2', '1 / span 2']);
+    expect(document.getElementById('ai-app').style.gridColumn).toBe('1 / span 1');
+  });
+
+  it('keeps new-app after the last tile instead of backfilling a gap (#1854)', () => {
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
+      { id: 'custom-wide', name: 'Wide', url: 'https://wide.test', icon: 'wide.png' }
+    ]));
+    localStorage.setItem('appOrder', JSON.stringify([
+      'ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app', 'settings-app', 'custom-1', 'custom-wide'
+    ]));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'custom-wide', kind: 'app', col: 0, row: 0, w: 6, h: 1 }
+    ] }));
+
+    window.renderAllApps();
+
+    expect(document.getElementById('custom-wide').style.gridRow).toBe('2 / span 1');
+    const addApp = document.getElementById('new-app');
+    expect([addApp.style.gridColumn, addApp.style.gridRow]).toEqual(['7 / span 1', '2 / span 1']);
+  });
+
+  it('reapplies grid placement to folder tiles through the exposed helper (#1854)', () => {
+    const folderEl = document.createElement('a');
+    folderEl.id = 'folder-1';
+    folderEl.className = 'app-icon folder-icon';
+    document.getElementById('app-grid').insertBefore(folderEl, document.getElementById('new-app'));
+    localStorage.setItem('appFolders', JSON.stringify([{ id: 'folder-1', name: 'F', apps: [] }]));
+    localStorage.setItem('appOrder', JSON.stringify(['ai-app', 'weather-app', 'games-app', 'folder-1']));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'folder-1', kind: 'folder', col: 0, row: 0, w: 2, h: 2 }
+    ] }));
+
+    window.applyGridPlacement();
+
+    expect([folderEl.style.gridColumn, folderEl.style.gridRow]).toEqual(['4 / span 2', '1 / span 2']);
+  });
+
   it('fails closed for unsafe URLs that bypass persisted-app validation at the render sink', () => {
     window.defaultApps[0].url = 'javascript:alert(document.domain)';
     localStorage.setItem('customApps', JSON.stringify([
