@@ -468,6 +468,15 @@
 
   // ===================== Event Listeners =====================
 
+  function renderCachedWeatherIfOpen() {
+    const modal = getModalElement();
+    if (!modal || !modal.classList.contains('modal-open')) return;
+    const cache = loadCache();
+    if (cache && cache.data) {
+      renderExpandedWeather(cache.data, getCacheLocationName(cache), loadUnit());
+    }
+  }
+
   function setupListeners() {
     // Overlay click
     const modal = getModalElement();
@@ -489,25 +498,11 @@
     // Re-render when the widget finishes a refresh (listen for cache updates)
     // Storage events only fire in other tabs, so also listen for custom events
     window.addEventListener('storage', function (e) {
-      if (e.key === CACHE_KEY && modal && modal.classList.contains('modal-open')) {
-        const cache = loadCache();
-        if (cache && cache.data) {
-          const unit = loadUnit();
-          renderExpandedWeather(cache.data, getCacheLocationName(cache), unit);
-        }
-      }
+      if (e.key === CACHE_KEY) renderCachedWeatherIfOpen();
     });
 
     // Listen for custom event for same-tab updates
-    window.addEventListener('weatherCacheUpdated', function () {
-      if (modal && modal.classList.contains('modal-open')) {
-        const cache = loadCache();
-        if (cache && cache.data) {
-          const unit = loadUnit();
-          renderExpandedWeather(cache.data, getCacheLocationName(cache), unit);
-        }
-      }
-    });
+    window.addEventListener('weatherCacheUpdated', renderCachedWeatherIfOpen);
 
     // Settle the modal's initial loading state when a refresh completes.
     // weatherCacheUpdated only fires after a successful cache write, so a
@@ -526,10 +521,7 @@
           renderExpandedWeather(detail.data, detail.locationName, loadUnit());
           return;
         }
-        const cache = loadCache();
-        if (cache && cache.data) {
-          renderExpandedWeather(cache.data, getCacheLocationName(cache), loadUnit());
-        }
+        renderCachedWeatherIfOpen();
         return;
       }
       renderAppError(detail.message || t('weatherError'));
