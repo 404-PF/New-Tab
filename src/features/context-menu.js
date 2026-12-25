@@ -483,6 +483,11 @@ window.addEventListener('storageBridgeWriteError', function (event) {
         }
       }
     }
+    // Removing the ghost shifts the grid layout, and #new-app's trailing cell
+    // was placed while the ghost still occupied a slot.
+    if (ghostFolderIds.length && typeof window.applyGridPlacement === 'function') {
+      window.applyGridPlacement();
+    }
     if (window.AppFolders) {
       // Inverse of the ghost pass: a rejected folder deletion rolls appFolders
       // back after the success path already dropped the folder tile and put
