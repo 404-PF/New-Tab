@@ -87,6 +87,14 @@ describe('DataManager backup validation', () => {
     expect(window.DataManager.validateImportData({ version: 2, data: {} }).valid).toBe(false);
   });
 
+  it('rejects todo and note arrays with duplicate ids', () => {
+    const validate = (data) => window.DataManager.validateImportData({ version: 1, data }).valid;
+    expect(validate({ todos: [{ id: 't1' }, { id: 't1' }] })).toBe(false);
+    expect(validate({ notes: [{ id: 'n1' }, { id: 'n1' }] })).toBe(false);
+    expect(validate({ todos: [{ id: 't1' }, { id: 't2' }] })).toBe(true);
+    expect(validate({ notes: [{ id: 'n1' }, { id: 'n2' }] })).toBe(true);
+  });
+
   it('rejects customApps entries whose url would be rejected by the URL normalizer', () => {
     const validate = (customApps) => window.DataManager.validateImportData({ version: 1, data: { customApps } });
     expect(validate([{ id: 'x', name: 'X', url: 'javascript:alert(1)' }]).valid).toBe(false);

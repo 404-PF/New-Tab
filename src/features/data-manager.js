@@ -561,6 +561,18 @@
     return !!value && typeof value === 'object' && !Array.isArray(value);
   }
 
+  // Duplicate ids would make storage-rmw's createArrayMap disable merging for the key.
+  function isValidIdentifiedArray(v) {
+    if (!Array.isArray(v)) return false;
+    const seenIds = {};
+    return v.every(function (item) {
+      if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
+      if (seenIds[item.id]) return false;
+      seenIds[item.id] = true;
+      return true;
+    });
+  }
+
   function isValidDayEntry(val) {
     if (typeof val === 'number') return isNonNegativeInteger(val);
     if (isPlainObject(val)) {
@@ -702,7 +714,7 @@
     bgRotationNightTime: function (v) { return typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v); },
     bgRotationDaySelection: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
     bgRotationNightSelection: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'string'; }); },
-    todos: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'object' && item !== null && typeof item.id === 'string'; }); },
+    todos: isValidIdentifiedArray,
     todoEnabled: function (v) { return typeof v === 'boolean'; },
     todoReminderEnabled: function (v) { return typeof v === 'boolean'; },
     todoReminderLeadTime: function (v) { return typeof v === 'string' || typeof v === 'number'; },
@@ -744,7 +756,7 @@
       return true;
     },
     pomodoroStatsEnabled: function (v) { return typeof v === 'boolean'; },
-    notes: function (v) { return Array.isArray(v) && v.every(function (item) { return typeof item === 'object' && item !== null && typeof item.id === 'string'; }); },
+    notes: isValidIdentifiedArray,
     notesEnabled: function (v) { return typeof v === 'boolean'; },
     notesSemanticEnabled: function (v) { return typeof v === 'boolean'; },
     semanticEnabled: function (v) { return typeof v === 'boolean'; },
