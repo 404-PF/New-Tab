@@ -65,15 +65,8 @@
     getFpsMeter: () => fpsMeter
   });
 
-  const t = window.gamesHelpers?.t || function (key) {
-    return window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(key) : key;
-  };
-
-  const nowMs = window.gamesHelpers?.nowMs || function () {
-    return (typeof window.performance === 'object' && typeof window.performance.now === 'function')
-      ? window.performance.now()
-      : Date.now();
-  };
+  const t = window.gamesHelpers.t;
+  const nowMs = window.gamesHelpers.nowMs;
 
   function tr(key) {
     return t(key) || key;
