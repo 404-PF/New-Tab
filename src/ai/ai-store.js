@@ -1109,6 +1109,24 @@ const AIStore = (function() {
     return changed;
   }
 
+  // Keep the first `limit` conversations, then reinsert any protected
+  // conversation the cut dropped, overwriting the last unprotected slot.
+  function capConversationsKeepingProtected(conversations, protectedIds, limit) {
+    const kept = conversations.slice(0, limit);
+    for (const protectedId of protectedIds) {
+      if (!protectedId || kept.some(conversation => conversation.id === protectedId)) continue;
+      const protectedConversation = conversations.find(
+        conversation => conversation.id === protectedId
+      );
+      if (!protectedConversation) continue;
+      let index = kept.length - 1;
+      while (index >= 0 && protectedIds.includes(kept[index].id)) index -= 1;
+      if (index < 0) break;
+      kept[index] = protectedConversation;
+    }
+    return kept;
+  }
+
   function saveConversations(previousState = createSaveSnapshot()) {
     const saveGeneration = ++saveSequence;
 
@@ -1116,19 +1134,11 @@ const AIStore = (function() {
     // state that will be persisted, while retaining the existing conversation
     // object identities for in-flight requests and UI references.
     if (state.conversations.length > MAX_CONVERSATIONS) {
-      const kept = state.conversations.slice(0, MAX_CONVERSATIONS);
-      const protectedIds = [state.currentConversationId, state.inFlightConversationId];
-      for (const protectedId of protectedIds) {
-        if (!protectedId || kept.some(conversation => conversation.id === protectedId)) continue;
-        const protectedConversation = state.conversations.find(
-          conversation => conversation.id === protectedId
-        );
-        if (!protectedConversation) continue;
-        let index = kept.length - 1;
-        while (index >= 0 && protectedIds.includes(kept[index].id)) index -= 1;
-        if (index < 0) break;
-        kept[index] = protectedConversation;
-      }
+      const kept = capConversationsKeepingProtected(
+        state.conversations,
+        [state.currentConversationId, state.inFlightConversationId],
+        MAX_CONVERSATIONS
+      );
       state.conversations.splice(0, state.conversations.length, ...kept);
     }
 
