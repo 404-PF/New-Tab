@@ -101,6 +101,14 @@ function normalizeCustomAppUrlLocal(url) {
   return window.normalizeCustomAppUrl(url);
 }
 
+// Returns the normalized URL, null when the URL is invalid, or undefined when
+// the record should be skipped. Callers choose the policy for null.
+function resolveStoredAppUrl(app) {
+  if (!app || typeof app !== 'object' || !Object.prototype.hasOwnProperty.call(app, 'url')) return undefined;
+  if (typeof app.url !== 'string') return null;
+  return normalizeCustomAppUrlLocal(app.url);
+}
+
 window.__normalizeAppUrlForCheck = function (trimmed) {
   if (!trimmed || trimmed.startsWith('/')) return trimmed;
   return normalizeCustomAppUrlLocal(trimmed) || trimmed;
@@ -118,27 +126,18 @@ function migrateCustomAppUrls(apps) {
 
   let mutated = false;
   for (const app of apps) {
-    if (!app || typeof app !== 'object' || !Object.prototype.hasOwnProperty.call(app, 'url')) continue;
+    const normalizedUrl = resolveStoredAppUrl(app);
+    if (normalizedUrl === undefined) continue;
 
-    const originalUrl = app.url;
-    if (typeof originalUrl !== 'string') {
-      // Keep the app record but replace invalid URL values with a harmless no-op
-      // so stale appOrder/folder references remain valid.
-      app.url = '#';
-      mutated = true;
-      continue;
-    }
-
-    const normalizedUrl = normalizeCustomAppUrlLocal(originalUrl);
     if (normalizedUrl === null) {
-      // Keep the app record but replace attacker-controlled destinations with a
-      // harmless no-op so stale appOrder/folder references remain valid.
+      // Keep the app record but replace invalid or attacker-controlled
+      // destinations with a harmless no-op so stale appOrder/folder references remain valid.
       app.url = '#';
       mutated = true;
       continue;
     }
 
-    if (normalizedUrl !== originalUrl) {
+    if (normalizedUrl !== app.url) {
       app.url = normalizedUrl;
       mutated = true;
     }
@@ -172,9 +171,8 @@ const AppGridStorage = {
   saveCustomApps(apps) {
     if (Array.isArray(apps)) {
       for (const app of apps) {
-        if (!app || typeof app !== 'object' || !Object.prototype.hasOwnProperty.call(app, 'url')) continue;
-        if (typeof app.url !== 'string') return false;
-        const normalizedUrl = normalizeCustomAppUrlLocal(app.url);
+        const normalizedUrl = resolveStoredAppUrl(app);
+        if (normalizedUrl === undefined) continue;
         if (normalizedUrl === null) return false;
         app.url = normalizedUrl;
       }
