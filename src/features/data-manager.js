@@ -1169,21 +1169,28 @@
     return currentObj;
   }
 
+  function finiteOrZero(value) {
+    return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  }
+
+  function toDayEntry(value) {
+    if (typeof value === 'number') return { sessions: value, minutes: 0 };
+    if (value && typeof value === 'object') return value;
+    return { sessions: 0, minutes: 0 };
+  }
+
   function mergePomodoroStats(currentObj, incoming) {
     const merged = Object.assign({}, currentObj);
     if (currentObj.days || incoming.days) {
       const mergedDays = Object.assign({}, currentObj.days || {});
       const incDays = incoming.days || {};
       Object.keys(incDays).forEach(function (date) {
-        const curVal = mergedDays[date];
-        const incVal = incDays[date];
-        const curN = typeof curVal === 'number' ? { sessions: curVal, minutes: 0 } : (curVal && typeof curVal === 'object' ? curVal : { sessions: 0, minutes: 0 });
-        const incN = typeof incVal === 'number' ? { sessions: incVal, minutes: 0 } : (incVal && typeof incVal === 'object' ? incVal : { sessions: 0, minutes: 0 });
-        const cs = typeof curN.sessions === 'number' && Number.isFinite(curN.sessions) ? curN.sessions : 0;
-        const cm = typeof curN.minutes === 'number' && Number.isFinite(curN.minutes) ? curN.minutes : 0;
-        const is = typeof incN.sessions === 'number' && Number.isFinite(incN.sessions) ? incN.sessions : 0;
-        const im = typeof incN.minutes === 'number' && Number.isFinite(incN.minutes) ? incN.minutes : 0;
-        mergedDays[date] = { sessions: Math.max(cs, is), minutes: Math.max(cm, im) };
+        const curN = toDayEntry(mergedDays[date]);
+        const incN = toDayEntry(incDays[date]);
+        mergedDays[date] = {
+          sessions: Math.max(finiteOrZero(curN.sessions), finiteOrZero(incN.sessions)),
+          minutes: Math.max(finiteOrZero(curN.minutes), finiteOrZero(incN.minutes))
+        };
       });
       merged.days = mergedDays;
     }
@@ -1194,11 +1201,7 @@
         const curMap = isPlainObject(mergedTodos[date]) ? Object.assign({}, mergedTodos[date]) : {};
         const incMap = isPlainObject(incTodos[date]) ? incTodos[date] : {};
         Object.keys(incMap).forEach(function (tid) {
-          const cv = curMap[tid];
-          const iv = incMap[tid];
-          const cn = typeof cv === 'number' && Number.isFinite(cv) ? cv : 0;
-          const inn = typeof iv === 'number' && Number.isFinite(iv) ? iv : 0;
-          curMap[tid] = Math.max(cn, inn);
+          curMap[tid] = Math.max(finiteOrZero(curMap[tid]), finiteOrZero(incMap[tid]));
         });
         mergedTodos[date] = curMap;
       });

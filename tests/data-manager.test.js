@@ -946,6 +946,42 @@ describe('DataManager pomodoroStats date keys (issue #764)', () => {
   });
 });
 
+describe('DataManager pomodoroStats merge normalization', () => {
+  it('merges overlapping days and byDateTodos, treating malformed stored values as zero', async () => {
+    localStorage.setItem('pomodoroStats', JSON.stringify({
+      days: {
+        '2026-01-10': 3,
+        '2026-01-11': 'bad',
+        '2026-01-12': null,
+        '2026-01-13': { sessions: 2, minutes: 'x' }
+      },
+      byDateTodos: { '2026-01-10': { t1: 5, t2: 'bad' } }
+    }));
+
+    const result = await importBackup({
+      pomodoroStats: {
+        days: {
+          '2026-01-10': { sessions: 1, minutes: 40 },
+          '2026-01-11': 4,
+          '2026-01-12': { sessions: 2, minutes: 10 },
+          '2026-01-13': { sessions: 1, minutes: 30 }
+        },
+        byDateTodos: { '2026-01-10': { t1: 3, t2: 7, t3: 9 } }
+      }
+    }, 'merge');
+    expect(result.type).toBe('success');
+
+    const merged = JSON.parse(localStorage.getItem('pomodoroStats'));
+    expect(merged.days).toEqual({
+      '2026-01-10': { sessions: 3, minutes: 40 },
+      '2026-01-11': { sessions: 4, minutes: 0 },
+      '2026-01-12': { sessions: 2, minutes: 10 },
+      '2026-01-13': { sessions: 2, minutes: 30 }
+    });
+    expect(merged.byDateTodos).toEqual({ '2026-01-10': { t1: 5, t2: 7, t3: 9 } });
+  });
+});
+
 describe('DataManager todoStats shape (issue #1130)', () => {
   it('rejects non-numeric day values and bad streak types', () => {
     const shape = window.DataManager.EXPECTED_SHAPES.todoStats;
