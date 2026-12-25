@@ -243,6 +243,18 @@ const AIService = (function() {
     status.hidden = !message;
   }
 
+  function setRequestControlsBusy(isBusy) {
+    if (elements.sendBtn) {
+      elements.sendBtn.style.display = isBusy ? 'none' : 'flex';
+    }
+    if (elements.stopBtn) {
+      elements.stopBtn.style.display = isBusy ? 'flex' : 'none';
+    }
+    if (elements.input) {
+      elements.input.disabled = isBusy;
+    }
+  }
+
   function showLoading(statusMessage = null) {
     AIStore.setLoading(true);
     AIStore.setStreaming(true);
@@ -251,15 +263,7 @@ const AIService = (function() {
       elements.loadingIndicator.style.display = 'flex';
       setLoadingStatus(statusMessage || getTranslation('aiThinking'));
     }
-    if (elements.sendBtn) {
-      elements.sendBtn.style.display = 'none';
-    }
-    if (elements.stopBtn) {
-      elements.stopBtn.style.display = 'flex';
-    }
-    if (elements.input) {
-      elements.input.disabled = true;
-    }
+    setRequestControlsBusy(true);
     if (elements.errorDisplay) {
       elements.errorDisplay.textContent = '';
       elements.errorDisplay.style.display = 'none';
@@ -275,14 +279,8 @@ const AIService = (function() {
       elements.loadingIndicator.style.display = 'none';
       setLoadingStatus('');
     }
-    if (elements.sendBtn) {
-      elements.sendBtn.style.display = 'flex';
-    }
-    if (elements.stopBtn) {
-      elements.stopBtn.style.display = 'none';
-    }
+    setRequestControlsBusy(false);
     if (elements.input) {
-      elements.input.disabled = false;
       elements.input.focus();
     }
 
@@ -405,15 +403,7 @@ const AIService = (function() {
       if (elements.loadingIndicator) {
         elements.loadingIndicator.style.display = 'flex';
       }
-      if (elements.sendBtn) {
-        elements.sendBtn.style.display = 'none';
-      }
-      if (elements.stopBtn) {
-        elements.stopBtn.style.display = 'flex';
-      }
-      if (elements.input) {
-        elements.input.disabled = true;
-      }
+      setRequestControlsBusy(true);
 
       const streamingMsg = AIStore.getCurrentMessages().find(message => message.isStreaming);
       if (streamingMsg && streamingMsg.content) {
