@@ -564,11 +564,11 @@
   // Duplicate ids would make storage-rmw's createArrayMap disable merging for the key.
   function isValidIdentifiedArray(v) {
     if (!Array.isArray(v)) return false;
-    const seenIds = {};
+    const seenIds = new Set();
     return v.every(function (item) {
       if (typeof item !== 'object' || item === null || typeof item.id !== 'string') return false;
-      if (seenIds[item.id]) return false;
-      seenIds[item.id] = true;
+      if (seenIds.has(item.id)) return false;
+      seenIds.add(item.id);
       return true;
     });
   }
