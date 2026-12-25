@@ -54,8 +54,19 @@
 
   // ===================== Helpers =====================
 
-  const t = window.gamesHelpers.t;
-  const nowMs = window.gamesHelpers.nowMs;
+  // Fallbacks mirror shared.js so the game still registers when it is absent.
+  const t = window.gamesHelpers?.t || function (key) {
+    if (window.i18n && typeof window.i18n.t === 'function') {
+      const value = window.i18n.t(key);
+      return value === key ? undefined : value;
+    }
+    return key;
+  };
+  const nowMs = window.gamesHelpers?.nowMs || function () {
+    return window.performance && typeof window.performance.now === 'function'
+      ? window.performance.now()
+      : Date.now();
+  };
 
   function randomInt(min, max) {
     return Math.floor(window.GameRegistry.secureRandom() * (max - min + 1)) + min;
