@@ -66,6 +66,21 @@ describe('app manager', () => {
     ]);
   });
 
+  it('places icons on the 12-column grid using gridLayout sizes (#1854)', () => {
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' }
+    ]));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 2, h: 2 }
+    ] }));
+
+    window.renderAllApps();
+
+    const custom = document.getElementById('custom-1');
+    expect([custom.style.gridColumn, custom.style.gridRow]).toEqual(['7 / span 2', '1 / span 2']);
+    expect(document.getElementById('ai-app').style.gridColumn).toBe('1 / span 1');
+  });
+
   it('fails closed for unsafe URLs that bypass persisted-app validation at the render sink', () => {
     window.defaultApps[0].url = 'javascript:alert(document.domain)';
     localStorage.setItem('customApps', JSON.stringify([
