@@ -2918,7 +2918,9 @@ body.light-theme .delete-preview-name {
 
 .weather-widget.is-compact .weather-details,
 .weather-widget.is-compact .weather-hl,
-.weather-widget.is-compact .weather-icon {
+.weather-widget.is-compact .weather-icon,
+.weather-widget.is-compact .weather-loading-text,
+.weather-widget.is-compact .weather-error-text {
   display: none;
 }
 
