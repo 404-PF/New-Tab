@@ -687,7 +687,7 @@ function featureToggleControlDesynced(key) {
     case 'liquidGlassEnabled':
       return desyncCheckboxControl('liquid-glass-setting', key, false);
     case 'theme':
-      return window.themeDesynced(key);
+      return typeof window.themeDesynced === 'function' && window.themeDesynced(key);
     case 'pomodoro': {
       const stored = window.loadPomodoroSettings();
       const enabled = document.getElementById('pomodoro-enabled-setting');

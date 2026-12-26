@@ -326,7 +326,7 @@
   // already rolled back (mirrors toast.js's featureToggleControlDesynced for
   // the auto-theme keys).
   function controlDesynced(key) {
-    if (key === 'theme') return window.themeDesynced(key);
+    if (key === 'theme') return typeof window.themeDesynced === 'function' && window.themeDesynced(key);
     if (key === STORAGE_KEY_ENABLED) {
       const toggle = document.getElementById('auto-theme-toggle');
       return Boolean(toggle) && toggle.checked !== loadEnabled();
