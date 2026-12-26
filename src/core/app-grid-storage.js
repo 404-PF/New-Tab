@@ -60,9 +60,7 @@ window.addEventListener('storageBridgeWriteError', (event) => {
 
 function readJsonArray(key, fallbackValue, warningLabel, fallbackLabel) {
   try {
-    const raw = typeof window.observeStorageItem === 'function'
-      ? window.observeStorageItem(key)
-      : localStorage.getItem(key);
+    const raw = window.readRawStoredItem(key);
     if (!raw) return fallbackValue;
 
     const parsed = JSON.parse(raw);
