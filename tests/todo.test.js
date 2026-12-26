@@ -42,7 +42,7 @@ describe('Todo persistence', () => {
     try {
       const todoId = loadTodos()[0].id;
 
-      expect(() => editTodo(todoId, 'Updated', null, null)).not.toThrow();
+      expect(() => editTodo(todoId, 'Updated', { priority: null, dueDate: null })).not.toThrow();
       expect(loadTodos()[0].text).toBe('Keep me');
 
       expect(() => toggleTodo(todoId)).not.toThrow();
@@ -289,20 +289,20 @@ describe('Todo CRUD', () => {
   it('editTodo updates text', () => {
     addTodo('Old text');
     const todo = loadTodos()[0];
-    editTodo(todo.id, 'New text', null, null);
+    editTodo(todo.id, 'New text', { priority: null, dueDate: null });
     expect(loadTodos()[0].text).toBe('New text');
   });
 
   it('editTodo updates dueDate', () => {
     addTodo('Text');
     const todo = loadTodos()[0];
-    editTodo(todo.id, 'Updated', null, '2025-01-01');
+    editTodo(todo.id, 'Updated', { priority: null, dueDate: '2025-01-01' });
     expect(loadTodos()[0].dueDate).toBe('2025-01-01');
   });
 
   it('editTodo updates priority when a value is passed', () => {
     addTodo('With priority');
-    editTodo(loadTodos()[0].id, 'Updated', 'low', null);
+    editTodo(loadTodos()[0].id, 'Updated', { priority: 'low', dueDate: null });
     expect(loadTodos()[0].priority).toBe('low');
   });
 
@@ -313,7 +313,7 @@ describe('Todo CRUD', () => {
     localStorage.setItem('todos', JSON.stringify(stored));
     initTodo();
 
-    editTodo(loadTodos()[0].id, 'Updated text', null, null);
+    editTodo(loadTodos()[0].id, 'Updated text', { priority: null, dueDate: null });
 
     expect(loadTodos()[0].priority).toBe('high');
     expect(loadTodos()[0].text).toBe('Updated text');
@@ -322,16 +322,16 @@ describe('Todo CRUD', () => {
   it('editTodo preserves undefined priority when null is passed', () => {
     addTodo('No priority');
 
-    editTodo(loadTodos()[0].id, 'Updated text', null, null);
+    editTodo(loadTodos()[0].id, 'Updated text', { priority: null, dueDate: null });
 
     expect(loadTodos()[0].priority).toBe('medium');
     expect(loadTodos()[0].text).toBe('Updated text');
   });
 
   it('editTodo preserves existing dueDate when null is passed', () => {
-    addTodo('With date', '2025-06-15');
+    addTodo('With date', { dueDate: '2025-06-15' });
 
-    editTodo(loadTodos()[0].id, 'Updated text', null, null);
+    editTodo(loadTodos()[0].id, 'Updated text', { priority: null, dueDate: null });
 
     expect(loadTodos()[0].dueDate).toBe('2025-06-15');
     expect(loadTodos()[0].text).toBe('Updated text');
@@ -344,7 +344,7 @@ describe('Todo CRUD', () => {
     localStorage.setItem('todos', JSON.stringify(stored));
     initTodo();
 
-    editTodo(loadTodos()[0].id, 'Updated text', null, null);
+    editTodo(loadTodos()[0].id, 'Updated text', { priority: null, dueDate: null });
 
     expect(loadTodos()[0].dueDate).toBeUndefined();
     expect(loadTodos()[0].text).toBe('Updated text');
@@ -434,7 +434,7 @@ describe('Todo filtering', () => {
     addTodo('On time');
     addTodo('Overdue');
     const list = loadTodos();
-    editTodo(list[1].id, 'Overdue', null, '2000-01-01');
+    editTodo(list[1].id, 'Overdue', { priority: null, dueDate: '2000-01-01' });
     setFilter('overdue');
     const filtered = filterTodos();
     expect(filtered).toHaveLength(1);
@@ -453,9 +453,9 @@ describe('Todo filtering', () => {
     addTodo('Due yesterday');
     addTodo('No date');
     const list = loadTodos();
-    editTodo(list[0].id, 'Due today', null, today);
-    editTodo(list[1].id, 'Due tomorrow', null, formatDateISO(tomorrow));
-    editTodo(list[2].id, 'Due yesterday', null, formatDateISO(yesterday));
+    editTodo(list[0].id, 'Due today', { priority: null, dueDate: today });
+    editTodo(list[1].id, 'Due tomorrow', { priority: null, dueDate: formatDateISO(tomorrow) });
+    editTodo(list[2].id, 'Due yesterday', { priority: null, dueDate: formatDateISO(yesterday) });
 
     setFilter('today');
     const filtered = filterTodos();
@@ -468,8 +468,8 @@ describe('Todo filtering', () => {
     addTodo('Open today');
     addTodo('Done today');
     const list = loadTodos();
-    editTodo(list[0].id, 'Open today', null, today);
-    editTodo(list[1].id, 'Done today', null, today);
+    editTodo(list[0].id, 'Open today', { priority: null, dueDate: today });
+    editTodo(list[1].id, 'Done today', { priority: null, dueDate: today });
     toggleTodo(list[1].id);
     setFilter('today');
     const filtered = filterTodos();
@@ -481,9 +481,9 @@ describe('Todo filtering', () => {
     const today = formatDateISO(new Date());
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    addTodo('Today high work', today, 'high');
-    addTodo('Today low work', today, 'low');
-    addTodo('Tomorrow high work', formatDateISO(tomorrow), 'high');
+    addTodo('Today high work', { dueDate: today, priority: 'high' });
+    addTodo('Today low work', { dueDate: today, priority: 'low' });
+    addTodo('Tomorrow high work', { dueDate: formatDateISO(tomorrow), priority: 'high' });
 
     currentFilters.status = 'today';
     currentFilters.priority = 'high';
@@ -512,7 +512,7 @@ describe('Todo filtering', () => {
       // Re-init under fake timers so the midnight refresh timer is armed
       // against the faked clock instead of the real one.
       initTodo();
-      addTodo('Due today', '2026-09-15');
+      addTodo('Due today', { dueDate: '2026-09-15' });
       setFilter('today');
       expect(document.querySelectorAll('.todo-item')).toHaveLength(1);
       expect(document.getElementById('badge-today').textContent).toBe('1');
@@ -545,12 +545,12 @@ describe('Todo filtering', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
 
-      addTodo('Due today', formatDateISO(today));
-      addTodo('Due tomorrow', formatDateISO(tomorrow));
-      addTodo('Due in 3 days', formatDateISO(inThreeDays));
-      addTodo('Due in 7 days', formatDateISO(inSevenDays));
-      addTodo('Due in 8 days', formatDateISO(inEightDays));
-      addTodo('Overdue', formatDateISO(yesterday));
+      addTodo('Due today', { dueDate: formatDateISO(today) });
+      addTodo('Due tomorrow', { dueDate: formatDateISO(tomorrow) });
+      addTodo('Due in 3 days', { dueDate: formatDateISO(inThreeDays) });
+      addTodo('Due in 7 days', { dueDate: formatDateISO(inSevenDays) });
+      addTodo('Due in 8 days', { dueDate: formatDateISO(inEightDays) });
+      addTodo('Overdue', { dueDate: formatDateISO(yesterday) });
       addTodo('No date');
 
       setFilter('upcoming');
@@ -573,8 +573,8 @@ describe('Todo filtering', () => {
     addTodo('Open tomorrow');
     addTodo('Done tomorrow');
     const list = loadTodos();
-    editTodo(list[0].id, 'Open tomorrow', null, formatDateISO(tomorrow));
-    editTodo(list[1].id, 'Done tomorrow', null, formatDateISO(tomorrow));
+    editTodo(list[0].id, 'Open tomorrow', { priority: null, dueDate: formatDateISO(tomorrow) });
+    editTodo(list[1].id, 'Done tomorrow', { priority: null, dueDate: formatDateISO(tomorrow) });
     toggleTodo(list[1].id);
     setFilter('upcoming');
     const filtered = filterTodos();
@@ -587,9 +587,9 @@ describe('Todo filtering', () => {
     tomorrow.setDate(tomorrow.getDate() + 1);
     const inThreeDays = new Date();
     inThreeDays.setDate(inThreeDays.getDate() + 3);
-    addTodo('Tomorrow high work', formatDateISO(tomorrow), 'high');
-    addTodo('Tomorrow low work', formatDateISO(tomorrow), 'low');
-    addTodo('Later high work', formatDateISO(inThreeDays), 'high');
+    addTodo('Tomorrow high work', { dueDate: formatDateISO(tomorrow), priority: 'high' });
+    addTodo('Tomorrow low work', { dueDate: formatDateISO(tomorrow), priority: 'low' });
+    addTodo('Later high work', { dueDate: formatDateISO(inThreeDays), priority: 'high' });
 
     currentFilters.status = 'upcoming';
     currentFilters.priority = 'high';
@@ -626,10 +626,10 @@ describe('Todo filtering', () => {
       const yesterday = new Date();
       yesterday.setDate(yesterday.getDate() - 1);
 
-      addTodo('Due tomorrow', formatDateISO(tomorrow));
-      addTodo('Due in 3 days', formatDateISO(inThreeDays));
-      addTodo('Due in 8 days', formatDateISO(inEightDays));
-      addTodo('Overdue', formatDateISO(yesterday));
+      addTodo('Due tomorrow', { dueDate: formatDateISO(tomorrow) });
+      addTodo('Due in 3 days', { dueDate: formatDateISO(inThreeDays) });
+      addTodo('Due in 8 days', { dueDate: formatDateISO(inEightDays) });
+      addTodo('Overdue', { dueDate: formatDateISO(yesterday) });
       addTodo('No date');
       // addTodo re-runs applyFilters, which refreshes the badge counts.
       expect(document.getElementById('badge-upcoming').textContent).toBe('2');
@@ -647,7 +647,7 @@ describe('Todo filtering', () => {
       // Re-init under fake timers so the due-minute refresh timer is armed
       // against the faked clock instead of the real one.
       initTodo();
-      addTodo('Due at 10:00', '2026-09-15', 'medium', null, '10:00');
+      addTodo('Due at 10:00', { dueDate: '2026-09-15', priority: 'medium', recurrence: null, dueTime: '10:00' });
       setFilter('overdue');
       expect(document.querySelectorAll('.todo-item')).toHaveLength(0);
       expect(document.getElementById('badge-overdue').textContent).toBe('0');
@@ -820,7 +820,7 @@ describe('Todo utilities', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date(2026, 0, 15)); // January 15, 2026
-      addTodo('Anchor toggle 1276', '2026-01-31', 'medium', 'monthly');
+      addTodo('Anchor toggle 1276', { dueDate: '2026-01-31', priority: 'medium', recurrence: 'monthly' });
       const todo = loadTodos().find(t => t.text === 'Anchor toggle 1276');
       expect(todo.recurrenceAnchorDay).toBe(31);
 
@@ -841,7 +841,7 @@ describe('Todo utilities', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date(2026, 0, 15)); // January 15, 2026
-      addTodo('Anchor bulk 1276', '2026-01-31', 'medium', 'monthly');
+      addTodo('Anchor bulk 1276', { dueDate: '2026-01-31', priority: 'medium', recurrence: 'monthly' });
       const todo = loadTodos().find(t => t.text === 'Anchor bulk 1276');
 
       for (const [year, month, expected] of [
@@ -862,16 +862,16 @@ describe('Todo utilities', () => {
   });
 
   it('editTodo preserves the anchor on a time-only edit but adopts an explicitly changed due date', () => {
-    addTodo('Anchor edit 1276', '2026-01-31', 'medium', 'monthly');
+    addTodo('Anchor edit 1276', { dueDate: '2026-01-31', priority: 'medium', recurrence: 'monthly' });
     const todo = loadTodos().find(t => t.text === 'Anchor edit 1276');
     // Stand in for a stored due date already clamped to a short month.
     saveTodos([{ ...todo, dueDate: '2026-02-28' }]);
     reloadTodosState();
 
-    editTodo(todo.id, 'Anchor edit 1276', 'medium', '2026-02-28', 'monthly', '09:00');
+    editTodo(todo.id, 'Anchor edit 1276', { priority: 'medium', dueDate: '2026-02-28', recurrence: 'monthly', dueTime: '09:00' });
     expect(loadTodos().find(t => t.id === todo.id).recurrenceAnchorDay).toBe(31);
 
-    editTodo(todo.id, 'Anchor edit 1276', 'medium', '2026-03-15', 'monthly', '09:00');
+    editTodo(todo.id, 'Anchor edit 1276', { priority: 'medium', dueDate: '2026-03-15', recurrence: 'monthly', dueTime: '09:00' });
     expect(loadTodos().find(t => t.id === todo.id).recurrenceAnchorDay).toBe(15);
   });
 
@@ -889,7 +889,7 @@ describe('Todo utilities', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date(2026, 0, 31)); // January 31, 2026
-      addTodo('Anchor no date 1276', null, 'medium', 'monthly');
+      addTodo('Anchor no date 1276', { dueDate: null, priority: 'medium', recurrence: 'monthly' });
       const todo = loadTodos().find(t => t.text === 'Anchor no date 1276');
       expect(todo.dueDate).toBe(null);
       expect(todo.recurrenceAnchorDay).toBe(null);
@@ -913,7 +913,7 @@ describe('Todo utilities', () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date(2026, 0, 31)); // January 31, 2026
-      addTodo('Anchor bulk no date 1276', null, 'medium', 'monthly');
+      addTodo('Anchor bulk no date 1276', { dueDate: null, priority: 'medium', recurrence: 'monthly' });
       const todo = loadTodos().find(t => t.text === 'Anchor bulk no date 1276');
 
       selectedIds.clear();
@@ -947,7 +947,7 @@ describe('Todo utilities', () => {
       // The observed day is kept; a clamped Feb 28 cannot be recovered without history.
       expect(loadTodos()[0].recurrenceAnchorDay).toBe(28);
 
-      editTodo('legacy-clamped', 'Pay rent', 'medium', '2026-03-31', 'monthly');
+      editTodo('legacy-clamped', 'Pay rent', { priority: 'medium', dueDate: '2026-03-31', recurrence: 'monthly' });
       expect(loadTodos()[0].recurrenceAnchorDay).toBe(31);
 
       toggleTodo('legacy-clamped');
@@ -1743,8 +1743,8 @@ describe('Todo sort order (issue #1013)', () => {
 
   it('due sort keeps dated todos before undated ones, soonest first', () => {
     addTodo('No date');
-    addTodo('Next week', dateDaysFromNow(7));
-    addTodo('Tomorrow', dateDaysFromNow(1));
+    addTodo('Next week', { dueDate: dateDaysFromNow(7) });
+    addTodo('Tomorrow', { dueDate: dateDaysFromNow(1) });
 
     setTodoSort('due');
     const texts = filterTodos().map(todo => todo.text);
@@ -1784,9 +1784,9 @@ describe('Todo sort order (issue #1013)', () => {
 
   it('priority sort orders high before medium before low', () => {
     addTodo('Medium one');
-    addTodo('Low one', null, 'low');
-    addTodo('High one', null, 'high');
-    addTodo('High two', null, 'high');
+    addTodo('Low one', { dueDate: null, priority: 'low' });
+    addTodo('High one', { dueDate: null, priority: 'high' });
+    addTodo('High two', { dueDate: null, priority: 'high' });
 
     setTodoSort('priority');
     const texts = filterTodos().map(todo => todo.text);
@@ -1894,20 +1894,20 @@ describe('Todo reminders', () => {
   });
 
   it('scheduleTodoReminderCheck does not throw when chrome.runtime is available', () => {
-    addTodo('Test task', '2026-12-31');
+    addTodo('Test task', { dueDate: '2026-12-31' });
     expect(() => scheduleTodoReminderCheck()).not.toThrow();
   });
 
   it('scheduleTodoReminderCheck sends syncTodos message', () => {
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
-    addTodo('Remind me', '2026-12-25');
+    addTodo('Remind me', { dueDate: '2026-12-25' });
     expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: expect.any(String), todos: expect.any(String), sentAt: expect.any(Number) });
     sendMessageSpy.mockRestore();
   });
 
   it('scheduleTodoReminderCheck sends resetNotified when re-enabling reminders', () => {
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
-    addTodo('Remind me', '2026-12-25');
+    addTodo('Remind me', { dueDate: '2026-12-25' });
     sendMessageSpy.mockClear();
     scheduleTodoReminderCheck(null, true);
     expect(sendMessageSpy).toHaveBeenCalledWith({ type: 'syncTodos', todoId: undefined, todos: expect.any(String), sentAt: expect.any(Number), resetNotified: true });
@@ -1917,7 +1917,7 @@ describe('Todo reminders', () => {
   it('addTodo triggers scheduleTodoReminderCheck', () => {
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     try {
-      addTodo('Test', '2026-12-31');
+      addTodo('Test', { dueDate: '2026-12-31' });
       const todos = loadTodos();
       expect(sendMessageSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'syncTodos', todoId: todos[todos.length - 1].id }));
     } finally {
@@ -1926,11 +1926,11 @@ describe('Todo reminders', () => {
   });
 
   it('editTodo triggers scheduleTodoReminderCheck', () => {
-    addTodo('Original', '2026-12-31');
+    addTodo('Original', { dueDate: '2026-12-31' });
     const todos = loadTodos();
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     try {
-      editTodo(todos[0].id, 'Updated', null, '2026-12-30');
+      editTodo(todos[0].id, 'Updated', { priority: null, dueDate: '2026-12-30' });
       expect(sendMessageSpy).toHaveBeenCalledWith(expect.objectContaining({ type: 'syncTodos', todoId: todos[0].id }));
     } finally {
       sendMessageSpy.mockRestore();
@@ -1938,7 +1938,7 @@ describe('Todo reminders', () => {
   });
 
   it('toggleTodo triggers scheduleTodoReminderCheck', () => {
-    addTodo('Test', '2026-12-31');
+    addTodo('Test', { dueDate: '2026-12-31' });
     const todos = loadTodos();
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     try {
@@ -1950,7 +1950,7 @@ describe('Todo reminders', () => {
   });
 
   it('deleteTodo triggers scheduleTodoReminderCheck', () => {
-    addTodo('Test', '2026-12-31');
+    addTodo('Test', { dueDate: '2026-12-31' });
     const todos = loadTodos();
     const sendMessageSpy = vi.spyOn(chrome.runtime, 'sendMessage');
     try {
@@ -2094,29 +2094,29 @@ describe('Todo priority', () => {
   });
 
   it('addTodo assigns specified priority', () => {
-    addTodo('High priority', null, 'high');
+    addTodo('High priority', { dueDate: null, priority: 'high' });
     expect(loadTodos()[0].priority).toBe('high');
   });
 
   it('addTodo assigns low priority', () => {
-    addTodo('Low priority', null, 'low');
+    addTodo('Low priority', { dueDate: null, priority: 'low' });
     expect(loadTodos()[0].priority).toBe('low');
   });
 
   it('addTodo defaults to medium when null priority is passed', () => {
-    addTodo('Null priority', null, null);
+    addTodo('Null priority', { dueDate: null, priority: null });
     expect(loadTodos()[0].priority).toBe('medium');
   });
 
   it('addTodo defaults to medium when empty string is passed', () => {
-    addTodo('Empty priority', null, '');
+    addTodo('Empty priority', { dueDate: null, priority: '' });
     expect(loadTodos()[0].priority).toBe('medium');
   });
 
   it('editTodo updates priority', () => {
     addTodo('Test');
     const todo = loadTodos()[0];
-    editTodo(todo.id, 'Updated', 'high', null);
+    editTodo(todo.id, 'Updated', { priority: 'high', dueDate: null });
     expect(loadTodos()[0].priority).toBe('high');
   });
 
@@ -2130,9 +2130,9 @@ describe('Todo priority', () => {
   }
 
   it('filterTodos filters by high priority', () => {
-    addTodo('High', null, 'high');
-    addTodo('Medium', null, 'medium');
-    addTodo('Low', null, 'low');
+    addTodo('High', { dueDate: null, priority: 'high' });
+    addTodo('Medium', { dueDate: null, priority: 'medium' });
+    addTodo('Low', { dueDate: null, priority: 'low' });
     setPriorityFilter('high');
     const filtered = filterTodos();
     expect(filtered).toHaveLength(1);
@@ -2141,9 +2141,9 @@ describe('Todo priority', () => {
   });
 
   it('filterTodos filters by low priority', () => {
-    addTodo('High', null, 'high');
-    addTodo('Medium', null, 'medium');
-    addTodo('Low', null, 'low');
+    addTodo('High', { dueDate: null, priority: 'high' });
+    addTodo('Medium', { dueDate: null, priority: 'medium' });
+    addTodo('Low', { dueDate: null, priority: 'low' });
     setPriorityFilter('low');
     const filtered = filterTodos();
     expect(filtered).toHaveLength(1);
@@ -2152,9 +2152,9 @@ describe('Todo priority', () => {
   });
 
   it('filterTodos filters by medium priority', () => {
-    addTodo('High', null, 'high');
-    addTodo('Medium', null, 'medium');
-    addTodo('Low', null, 'low');
+    addTodo('High', { dueDate: null, priority: 'high' });
+    addTodo('Medium', { dueDate: null, priority: 'medium' });
+    addTodo('Low', { dueDate: null, priority: 'low' });
     setPriorityFilter('medium');
     const filtered = filterTodos();
     expect(filtered).toHaveLength(1);
@@ -2163,10 +2163,10 @@ describe('Todo priority', () => {
   });
 
   it('updateFilterCounts counts medium-priority todos in badge-medium', () => {
-    addTodo('High', null, 'high');
-    addTodo('Medium one', null, 'medium');
+    addTodo('High', { dueDate: null, priority: 'high' });
+    addTodo('Medium one', { dueDate: null, priority: 'medium' });
     addTodo('Medium two');
-    addTodo('Low', null, 'low');
+    addTodo('Low', { dueDate: null, priority: 'low' });
     // addTodo re-runs applyFilters, which refreshes the badge counts.
     expect(document.getElementById('badge-high').textContent).toBe('1');
     expect(document.getElementById('badge-medium').textContent).toBe('2');
@@ -2174,17 +2174,17 @@ describe('Todo priority', () => {
   });
 
   it('filterTodos returns all when priority filter is all', () => {
-    addTodo('High', null, 'high');
-    addTodo('Medium', null, 'medium');
+    addTodo('High', { dueDate: null, priority: 'high' });
+    addTodo('Medium', { dueDate: null, priority: 'medium' });
     currentFilters.priority = 'all';
     const filtered = filterTodos();
     expect(filtered).toHaveLength(2);
   });
 
   it('filterTodos combines status and priority filters', () => {
-    addTodo('High pending', null, 'high');
-    addTodo('High completed', null, 'high');
-    addTodo('Low pending', null, 'low');
+    addTodo('High pending', { dueDate: null, priority: 'high' });
+    addTodo('High completed', { dueDate: null, priority: 'high' });
+    addTodo('Low pending', { dueDate: null, priority: 'low' });
     const highTodo = loadTodos().find(t => t.text === 'High completed');
     toggleTodo(highTodo.id);
     currentFilters.status = 'pending';
@@ -2210,14 +2210,14 @@ describe('Todo priority', () => {
   });
 
   it('priority persists across save/load', () => {
-    addTodo('Persistent', null, 'high');
+    addTodo('Persistent', { dueDate: null, priority: 'high' });
     const reloaded = loadTodos();
     expect(reloaded[0].priority).toBe('high');
   });
 
   it('handleFilterPillClick handles priority filter type', () => {
-    addTodo('A', null, 'high');
-    addTodo('B', null, 'low');
+    addTodo('A', { dueDate: null, priority: 'high' });
+    addTodo('B', { dueDate: null, priority: 'low' });
     const pill = document.createElement('button');
     pill.className = 'filter-pill';
     pill.dataset.filter = 'high';
@@ -2231,9 +2231,9 @@ describe('Todo priority', () => {
   });
 
   it('handleFilterPillClick handles medium priority pill', () => {
-    addTodo('A', null, 'high');
-    addTodo('B', null, 'medium');
-    addTodo('C', null, 'low');
+    addTodo('A', { dueDate: null, priority: 'high' });
+    addTodo('B', { dueDate: null, priority: 'medium' });
+    addTodo('C', { dueDate: null, priority: 'low' });
     const pill = document.createElement('button');
     pill.className = 'filter-pill';
     pill.dataset.filter = 'medium';
@@ -2276,7 +2276,7 @@ describe('Todo priority', () => {
   });
 
   it('renderTodos shows priority badge for non-medium todos', () => {
-    addTodo('High task', null, 'high');
+    addTodo('High task', { dueDate: null, priority: 'high' });
     const badge = document.querySelector('.todo-priority-badge');
     expect(badge).not.toBeNull();
     expect(badge.textContent).toBe(window.i18n.t('priorityHigh'));
@@ -2284,13 +2284,13 @@ describe('Todo priority', () => {
   });
 
   it('renderTodos does not show priority badge for medium todos', () => {
-    addTodo('Medium task', null, 'medium');
+    addTodo('Medium task', { dueDate: null, priority: 'medium' });
     const badge = document.querySelector('.todo-priority-badge');
     expect(badge).toBeNull();
   });
 
   it('renderTodos shows low priority badge', () => {
-    addTodo('Low task', null, 'low');
+    addTodo('Low task', { dueDate: null, priority: 'low' });
     const badge = document.querySelector('.todo-priority-badge');
     expect(badge).not.toBeNull();
     expect(badge.textContent).toBe(window.i18n.t('priorityLow'));
@@ -2303,7 +2303,7 @@ describe('Todo priority', () => {
     window.i18n.t = (key) => (key === 'priorityHigh' ? 'Hoch' : originalT(key));
 
     try {
-      addTodo('High task', null, 'high');
+      addTodo('High task', { dueDate: null, priority: 'high' });
       const badge = document.querySelector('.todo-priority-badge');
       expect(badge).not.toBeNull();
       expect(badge.textContent).toBe('Hoch');
@@ -2314,7 +2314,7 @@ describe('Todo priority', () => {
 
   it('renderTodos falls back to the capitalized raw value for unknown priorities', () => {
     // Unknown priorities must not masquerade as the Medium label.
-    addTodo('Urgent task', null, 'urgent');
+    addTodo('Urgent task', { dueDate: null, priority: 'urgent' });
     const badge = document.querySelector('.todo-priority-badge');
     expect(badge).not.toBeNull();
     expect(badge.textContent).toBe('Urgent');
@@ -3279,12 +3279,12 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('addTodo stores trimmed multiline details from the trailing argument', () => {
-    addTodo('With notes', null, 'medium', null, null, '  line one\nline two  ');
+    addTodo('With notes', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: '  line one\nline two  ' });
     expect(loadTodos()[0].details).toBe('line one\nline two');
   });
 
   it('addTodo normalizes blank details to null', () => {
-    addTodo('Blank notes', null, 'medium', null, null, '   \n  ');
+    addTodo('Blank notes', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: '   \n  ' });
     expect(loadTodos()[0].details).toBeNull();
   });
 
@@ -3292,17 +3292,17 @@ describe('Todo details field (issue #1228)', () => {
     addTodo('Task');
     const id = loadTodos()[0].id;
 
-    expect(editTodo(id, 'Task', 'high', null, null, undefined, 'first\nsecond')).toBe(true);
+    expect(editTodo(id, 'Task', { priority: 'high', dueDate: null, recurrence: null, details: 'first\nsecond' })).toBe(true);
     expect(loadTodos()[0].details).toBe('first\nsecond');
     expect(loadTodos()[0].priority).toBe('high');
 
-    expect(editTodo(id, 'Task', 'high', null, null, undefined, '')).toBe(true);
+    expect(editTodo(id, 'Task', { priority: 'high', dueDate: null, recurrence: null, details: '' })).toBe(true);
     expect(loadTodos()[0].details).toBeNull();
     expect(loadTodos()[0].priority).toBe('high');
   });
 
   it('editTodo without the details argument leaves details unchanged', () => {
-    addTodo('Task', null, 'medium', null, null, 'keep me');
+    addTodo('Task', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'keep me' });
     const id = loadTodos()[0].id;
 
     expect(editTodo(id, 'Renamed')).toBe(true);
@@ -3311,7 +3311,7 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('details survive a reload of the stored todos', () => {
-    addTodo('Task', null, 'medium', null, null, 'persisted context');
+    addTodo('Task', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'persisted context' });
     initTodo();
     expect(loadTodos()[0].details).toBe('persisted context');
   });
@@ -3348,7 +3348,7 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('saveEdit with an empty details textarea clears stored details', () => {
-    addTodo('Task', null, 'medium', null, null, 'to be cleared');
+    addTodo('Task', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'to be cleared' });
     const id = loadTodos()[0].id;
     const detailsInput = document.getElementById('todo-edit-details');
 
@@ -3364,7 +3364,7 @@ describe('Todo details field (issue #1228)', () => {
 
   it('renders a collapsed details block only when details are non-empty', () => {
     addTodo('No details');
-    addTodo('Has details', null, 'medium', null, null, 'some context');
+    addTodo('Has details', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'some context' });
 
     const items = document.querySelectorAll('.todo-item');
     expect(items).toHaveLength(2);
@@ -3380,7 +3380,7 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('renders details with textContent so markup stays literal', () => {
-    addTodo('Injection', null, 'medium', null, null, '<img src=x onerror="alert(1)">');
+    addTodo('Injection', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: '<img src=x onerror="alert(1)">' });
 
     const body = document.querySelector('.todo-details-body');
     expect(body.textContent).toBe('<img src=x onerror="alert(1)">');
@@ -3388,7 +3388,7 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('clicking the details toggle expands and collapses the block', () => {
-    addTodo('Task', null, 'medium', null, null, 'context');
+    addTodo('Task', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'context' });
     const toggle = document.querySelector('.todo-details-toggle');
     const body = document.querySelector('.todo-details-body');
 
@@ -3402,7 +3402,7 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('keeps the expanded state across re-renders', () => {
-    addTodo('Task', null, 'medium', null, null, 'context');
+    addTodo('Task', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'context' });
     document.querySelector('.todo-details-toggle').click();
 
     renderTodos();
@@ -3412,11 +3412,11 @@ describe('Todo details field (issue #1228)', () => {
   });
 
   it('drops expansion state once the todo is deleted', () => {
-    addTodo('First', null, 'medium', null, null, 'first context');
+    addTodo('First', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'first context' });
     document.querySelector('.todo-details-toggle').click();
     deleteTodo(loadTodos()[0].id);
 
-    addTodo('Second', null, 'medium', null, null, 'second context');
+    addTodo('Second', { dueDate: null, priority: 'medium', recurrence: null, dueTime: null, details: 'second context' });
     expect(document.querySelector('.todo-details-body').hidden).toBe(true);
     expect(document.querySelector('.todo-details-toggle').getAttribute('aria-expanded')).toBe('false');
   });
@@ -3479,7 +3479,7 @@ describe('Date picker month navigation', () => {
   });
 
   it('inline picker advances exactly one month from the 31st', () => {
-    addTodo('Pay rent', '2026-01-31');
+    addTodo('Pay rent', { dueDate: '2026-01-31' });
     renderTodos();
 
     const dueDateElement = document.querySelector('.todo-due-date.clickable');
@@ -3511,7 +3511,7 @@ describe('Date picker month navigation', () => {
   });
 
   it('inline picker goes back from March 31 to February', () => {
-    addTodo('Pay rent', '2026-03-31');
+    addTodo('Pay rent', { dueDate: '2026-03-31' });
     renderTodos();
 
     const dueDateElement = document.querySelector('.todo-due-date.clickable');
@@ -3533,7 +3533,7 @@ describe('Date picker month navigation', () => {
 
 describe('Inline picker re-anchor after time-only edit (issue #1092)', () => {
   it('rebinds the open picker to the rebuilt row when only the time changes', () => {
-    addTodo('Pay rent', '2026-01-31');
+    addTodo('Pay rent', { dueDate: '2026-01-31' });
     renderTodos();
 
     const dueDateElement = document.querySelector('.todo-due-date.clickable');
@@ -3587,7 +3587,7 @@ describe('Due-date highlight lands on the live chip after re-render (issue #1203
   });
 
   function openPickerForDueDate() {
-    addTodo('Pay rent', '2026-01-31');
+    addTodo('Pay rent', { dueDate: '2026-01-31' });
     renderTodos();
 
     const dueDateElement = document.querySelector('.todo-due-date.clickable');
@@ -3830,9 +3830,9 @@ describe('Due-todo markers in the date pickers (issue #1195)', () => {
   const findTodo = (text) => loadTodos().find((todo) => todo.text === text);
 
   it('marks incomplete due todos in the add-bar picker and refreshes while open', () => {
-    addTodo('Draft report', '2026-09-17');
-    addTodo('Review report', '2026-09-17');
-    addTodo('File report', '2026-09-17');
+    addTodo('Draft report', { dueDate: '2026-09-17' });
+    addTodo('Review report', { dueDate: '2026-09-17' });
+    addTodo('File report', { dueDate: '2026-09-17' });
     toggleTodo(findTodo('File report').id);
     renderTodos();
 
@@ -3860,9 +3860,9 @@ describe('Due-todo markers in the date pickers (issue #1195)', () => {
   });
 
   it('marks incomplete due todos in the inline picker and clears markers as they complete', () => {
-    addTodo('Draft invoice', '2026-09-17');
-    addTodo('Send invoice', '2026-09-17');
-    addTodo('File invoice', '2026-09-17');
+    addTodo('Draft invoice', { dueDate: '2026-09-17' });
+    addTodo('Send invoice', { dueDate: '2026-09-17' });
+    addTodo('File invoice', { dueDate: '2026-09-17' });
     toggleTodo(findTodo('File invoice').id);
     renderTodos();
 
@@ -4402,7 +4402,7 @@ describe('Todo delete undo (issue #1135)', () => {
 
   it('deleteTodo shows an Undo toast that restores the todo at its former index', () => {
     addTodo('One');
-    addTodo('Two', '2026-12-31', 'high', 'weekly', '09:30');
+    addTodo('Two', { dueDate: '2026-12-31', priority: 'high', recurrence: 'weekly', dueTime: '09:30' });
     addTodo('Three');
     const targetId = loadTodos().find(todo => todo.text === 'Two').id;
     addSubtask(targetId, 'Step one');
@@ -4558,12 +4558,12 @@ describe('Todo delete undo (issue #1135)', () => {
     addTodo('Pending one');
     // Reminder-carrying fields so the re-schedule payload can be checked for
     // more than the message type.
-    addTodo('Done one', '2026-12-31', 'medium', null, '09:30');
+    addTodo('Done one', { dueDate: '2026-12-31', priority: 'medium', recurrence: null, dueTime: '09:30' });
     const doneId = loadTodos().find(todo => todo.text === 'Done one').id;
     toggleTodo(doneId);
     // Attach the recurrence after completion: completing a recurring todo
     // rolls its due date forward and resets completed instead of staying done.
-    editTodo(doneId, 'Done one', 'medium', '2026-12-31', 'weekly', '09:30');
+    editTodo(doneId, 'Done one', { priority: 'medium', dueDate: '2026-12-31', recurrence: 'weekly', dueTime: '09:30' });
     currentFilters.status = 'completed';
 
     try {
@@ -4682,7 +4682,7 @@ describe('Todo delete undo (issue #1135)', () => {
 
   it('clear completed routes through the same undo slot', () => {
     addTodo('Keep');
-    addTodo('Done one', '2026-12-31', 'medium', null, '09:30');
+    addTodo('Done one', { dueDate: '2026-12-31', priority: 'medium', recurrence: null, dueTime: '09:30' });
     const doneId = loadTodos().find(todo => todo.text === 'Done one').id;
     toggleTodo(doneId);
 
@@ -5205,7 +5205,7 @@ describe('External todo sync (issue #1233)', () => {
   });
 
   it('keeps a service-worker dueDate advance across the next local save', async () => {
-    addTodo('Weekly', '2026-11-16', 'medium', 'weekly');
+    addTodo('Weekly', { dueDate: '2026-11-16', priority: 'medium', recurrence: 'weekly' });
     const id = loadTodos()[0].id;
 
     // What the service worker persists after a recurring Mark done: the due
