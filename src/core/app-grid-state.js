@@ -573,6 +573,7 @@ const AppGridState = {
   // toIdx is the desired insertion position in the current order array;
   // pass -1 or a value beyond the array length to append at the end.
   reorder(sourceId, toIdx) {
+    const previousOrder = this.getOrder();
     const updatedOrder = this.updateOrder((order) => {
       const fromIdx = order.indexOf(sourceId);
       if (fromIdx === -1) return null;
@@ -595,8 +596,23 @@ const AppGridState = {
       return newOrder;
     });
     if (!updatedOrder) return false;
+    if (!this.reflowGridPositions()) {
+      // Keep appOrder and the stored tiles in step: undo the reorder.
+      if (Array.isArray(previousOrder)) this.saveOrder(previousOrder);
+      if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
+      return false;
+    }
 
     return true;
+  },
+
+  // Reorders change appOrder on purpose, so tile cells follow it again.
+  // Returns whether the re-flowed layout was persisted.
+  reflowGridPositions() {
+    if (!window.AppGridStorage) return false;
+    const reflowed = window.AppGridStorage.reflowGridLayout();
+    if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
+    return reflowed;
   },
 
   // Resolve an app's display name exactly as the grid renders it. This is
@@ -638,7 +654,7 @@ const AppGridState = {
   // Returns false when there is nothing persisted to sort; rendering is left
   // to the caller.
   sortAlphabetically() {
-    return !!this.updateOrder((order) => {
+    const sorted = !!this.updateOrder((order) => {
       const folderIds = new Set(this.getFolders().map(folder => folder.id));
 
       // Same precedence as renderAllApps' dedupe: defaults win over a
@@ -669,6 +685,8 @@ const AppGridState = {
       let appIdx = 0;
       return order.map(id => folderIds.has(id) || !nameById.has(id) ? id : sortedAppIds[appIdx++]);
     });
+    if (sorted) this.reflowGridPositions();
+    return sorted;
   }
 };
 

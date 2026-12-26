@@ -7,10 +7,11 @@
   const dragState = {
     sourceId: null,
     sourceElement: null,
-    sourceOrderIndex: -1,
+    // Size of the dragged tile in grid cells, { w, h }
+    sourceTile: null,
     placeholder: null,
-    placeholderIndex: -1,
-    dropIndex: -1,
+    // Target cell under the pointer, { col, row }
+    dropCell: null,
     // Cached layout measured at drag start to avoid repeated reflows
     cachedLayout: null,
     // Cached draggable icon lists measured at drag start to avoid per-frame DOM queries
@@ -91,7 +92,7 @@
 
     // If the grid hasn't been laid out (hidden, display:none, or zero width),
     // abort layout calculations so callers can handle it gracefully.
-    if (!isFinite(gridWidth) || gridWidth <= 0) {
+    if (!Number.isFinite(gridWidth) || gridWidth <= 0) {
       return null;
     }
 
@@ -107,8 +108,22 @@
       paddingLeft,
       paddingRight,
       columns,
-      trackWidth
+      trackWidth,
+      rowPitch: measureRowPitch(grid, rowGap)
     };
+  }
+
+  // Rows auto-size and a tile stretches across its whole span, so a tile of
+  // height h measures h rows plus (h - 1) gaps. Prefers a one-row tile, whose
+  // height is exactly one row track.
+  function measureRowPitch(grid, rowGap) {
+    const icons = Array.from(grid.querySelectorAll('.app-icon')).filter(
+      el => !el.classList.contains('dragging') && el.offsetHeight > 0
+    );
+    const icon = icons.find(el => (el.style.gridRow || '').endsWith('span 1')) || icons[0];
+    if (!icon) return 0;
+    const span = Number(/span (\d+)/.exec(icon.style.gridRow || '')?.[1]) || 1;
+    return (icon.offsetHeight + rowGap) / span;
   }
 
   // Update the cached layout while a drag session is active
@@ -122,146 +137,64 @@
     updateCachedLayout();
   }
 
-  // Calculate the drop index based on mouse position
-  function calculateDropIndex(e) {
+  // Maps the pointer to the grid cell the dragged tile's top-left would take.
+  // The column is clamped so the tile stays inside the 12-column grid.
+  function calculateDropCell(e) {
     const grid = getAppGrid();
     const layout = dragState.cachedLayout || getGridLayout();
-    if (!grid || !layout) return -1;
-    
-    const icons = getDraggableIcons();
-    if (icons.length === 0) return 0;
-    
-    // Get the first icon to calculate row height
-    const firstIcon = icons[0];
+    if (!grid || !layout || !dragState.sourceTile) return null;
+
+    const firstIcon = grid.querySelector('.app-icon');
+    if (!firstIcon) return null;
+
     const columnPitch = layout.trackWidth + layout.columnGap;
-    if (!isFinite(columnPitch) || columnPitch <= 0) return -1;
+    if (!Number.isFinite(columnPitch) || columnPitch <= 0) return null;
 
-    // Get grid bounding rect
     const gridRect = grid.getBoundingClientRect();
-    if (!gridRect || gridRect.width <= 0) return -1;
+    if (!gridRect || gridRect.width <= 0) return null;
+    if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return null;
 
-    // Validate event coordinates
-    if (!isFinite(e.clientX) || !isFinite(e.clientY)) return -1;
-
-    // Calculate position relative to grid content. scrollLeft accounts for
-    // the grid scrolling horizontally on narrow windows.
+    // scrollLeft accounts for the grid scrolling horizontally on narrow windows.
     const relativeX = e.clientX - gridRect.left - layout.paddingLeft + grid.scrollLeft;
-    const firstIconEl = grid.querySelector('.app-icon');
-    const firstIconOffsetTop = firstIconEl && Number.isFinite(firstIconEl.offsetTop)
-      ? firstIconEl.offsetTop
-      : 30;
+    const firstIconOffsetTop = Number.isFinite(firstIcon.offsetTop) ? firstIcon.offsetTop : 30;
     const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
-    
-    // Calculate row and column against the grid's real column count
-    const col = Math.min(layout.columns - 1, Math.max(0, Math.floor(relativeX / columnPitch)));
-    const row = Math.max(0, Math.floor(relativeY / (firstIcon.offsetHeight + layout.rowGap)));
-    
-    // The grid cell counts folder tiles, but `icons` is app-only. Convert the
-    // cell to an app index by counting app tiles that occupy earlier cells.
-    // The dragged source is absolutely positioned and the placeholder is a
-    // virtual slot for it, so neither takes a cell in this count.
-    const cell = row * layout.columns + col;
-    const iconSet = new Set(icons);
-    const flow = Array.from(grid.children).filter(
-      el => !el.classList.contains('dragging') && !el.classList.contains('drag-placeholder')
-    );
-    let index = 0;
-    for (let i = 0; i < Math.min(cell, flow.length); i++) {
-      if (iconSet.has(flow[i])) index++;
-    }
-    
-    // Allow index to reach icons.length so we can drop after the last icon
-    // Clamp index to [0, icons.length]
-    if (index < 0) index = 0;
-    if (index > icons.length) index = icons.length;
-    
-    return index;
+
+    const rowPitch = layout.rowPitch;
+    if (!Number.isFinite(rowPitch) || rowPitch <= 0) return null;
+    const maxCol = Math.max(0, layout.columns - dragState.sourceTile.w);
+    const col = Math.min(maxCol, Math.max(0, Math.floor(relativeX / columnPitch)));
+    const row = Math.max(0, Math.floor(relativeY / rowPitch));
+    return { col, row };
   }
 
-  function getOrderIndexFromPlaceholderIndex(placeholderIndex) {
-    if (placeholderIndex < 0) return -1;
-    if (dragState.sourceOrderIndex < 0) return placeholderIndex;
-
-    return placeholderIndex >= dragState.sourceOrderIndex
-      ? placeholderIndex + 1
-      : placeholderIndex;
+  // Looks up a tile's cell and size in the saved grid layout.
+  function getTileRect(id) {
+    if (!window.AppGridStorage || typeof window.AppGridStorage.loadGridLayout !== 'function') return null;
+    return window.AppGridStorage.loadGridLayout().find(tile => tile.id === id) || null;
   }
 
   // Create placeholder element
-  function createPlaceholder(sourceElement) {
+  function createPlaceholder() {
     const placeholder = document.createElement('div');
     placeholder.className = 'drag-placeholder';
-    const computed = window.getComputedStyle(sourceElement);
-    const width = sourceElement.offsetWidth || parseFloat(computed.width) || 40;
-    const height = sourceElement.offsetHeight || parseFloat(computed.height) || 40;
-    placeholder.style.width = width + 'px';
-    placeholder.style.height = height + 'px';
     return placeholder;
   }
 
-  // Insert placeholder at the calculated position
-  function insertPlaceholder(index, sourceElement = dragState.sourceElement) {
+  // Shows the placeholder over the target cell, spanning the dragged tile's size.
+  function showPlaceholder(cell) {
     const grid = getAppGrid();
-    const icons = getDraggableIcons();
-    const addAppBtn = document.getElementById('new-app');
-    
-    // Remove existing placeholder
-    removePlaceholder();
-    
-    // Create new placeholder if needed
-    if (!dragState.placeholder) {
-      if (!sourceElement) return;
-      dragState.placeholder = createPlaceholder(sourceElement);
-    }
-    
-    // Ensure we never place placeholder after the add app button
-    // Clamp index to valid range (0 through icons.length inclusive)
-    let insertIndex = index;
-    if (insertIndex < 0) insertIndex = 0;
-    if (insertIndex > icons.length) insertIndex = icons.length;
-    
-    // Insert at the appropriate position
-    if (icons.length === 0) {
-      // No icons yet, insert before add app button
-      if (addAppBtn) {
-        grid.insertBefore(dragState.placeholder, addAppBtn);
-      } else {
-        grid.appendChild(dragState.placeholder);
-      }
-    } else if (insertIndex === 0) {
-      grid.insertBefore(dragState.placeholder, icons[0]);
-    } else if (insertIndex === icons.length) {
-      // Place after the last icon (before add-app button if present)
-      if (addAppBtn) {
-        grid.insertBefore(dragState.placeholder, addAppBtn);
-      } else {
-        grid.appendChild(dragState.placeholder);
-      }
-    } else {
-      // Find the icon at the target index
-      const targetIcon = icons[insertIndex];
-      grid.insertBefore(dragState.placeholder, targetIcon);
-    }
-    
-    // Animate other icons to dodge
-    animateDodging(insertIndex);
-    
-    dragState.placeholderIndex = insertIndex;
-    dragState.dropIndex = getOrderIndexFromPlaceholderIndex(insertIndex);
-  }
+    if (!grid || !dragState.sourceTile) return;
 
-  // Animate icons to dodge around the placeholder
-  function animateDodging(placeholderIndex) {
-    const icons = getDraggableIcons();
-    
-    icons.forEach((icon, idx) => {
-      // Skip the source element - don't change its opacity
-      if (icon.id === dragState.sourceId) {
-        return;
-      }
-      
-      icon.style.opacity = '1';
-    });
+    if (!dragState.placeholder) {
+      dragState.placeholder = createPlaceholder();
+    }
+    const placeholder = dragState.placeholder;
+    placeholder.style.gridColumn = `${cell.col + 1} / span ${dragState.sourceTile.w}`;
+    placeholder.style.gridRow = `${cell.row + 1} / span ${dragState.sourceTile.h}`;
+    if (placeholder.parentNode !== grid) {
+      grid.appendChild(placeholder);
+    }
+    dragState.dropCell = cell;
   }
 
   // Remove placeholder
@@ -269,8 +202,7 @@
     if (dragState.placeholder && dragState.placeholder.parentNode) {
       dragState.placeholder.parentNode.removeChild(dragState.placeholder);
     }
-    dragState.placeholderIndex = -1;
-    dragState.dropIndex = -1;
+    dragState.dropCell = null;
   }
 
   function cleanupDragSession() {
@@ -300,10 +232,9 @@
 
     dragState.sourceId = null;
     dragState.sourceElement = null;
-    dragState.sourceOrderIndex = -1;
+    dragState.sourceTile = null;
     dragState.placeholder = null;
-    dragState.placeholderIndex = -1;
-    dragState.dropIndex = -1;
+    dragState.dropCell = null;
     dragState.cachedLayout = null;
     dragState.cachedIcons = null;
     dragState.cachedIconsWithSource = null;
@@ -357,14 +288,20 @@
 
   // Drag start handler
   function handleDragStart(e, target) {
+    // A resize grip that was pressed owns this gesture, not a move.
+    if (resizeState) {
+      e.preventDefault();
+      return;
+    }
+
     dragState.sourceId = target.id;
     dragState.sourceElement = target;
 
     // Cache icon list and layout at drag start to avoid per-frame DOM queries
     cacheDraggableIcons();
-    dragState.sourceOrderIndex = dragState.cachedIconsWithSource.indexOf(target);
-    dragState.placeholderIndex = dragState.sourceOrderIndex;
-    dragState.dropIndex = getOrderIndexFromPlaceholderIndex(dragState.placeholderIndex);
+    const tile = getTileRect(target.id) || { col: 0, row: 0, w: 1, h: 1 };
+    dragState.sourceTile = { w: tile.w, h: tile.h };
+    dragState.dropCell = { col: tile.col, row: tile.row };
 
     // Cache layout measurements at drag start to avoid repeated reflows
     dragState.cachedLayout = getGridLayout();
@@ -374,7 +311,7 @@
     // Use requestAnimationFrame so the browser captures the drag image
     // before we replace the source slot with a placeholder.
     requestAnimationFrame(() => {
-      insertPlaceholder(dragState.placeholderIndex, target);
+      if (dragState.sourceId) showPlaceholder(dragState.dropCell);
       target.classList.add('dragging');
     });
     e.dataTransfer.effectAllowed = 'move';
@@ -397,17 +334,18 @@
   function handleGlobalDragOver(e) {
     // Skip placeholder math when hovering a folder icon (handled by handleDragOver)
     if (e.target.closest && e.target.closest('.app-icon.folder-icon')) return;
-    const newIndex = calculateDropIndex(e);
+    const cell = calculateDropCell(e);
 
     // If layout isn't ready, remove placeholder and allow default handling.
-    if (newIndex < 0) {
+    if (!cell) {
       removePlaceholder();
       return;
     }
 
     e.preventDefault();
-    if (newIndex !== dragState.placeholderIndex) {
-      insertPlaceholder(newIndex);
+    const current = dragState.dropCell;
+    if (current?.col !== cell.col || current?.row !== cell.row) {
+      showPlaceholder(cell);
     }
   }
 
@@ -437,7 +375,7 @@
   // positioning in that case.
   function handleDragOver(e, target) {
     // Guard against unstable/hidden layouts - skip placeholder math
-    if (calculateDropIndex(e) < 0) {
+    if (!calculateDropCell(e)) {
       removePlaceholder();
       return;
     }
@@ -461,13 +399,6 @@
       // Only add class if not dragging the same element
       if (target.id !== dragState.sourceId) {
         target.classList.add('drag-over');
-      }
-
-      // Update placeholder position based on target
-      const icons = getDraggableIcons();
-      const targetIndex = icons.indexOf(target);
-      if (targetIndex !== -1 && targetIndex !== dragState.placeholderIndex) {
-        insertPlaceholder(targetIndex);
       }
     }
   }
@@ -543,39 +474,146 @@
     if (target && target.classList.contains('folder-icon')) {
       handleFolderDrop(target, sourceId);
       removePlaceholder();
-      dragState.dropIndex = -1;
       return;
     }
 
-    // Compute where we want to move the source; prefer the placeholder index
-    let toIdx = dragState.dropIndex;
-
-    if (toIdx === -1 && target) {
-      // fallback when we dropped directly on another icon
-      const order = window.AppGridState.getOrder();
-      if (order) toIdx = order.indexOf(target.id);
-    } else if (toIdx !== -1) {
-      // The placeholder index is measured against the app icons only (folder
-      // icons are excluded from the drag math), while reorder() indexes into
-      // the full appOrder.  Translate across the two coordinate spaces so
-      // folder slots before the drop point don't shift the app into the
-      // wrong slot (issue #599).
-      toIdx = window.AppGridState.appIndexToOrderIndex(toIdx);
-    }
-
-    // Reorder via the shared state helper and refresh
-    if (!window.AppGridState.reorder(sourceId, toIdx)) {
-      return;
-    }
-    if (typeof window.syncAppGridOrder === 'function') {
-      window.syncAppGridOrder();
-    }
-
-    playLandingAnimation(sourceId);
-
-    // Clear placeholder & state (dragend will also run, but be safe)
+    // Capture the target cell before removePlaceholder clears it
+    const cell = dragState.dropCell;
     removePlaceholder();
-    dragState.dropIndex = -1;
+
+    if (cell && window.setGridTileRect?.(sourceId, cell)) {
+      playLandingAnimation(sourceId);
+    }
+  }
+
+  // Resize grip: pressing the bottom-right handle of a tile starts a resize.
+  // The new size is previewed on the tile and committed on mouseup, where
+  // setGridTileRect pushes any tiles it now overlaps.
+  const MAX_TILE_CELLS = 6;
+  let resizeState = null;
+  let suppressResizeClick = false;
+
+  function clampCells(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function isPositive(value) {
+    return Number.isFinite(value) && value > 0;
+  }
+
+  function handleResizeStart(e) {
+    if (e.button !== 0) return;
+    const handle = e.target.closest('.app-resize-handle');
+    const tileEl = handle?.closest('.app-icon');
+    const grid = getAppGrid();
+    const layout = getGridLayout();
+    const tile = tileEl ? getTileRect(tileEl.id) : null;
+    if (!tileEl || !grid || !layout || !tile || !isPositive(layout.rowPitch)) return;
+
+    // Stop the anchor from starting a native drag or navigating on press.
+    e.preventDefault();
+    e.stopPropagation();
+
+    resizeState = {
+      id: tile.id,
+      el: tileEl,
+      tile,
+      layout,
+      startX: e.clientX,
+      startY: e.clientY,
+      rowUnit: layout.rowPitch,
+      w: tile.w,
+      h: tile.h
+    };
+    document.addEventListener('mousemove', handleResizeMove);
+    document.addEventListener('mouseup', handleResizeEnd);
+    window.addEventListener('blur', handleResizeAbort);
+    window.addEventListener('pagehide', handleResizeAbort);
+    document.addEventListener('visibilitychange', handleResizeAbort);
+  }
+
+  function removeResizeListeners() {
+    document.removeEventListener('mousemove', handleResizeMove);
+    document.removeEventListener('mouseup', handleResizeEnd);
+    window.removeEventListener('blur', handleResizeAbort);
+    window.removeEventListener('pagehide', handleResizeAbort);
+    document.removeEventListener('visibilitychange', handleResizeAbort);
+  }
+
+  function handleResizeMove(e) {
+    if (!resizeState) return;
+    const { layout, tile, el, rowUnit, startX, startY } = resizeState;
+    const colUnit = layout.trackWidth + layout.columnGap;
+    if (!isPositive(colUnit) || !isPositive(rowUnit)) return;
+
+    // Snap by pointer travel from the press point: the tile edge moves with the
+    // pointer, so the grip's offset inside the centered tile doesn't matter.
+    const maxW = Math.min(MAX_TILE_CELLS, layout.columns - tile.col);
+    const w = clampCells(Math.round(tile.w + (e.clientX - startX) / colUnit), 1, maxW);
+    const h = clampCells(Math.round(tile.h + (e.clientY - startY) / rowUnit), 1, MAX_TILE_CELLS);
+    if (w === resizeState.w && h === resizeState.h) return;
+
+    resizeState.w = w;
+    resizeState.h = h;
+    el.style.gridColumn = `${tile.col + 1} / span ${w}`;
+    el.style.gridRow = `${tile.row + 1} / span ${h}`;
+  }
+
+  function handleResizeEnd() {
+    removeResizeListeners();
+    const state = resizeState;
+    resizeState = null;
+    if (!state) return;
+
+    // The click that follows mouseup must not open the app.
+    suppressResizeClick = true;
+    setTimeout(() => { suppressResizeClick = false; }, 0);
+
+    if (state.w !== state.tile.w || state.h !== state.tile.h) {
+      if (typeof window.setGridTileSize === 'function') window.setGridTileSize(state.id, state.w, state.h);
+    } else if (typeof window.applyGridPlacement === 'function') {
+      window.applyGridPlacement();
+    }
+  }
+
+  // Drops an in-progress resize without saving, so a lost mouseup can't leave
+  // resizeState set and block later drags.
+  function handleResizeAbort(e) {
+    if (!resizeState) return;
+    if (e?.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+    removeResizeListeners();
+    resizeState = null;
+    if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
+  }
+
+  const RESIZE_KEY_STEPS = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+  };
+
+  // Shift+Arrow on a focused tile grows or shrinks it by one cell.
+  function handleResizeKeydown(e) {
+    const step = e.shiftKey ? RESIZE_KEY_STEPS[e.key] : null;
+    if (!step) return;
+    const tileEl = e.target.closest ? e.target.closest('.app-icon') : null;
+    const tile = tileEl ? getTileRect(tileEl.id) : null;
+    const layout = tile ? getGridLayout() : null;
+    if (!tile || !layout || typeof window.setGridTileSize !== 'function') return;
+
+    e.preventDefault();
+    const maxW = Math.min(MAX_TILE_CELLS, layout.columns - tile.col);
+    const w = clampCells(tile.w + step[0], 1, maxW);
+    const h = clampCells(tile.h + step[1], 1, MAX_TILE_CELLS);
+    if (w !== tile.w || h !== tile.h) window.setGridTileSize(tile.id, w, h);
+  }
+
+  // Clicks that end a resize, or start on the grip, must not open the app.
+  function handleGridClick(e) {
+    if (!suppressResizeClick && !e.target.closest('.app-resize-handle')) return;
+    e.preventDefault();
+    e.stopPropagation();
   }
 
   // Attach event listeners to the container (event delegation)
@@ -592,7 +630,11 @@
     events.forEach(eventType => {
       grid.addEventListener(eventType, handleDragEvent, false);
     });
+    grid.addEventListener('mousedown', handleResizeStart, false);
+    grid.addEventListener('keydown', handleResizeKeydown, false);
+    grid.addEventListener('click', handleGridClick, true);
   }
+
 
   // Initialize drag and drop
   function init() {

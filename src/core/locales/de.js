@@ -253,6 +253,7 @@ window.i18n.__registerLocale('de', {
   color: 'Farbe',
   font: 'Schriftart',
   size: 'Größe',
+  resizeTile: 'Kachelgröße ändern (Umschalt+Pfeiltasten)',
   resetStyle: 'Stil zurücksetzen',
   dateSettings: 'Datumsstil',
   dateSettingsDesc: 'Passe das Aussehen deines Datums an',

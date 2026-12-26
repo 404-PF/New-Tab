@@ -642,6 +642,9 @@
       return;
     }
 
+    // Shift+Arrow resizes a main-grid tile (drag-drop.js); don't move focus.
+    if (container.id === 'app-grid' && event.shiftKey && event.key.startsWith('Arrow')) return;
+
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       moveGridFocus(container, cell, -1);
@@ -831,6 +834,9 @@
       item.setAttribute('role', 'menuitem');
       item.tabIndex = -1;
     });
+    menu.querySelectorAll('.context-menu-size-cell').forEach(cell => {
+      cell.tabIndex = -1;
+    });
 
     const visibleItems = items.filter(isVisible);
     const isOpen = menu.style.display !== 'none' &&
@@ -869,9 +875,40 @@
     contextMenuWasOpen = false;
   }
 
+  // Arrows move between tile-size cells (a 6x6 grid, not menu items); the
+  // toggle row above the grid is the way back out with ArrowUp.
+  function moveSizeCellFocus(event, cell) {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return false;
+    event.preventDefault();
+
+    const picker = cell.closest('.context-menu-size-picker');
+    const cells = Array.from(picker.querySelectorAll('.context-menu-size-cell'));
+    const max = Math.max(...cells.map(item => Number(item.dataset.w)));
+    const clamp = value => Math.min(max, Math.max(1, value));
+    let w = Number(cell.dataset.w);
+    let h = Number(cell.dataset.h);
+    if (event.key === 'Home') { w = 1; h = 1; }
+    else if (event.key === 'End') { w = max; h = max; }
+    else if (event.key === 'ArrowLeft') w -= 1;
+    else if (event.key === 'ArrowRight') w += 1;
+    else if (event.key === 'ArrowUp') h -= 1;
+    else h += 1;
+
+    if (h < 1) {
+      picker.querySelector('.context-menu-size-toggle')?.focus({ preventScroll: true });
+      return true;
+    }
+    const target = cells.find(item => Number(item.dataset.w) === clamp(w) && Number(item.dataset.h) === clamp(h));
+    target?.focus({ preventScroll: true });
+    return true;
+  }
+
   function handleContextMenuKeydown(event) {
     const menu = event.target.closest?.('#app-context-menu');
     if (!menu) return;
+
+    const sizeCell = event.target.closest?.('.context-menu-size-cell');
+    if (sizeCell && moveSizeCellFocus(event, sizeCell)) return;
 
     const items = Array.from(menu.querySelectorAll('[role="menuitem"]')).filter(isVisible);
     if (!items.length) return;
@@ -895,6 +932,8 @@
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       event.target.click();
+      // A size cell click hides the menu; return focus to the tile that opened it.
+      if (sizeCell) closeContextMenu(true);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       closeContextMenu(true);

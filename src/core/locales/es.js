@@ -253,6 +253,7 @@ window.i18n.__registerLocale('es', {
   color: 'Color',
   font: 'Fuente',
   size: 'Tamaño',
+  resizeTile: 'Cambiar tamaño del mosaico (teclas Mayús+flechas)',
   resetStyle: 'Restablecer estilo',
   dateSettings: 'Estilo de fecha',
   dateSettingsDesc: 'Personaliza la apariencia de tu fecha',

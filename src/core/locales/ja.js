@@ -266,6 +266,7 @@ window.i18n.__registerLocale('ja', {
   color: '色',
   font: 'フォント',
   size: 'サイズ',
+  resizeTile: 'タイルのサイズを変更（Shift+矢印キー）',
   resetStyle: 'スタイルをリセット',
   dateSettings: '日付スタイル',
   dateSettingsDesc: '日付表示の外観をカスタマイズ',

@@ -56,6 +56,38 @@ describe('AppGridStorage gridLayout migration (#1853)', () => {
     expect(AppGridStorage.loadGridLayout().map(tile => tile.id)).toEqual(['notes-app']);
   });
 
+  it('keeps stored cells across appOrder rebuilds and reflow resets them', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
+    AppGridStorage.saveGridLayout([
+      { id: 'app-a', kind: 'app', col: 4, row: 2, w: 1, h: 1 },
+      { id: 'app-b', kind: 'app', col: 0, row: 0, w: 1, h: 1 }
+    ]);
+
+    AppGridStorage.saveOrder(['app-a', 'app-b', 'app-c']);
+    expect(AppGridStorage.loadGridLayout()).toEqual([
+      { id: 'app-a', kind: 'app', col: 4, row: 2, w: 1, h: 1 },
+      { id: 'app-b', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+      { id: 'app-c', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
+    ]);
+
+    AppGridStorage.reflowGridLayout();
+    expect(AppGridStorage.loadGridLayout().map(tile => [tile.id, tile.col, tile.row])).toEqual([
+      ['app-a', 0, 0],
+      ['app-b', 1, 0],
+      ['app-c', 2, 0]
+    ]);
+  });
+
+  it('moves a stored cell out of the way when it would overlap a wider tile', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
+    AppGridStorage.saveGridLayout([
+      { id: 'app-a', kind: 'app', col: 0, row: 0, w: 3, h: 1 },
+      { id: 'app-b', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
+    ]);
+
+    expect(AppGridStorage.loadGridLayout().find(tile => tile.id === 'app-b')).toMatchObject({ col: 3, row: 0 });
+  });
+
   it('keeps stored sizes by id and first-fits around them', () => {
     localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
     AppGridStorage.saveGridLayout([{ id: 'app-a', kind: 'app', col: 0, row: 0, w: 2, h: 2 }]);

@@ -266,6 +266,7 @@ window.i18n.__registerLocale('ko', {
   color: '색상',
   font: '글꼴',
   size: '크기',
+  resizeTile: '타일 크기 조절 (Shift+화살표 키)',
   resetStyle: '스타일 초기화',
   dateSettings: '날짜 스타일',
   dateSettingsDesc: '날짜 표시 모양 사용자 정의',
