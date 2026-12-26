@@ -23,6 +23,19 @@
     return document.getElementById('app-grid');
   }
 
+  // True for app icons that can be dragged (excludes add-app button and folder icons)
+  function isDraggableAppIcon(icon) {
+    return icon.id !== 'new-app' &&
+      icon.id !== 'add-app' &&
+      !icon.classList.contains('folder-icon');
+  }
+
+  // Query all draggable app icons inside the grid. Returns [] when grid is missing.
+  function queryDraggableIcons(grid) {
+    if (!grid) return [];
+    return Array.from(grid.querySelectorAll('.app-icon')).filter(isDraggableAppIcon);
+  }
+
   // Get all draggable app icons (excluding add-app button and folder icons).
   // When a drag session is active the result is served from a snapshot taken
   // at `dragstart`, avoiding a full DOM query on every `dragover` frame.
@@ -37,31 +50,13 @@
     }
 
     // Outside of a drag session, query the DOM directly
-    const grid = getAppGrid();
-    if (!grid) return [];
-    return Array.from(grid.querySelectorAll('.app-icon')).filter(
-      icon =>
-        icon.id !== 'new-app' &&
-        icon.id !== 'add-app' &&
-        !icon.classList.contains('folder-icon')
-    );
+    return queryDraggableIcons(getAppGrid());
   }
 
   // Snapshot the current draggable icon list into dragState.cachedIcons /
   // dragState.cachedIconsWithSource.  Called once at dragstart.
   function cacheDraggableIcons() {
-    const grid = getAppGrid();
-    if (!grid) {
-      dragState.cachedIcons = [];
-      dragState.cachedIconsWithSource = [];
-      return;
-    }
-    const all = Array.from(grid.querySelectorAll('.app-icon')).filter(
-      icon =>
-        icon.id !== 'new-app' &&
-        icon.id !== 'add-app' &&
-        !icon.classList.contains('folder-icon')
-    );
+    const all = queryDraggableIcons(getAppGrid());
     dragState.cachedIconsWithSource = all;
     dragState.cachedIcons = all.filter(icon => icon.id !== dragState.sourceId);
   }
