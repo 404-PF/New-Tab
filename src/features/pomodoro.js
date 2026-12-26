@@ -353,9 +353,6 @@
   }
 
   function createTimerWidget() {
-    const appGrid = document.getElementById('app-grid');
-    if (!appGrid) return null;
-
     let widget = document.getElementById('pomodoro-widget');
     if (widget) return widget;
 
@@ -406,7 +403,7 @@
 
     widget.appendChild(display);
     widget.appendChild(controls);
-    appGrid.appendChild(widget);
+    document.body.appendChild(widget);
     return widget;
   }
 

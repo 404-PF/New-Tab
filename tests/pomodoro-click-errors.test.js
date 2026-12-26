@@ -20,7 +20,6 @@ beforeAll(() => {
   const header = document.createElement('div');
   header.className = 'todo-header';
   document.body.appendChild(header);
-  document.body.appendChild(Object.assign(document.createElement('div'), { id: 'app-grid' }));
 
   injectScript('src/core/utils.js');
 

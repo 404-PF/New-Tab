@@ -144,7 +144,7 @@ function applyGridPlacement() {
   const tiles = window.AppGridStorage.loadGridLayout();
   const tilesById = new Map(tiles.map(tile => [tile.id, tile]));
   const trailing = getTrailingGridCell(tiles);
-  mountGridWidgets(appGrid);
+  mountGridWidgets(appGrid, tilesById);
   Array.from(appGrid.children).forEach(child => {
     if (child.classList.contains('drag-placeholder')) return;
     if (child.id === 'new-app') {
@@ -178,12 +178,12 @@ const compactObserver = typeof ResizeObserver === 'function'
   })
   : null;
 
-// Widgets stay on the page outside #app-grid until they are mounted here; they
-// are never part of appOrder, so renderAllApps leaves them in place.
-function mountGridWidgets(appGrid) {
+// Widgets stay on the page outside #app-grid until they have a tile, so a
+// disabled widget never adds a child to the grid; renderAllApps keeps them.
+function mountGridWidgets(appGrid, tilesById) {
   window.AppGridStorage.gridWidgetIds.forEach(id => {
     const el = document.getElementById(id);
-    if (!el) return;
+    if (!el || !tilesById.has(id)) return;
     if (el.parentNode !== appGrid) appGrid.appendChild(el);
     el.classList.add('grid-widget');
     el.draggable = true;
