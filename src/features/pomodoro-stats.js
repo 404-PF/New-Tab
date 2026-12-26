@@ -38,6 +38,13 @@
     if (!data.byDateTodos) data.byDateTodos = {};
     return data;
   }
+  function parseStoreRaw(raw) {
+    try { return normalizeStore(raw ? JSON.parse(raw) : emptyStore()); }
+    catch (err) {
+      console.warn('Failed to load pomodoro stats:', err);
+      return emptyStore();
+    }
+  }
   function read() {
     let raw;
     try {
@@ -54,14 +61,8 @@
       readCache = emptyStore();
       return readCache;
     }
-    try {
-      readCache = normalizeStore(JSON.parse(raw));
-      return readCache;
-    } catch (err) {
-      console.warn('Failed to load pomodoro stats:', err);
-      readCache = emptyStore();
-      return readCache;
-    }
+    readCache = parseStoreRaw(raw);
+    return readCache;
   }
   // The parse cache must stay private: hand callers a copy so edits made
   // without saving cannot silently change later reads of the cached store.
@@ -310,11 +311,7 @@
     try { currentRaw = localStorage.getItem(KEY); }
     catch (err) { console.warn('Failed to load pomodoro stats:', err); return; }
     readCacheRaw = currentRaw;
-    try { readCache = normalizeStore(raw ? JSON.parse(raw) : emptyStore()); }
-    catch (err) {
-      console.warn('Failed to load pomodoro stats:', err);
-      readCache = emptyStore();
-    }
+    readCache = parseStoreRaw(raw);
     paint();
   }
   // Compact day-over-day trend for the summary card: arrow plus signed
