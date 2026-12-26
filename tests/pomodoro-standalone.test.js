@@ -112,7 +112,9 @@ describe('Standalone Pomodoro control (issue #1211)', () => {
     expect(JSON.parse(localStorage.getItem('pomodoro_state')).active).toBe(false);
     expect(btn.title).toBe(window.i18n.t('pomodoroStartFocus'));
     expect(btn.classList.contains('active')).toBe(false);
-    expect(document.getElementById('pomodoro-widget').style.display).toBe('none');
+    const widget = document.getElementById('pomodoro-widget');
+    expect(widget.style.display).toBe('flex');
+    expect(widget.classList.contains('pomodoro-idle')).toBe(true);
   });
 
   it('hides the control when Pomodoro is disabled', () => {

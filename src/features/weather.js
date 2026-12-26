@@ -304,8 +304,16 @@
     return document.getElementById('weather-widget');
   }
 
+  function setWidgetState(el, stateClass) {
+    el.classList.remove('weather-loading', 'weather-error', 'weather-data');
+    el.classList.add('weather-widget', 'grid-widget', stateClass);
+  }
+
   function showWidgetWithAnimation(el) {
     el.style.display = 'flex';
+    // Re-running placement re-adds the tile's resize grip, which the
+    // innerHTML rewrites above remove.
+    if (window.applyGridPlacement) window.applyGridPlacement();
     // Only animate entrance on first show; subsequent updates skip re-animation.
     if (widgetHasBeenShown) return;
     // Trigger the CSS entrance animation by toggling the class.
@@ -323,7 +331,7 @@
     }
     const el = getWidgetElement();
     if (!el) return;
-    el.className = 'weather-widget weather-loading';
+    setWidgetState(el, 'weather-loading');
     el.innerHTML = `
       <div class="weather-spinner"></div>
       <span class="weather-loading-text">${t('weatherLoading')}</span>
@@ -338,7 +346,7 @@
     }
     const el = getWidgetElement();
     if (!el) return;
-    el.className = 'weather-widget weather-error';
+    setWidgetState(el, 'weather-error');
     el.innerHTML = `
       <div class="weather-error-icon">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -380,7 +388,7 @@
       ? `<div class="weather-hl"><span class="weather-hl-high">${t('weatherHigh')}: ${getTemp(highVal, unit)}\u00B0</span><span class="weather-hl-low">${t('weatherLow')}: ${getTemp(lowVal, unit)}\u00B0</span></div>`
       : '';
 
-    el.className = 'weather-widget weather-data';
+    setWidgetState(el, 'weather-data');
 
     el.innerHTML = `
       <div class="weather-current">
@@ -667,7 +675,15 @@
       manualGroup.style.display = locationMode === 'manual' ? 'block' : 'none';
     }
 
-    // Apply visibility
+    // Apply visibility. The grid tile follows the enabled flag, so placement
+    // runs first and the widget only shows once it has a tile.
+    if (window.applyGridPlacement) window.applyGridPlacement();
+    if (typeof localStorage.whenWriteSettled === 'function') {
+      // A rejected write rolls the flag back; repaint from the persisted value.
+      localStorage.whenWriteSettled('weatherEnabled').then(() => {
+        if (window.applyGridPlacement) window.applyGridPlacement();
+      });
+    }
     if (enabled) {
       initWeather();
     } else {

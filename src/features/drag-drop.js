@@ -40,7 +40,7 @@
     // Outside of a drag session, query the DOM directly
     const grid = getAppGrid();
     if (!grid) return [];
-    return Array.from(grid.querySelectorAll('.app-icon')).filter(
+    return Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       icon =>
         icon.id !== 'new-app' &&
         icon.id !== 'add-app' &&
@@ -57,7 +57,7 @@
       dragState.cachedIconsWithSource = [];
       return;
     }
-    const all = Array.from(grid.querySelectorAll('.app-icon')).filter(
+    const all = Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       icon =>
         icon.id !== 'new-app' &&
         icon.id !== 'add-app' &&
@@ -117,7 +117,7 @@
   // height h measures h rows plus (h - 1) gaps. Prefers a one-row tile, whose
   // height is exactly one row track.
   function measureRowPitch(grid, rowGap) {
-    const icons = Array.from(grid.querySelectorAll('.app-icon')).filter(
+    const icons = Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       el => !el.classList.contains('dragging') && el.offsetHeight > 0
     );
     const icon = icons.find(el => (el.style.gridRow || '').endsWith('span 1')) || icons[0];
@@ -137,15 +137,21 @@
     updateCachedLayout();
   }
 
+  // Row zero is the top of the highest grid item. Apps can be pushed below a
+  // widget that now sits in row zero, so the first .app-icon is not a reliable origin.
+  function getRowZeroTop(grid) {
+    const tops = Array.from(grid.querySelectorAll('.app-icon, .grid-widget'))
+      .filter(el => !el.classList.contains('dragging') && el.offsetHeight > 0)
+      .map(el => el.offsetTop);
+    return tops.length ? Math.min(...tops) : 30;
+  }
+
   // Maps the pointer to the grid cell the dragged tile's top-left would take.
   // The column is clamped so the tile stays inside the 12-column grid.
   function calculateDropCell(e) {
     const grid = getAppGrid();
     const layout = dragState.cachedLayout || getGridLayout();
     if (!grid || !layout || !dragState.sourceTile) return null;
-
-    const firstIcon = grid.querySelector('.app-icon');
-    if (!firstIcon) return null;
 
     const columnPitch = layout.trackWidth + layout.columnGap;
     if (!Number.isFinite(columnPitch) || columnPitch <= 0) return null;
@@ -156,8 +162,7 @@
 
     // scrollLeft accounts for the grid scrolling horizontally on narrow windows.
     const relativeX = e.clientX - gridRect.left - layout.paddingLeft + grid.scrollLeft;
-    const firstIconOffsetTop = Number.isFinite(firstIcon.offsetTop) ? firstIcon.offsetTop : 30;
-    const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
+    const relativeY = e.clientY - gridRect.top - getRowZeroTop(grid);
 
     const rowPitch = layout.rowPitch;
     if (!Number.isFinite(rowPitch) || rowPitch <= 0) return null;
@@ -255,7 +260,7 @@
   // invoked with `target===null`.
   function handleDragEvent(e) {
     const type = e.type;
-    const target = e.target.closest('.app-icon');
+    const target = e.target.closest('.app-icon, .grid-widget');
 
     // Helper to ignore the "new/app" button for dragstart only
     const isControl = target && (target.id === 'new-app' || target.id === 'add-app');
@@ -504,7 +509,7 @@
   function handleResizeStart(e) {
     if (e.button !== 0) return;
     const handle = e.target.closest('.app-resize-handle');
-    const tileEl = handle?.closest('.app-icon');
+    const tileEl = handle?.closest('.app-icon, .grid-widget');
     const grid = getAppGrid();
     const layout = getGridLayout();
     const tile = tileEl ? getTileRect(tileEl.id) : null;
@@ -597,7 +602,7 @@
   function handleResizeKeydown(e) {
     const step = e.shiftKey ? RESIZE_KEY_STEPS[e.key] : null;
     if (!step) return;
-    const tileEl = e.target.closest ? e.target.closest('.app-icon') : null;
+    const tileEl = e.target.closest ? e.target.closest('.app-icon, .grid-widget') : null;
     const tile = tileEl ? getTileRect(tileEl.id) : null;
     const layout = tile ? getGridLayout() : null;
     if (!tile || !layout || typeof window.setGridTileSize !== 'function') return;

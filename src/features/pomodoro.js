@@ -353,9 +353,6 @@
   }
 
   function createTimerWidget() {
-    const header = document.querySelector('.todo-header');
-    if (!header) return null;
-
     let widget = document.getElementById('pomodoro-widget');
     if (widget) return widget;
 
@@ -379,6 +376,12 @@
     const controls = document.createElement('div');
     controls.className = 'pomodoro-controls';
 
+    const startBtn = document.createElement('button');
+    startBtn.className = 'pomodoro-btn pomodoro-start-btn';
+    startBtn.setAttribute('data-i18n-title', 'pomodoroStartFocus');
+    startBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="5,3 19,12 5,21"/></svg>';
+    controls.appendChild(startBtn);
+
     const pauseBtn = document.createElement('button');
     pauseBtn.className = 'pomodoro-btn pomodoro-pause-btn';
     pauseBtn.title = window.translate('pomodoroPause', 'Pause');
@@ -400,7 +403,7 @@
 
     widget.appendChild(display);
     widget.appendChild(controls);
-    header.appendChild(widget);
+    document.body.appendChild(widget);
     return widget;
   }
 
@@ -420,20 +423,26 @@
     const widget = document.getElementById('pomodoro-widget');
     if (!widget) return;
 
-    if (!state.active) {
-      widget.style.display = 'none';
-      return;
-    }
+    const enabled = loadSettings().enabled;
+    widget.style.display = enabled ? 'flex' : 'none';
+    if (!enabled) return;
 
-    widget.style.display = 'flex';
+    // Idle tiles show the next work session and a start control instead of
+    // the running timer.
+    const idle = !state.active;
+    widget.classList.toggle('pomodoro-idle', idle);
+    widget.querySelectorAll('.pomodoro-start-btn').forEach(btn => { btn.style.display = idle ? '' : 'none'; });
+    widget.querySelectorAll('.pomodoro-pause-btn, .pomodoro-skip-btn, .pomodoro-reset-btn').forEach(btn => {
+      btn.style.display = idle ? 'none' : '';
+    });
 
     const phaseEl = widget.querySelector('.pomodoro-phase');
     const timeEl = widget.querySelector('.pomodoro-time');
     const sessionsEl = widget.querySelector('.pomodoro-sessions');
     const pauseBtn = widget.querySelector('.pomodoro-pause-btn');
 
-    if (phaseEl) phaseEl.textContent = getPhaseLabel(state.phase);
-    if (timeEl) timeEl.textContent = formatTime(state.timeRemaining);
+    if (phaseEl) phaseEl.textContent = getPhaseLabel(idle ? PHASES.WORK : state.phase);
+    if (timeEl) timeEl.textContent = formatTime(idle ? getPhaseDuration(PHASES.WORK) : state.timeRemaining);
     if (sessionsEl) {
       const sessionNumber = state.sessionsCompleted + 1;
       sessionsEl.textContent = window.translate('pomodoroSessionLabel', 'Session ' + sessionNumber, { number: String(sessionNumber) });
@@ -913,6 +922,11 @@
   }
 
   function handleWidgetClick(e) {
+    const widgetStartBtn = e.target.closest('.pomodoro-start-btn');
+    if (widgetStartBtn) {
+      runTimerAction('start', () => startTimer(null));
+      return;
+    }
     const standaloneBtn = e.target.closest('.pomodoro-standalone-start');
     if (standaloneBtn) {
       e.stopPropagation();
@@ -970,9 +984,11 @@
     });
 
     const saved = loadTimerState();
+    createTimerWidget();
+    if (window.applyGridPlacement) window.applyGridPlacement();
+    updateWidget();
     if (saved) {
       state = saved;
-      createTimerWidget();
       updateWidget();
       if (state.active) {
         startCoordinationInterval();
@@ -1027,9 +1043,18 @@
     }
     createStandaloneStartControl();
     updateStandaloneStartControl();
+    createTimerWidget();
+    if (window.applyGridPlacement) window.applyGridPlacement();
+    updateWidget();
+    const pomodoroSettled = typeof localStorage.whenWriteSettled === 'function'
+      ? localStorage.whenWriteSettled('pomodoro')
+      : Promise.resolve();
+    pomodoroSettled.then(() => {
+      if (window.applyGridPlacement) window.applyGridPlacement();
+      updateWidget();
+    });
   }
 
-  // Keeps the time already elapsed in the phase when its duration changes.
   // A zero remainder is left to the tick handler, which completes the phase.
   function rescaleActivePhase(previousDuration, newDuration) {
     const remaining = state.paused || !state.deadline

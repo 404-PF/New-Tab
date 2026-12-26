@@ -383,6 +383,10 @@ document.addEventListener('contextmenu', function (e) {
     return;
   }
 
+  if (e.target.closest('.grid-widget')) {
+    e.preventDefault();
+    return;
+  }
   if (appGrid && !e.target.closest('.app-icon')) {
     openContextMenu(e, null, 'grid');
     return;
