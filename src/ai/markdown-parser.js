@@ -838,6 +838,10 @@ const MarkdownParser = (function() {
       result.push(line);
     };
 
+    const openList = (type, indent) => {
+      listStack.push({ type, items: [], indent });
+    };
+
     // Add one list-item line, opening or closing lists as the indent and
     // list type require
     const addItem = (line) => {
@@ -858,7 +862,7 @@ const MarkdownParser = (function() {
       // Handle indentation changes
       if (indent > currentIndent) {
         // Start new nested list
-        listStack.push({ type: listType, items: [], indent });
+        openList(listType, indent);
         currentIndent = indent;
       } else if (indent < currentIndent) {
         // Close lists until we reach the right level
@@ -869,7 +873,7 @@ const MarkdownParser = (function() {
       // If dedent closed every open list, reopen a fresh list so the
       // item is not silently dropped (currentIndent already set above)
       if (listStack.length === 0) {
-        listStack.push({ type: listType, items: [], indent });
+        openList(listType, indent);
       }
 
       // Add the item to the current list, closing a type-mismatched list first
@@ -877,7 +881,7 @@ const MarkdownParser = (function() {
       if (topList.type !== listType) {
         // Different list type, close current and start new
         closeTopList();
-        listStack.push({ type: listType, items: [], indent });
+        openList(listType, indent);
       }
       listStack.at(-1).items.push({ content, number, rawNumberStr, nested: null });
     };
