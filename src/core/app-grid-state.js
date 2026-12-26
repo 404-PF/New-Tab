@@ -7,6 +7,8 @@ const CANONICAL_URL_CACHE_LIMIT = 64;
 const canonicalAppUrls = new Map();
 let lastAppUrlCheck = null;
 
+const findIndexById = (list, id) => list.findIndex(item => item.id === id);
+
 // Shared read-modify-write routine. `clone` copies the whole collection
 // (per-collection, not per-item). `allowMissing` lets a first write start
 // from an empty array when storage has no value yet.
@@ -199,7 +201,7 @@ const AppGridState = {
   // Rename a custom app identified by id.
   renameApp(id, newName) {
     const updatedApps = this.updateCustomApps((apps) => {
-      const idx = apps.findIndex(app => app.id === id);
+      const idx = findIndexById(apps, id);
       if (idx === -1) return null;
       apps[idx].name = newName;
       return apps;
@@ -217,7 +219,7 @@ const AppGridState = {
     if (this.hasAppWithUrl(newUrl, id)) return false;
 
     const updatedApps = this.updateCustomApps((apps) => {
-      const idx = apps.findIndex(app => app.id === id);
+      const idx = findIndexById(apps, id);
       if (idx === -1) return null;
       apps[idx].url = newUrl;
       delete apps[idx].cachedIcon;
@@ -230,7 +232,7 @@ const AppGridState = {
   // Clears any previously cached icon so the new one is fetched.
   updateThumbnail(id, newIcon) {
     const updatedApps = this.updateCustomApps((apps) => {
-      const idx = apps.findIndex(app => app.id === id);
+      const idx = findIndexById(apps, id);
       if (idx === -1) return null;
       apps[idx].icon = newIcon;
       delete apps[idx].cachedIcon;
@@ -244,7 +246,7 @@ const AppGridState = {
     return this.commitWithOrder({
       previousOwner: this.getCustomApps(),
       writeOwner: () => this.updateCustomApps((apps) => {
-        const idx = apps.findIndex(app => app.id === id);
+        const idx = findIndexById(apps, id);
         if (idx === -1) return null;
         apps.splice(idx, 1);
         return apps;
@@ -402,7 +404,7 @@ const AppGridState = {
       previousOwner: this.getFolders(),
       writeOwner: () => {
         const updatedFolders = this.updateFolders((folders) => {
-          const idx = folders.findIndex(f => f.id === id);
+          const idx = findIndexById(folders, id);
           if (idx === -1) return null;
           removedFolder = folders[idx];
           folders.splice(idx, 1);
@@ -428,7 +430,7 @@ const AppGridState = {
     if (!newName || typeof newName !== 'string' || newName.trim() === '') return false;
 
     const updatedFolders = this.updateFolders((folders) => {
-      const idx = folders.findIndex(f => f.id === id);
+      const idx = findIndexById(folders, id);
       if (idx === -1) return null;
       folders[idx].name = newName.trim();
       return folders;
