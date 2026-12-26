@@ -253,6 +253,7 @@ window.i18n.__registerLocale('pt', {
   color: 'Cor',
   font: 'Fonte',
   size: 'Tamanho',
+  resizeTile: 'Redimensionar bloco (teclas Shift+setas)',
   resetStyle: 'Redefinir estilo',
   dateSettings: 'Estilo da data',
   dateSettingsDesc: 'Personalize a aparência da sua data',

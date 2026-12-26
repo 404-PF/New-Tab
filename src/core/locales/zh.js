@@ -284,6 +284,7 @@ window.i18n.__registerLocale('zh', {
   color: '颜色',
   font: '字体',
   size: '大小',
+  resizeTile: '调整磁贴大小（Shift+方向键）',
   resetStyle: '重置样式',
 
   // Date settings

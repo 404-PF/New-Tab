@@ -92,7 +92,7 @@
 
     // If the grid hasn't been laid out (hidden, display:none, or zero width),
     // abort layout calculations so callers can handle it gracefully.
-    if (!isFinite(gridWidth) || gridWidth <= 0) {
+    if (!Number.isFinite(gridWidth) || gridWidth <= 0) {
       return null;
     }
 
@@ -120,7 +120,7 @@
     const icons = Array.from(grid.querySelectorAll('.app-icon')).filter(
       el => !el.classList.contains('dragging') && el.offsetHeight > 0
     );
-    const icon = icons.find(el => /span 1$/.test(el.style.gridRow || '')) || icons[0];
+    const icon = icons.find(el => (el.style.gridRow || '').endsWith('span 1')) || icons[0];
     if (!icon) return 0;
     const span = Number(/span (\d+)/.exec(icon.style.gridRow || '')?.[1]) || 1;
     return (icon.offsetHeight + rowGap) / span;
@@ -148,11 +148,11 @@
     if (!firstIcon) return null;
 
     const columnPitch = layout.trackWidth + layout.columnGap;
-    if (!isFinite(columnPitch) || columnPitch <= 0) return null;
+    if (!Number.isFinite(columnPitch) || columnPitch <= 0) return null;
 
     const gridRect = grid.getBoundingClientRect();
     if (!gridRect || gridRect.width <= 0) return null;
-    if (!isFinite(e.clientX) || !isFinite(e.clientY)) return null;
+    if (!Number.isFinite(e.clientX) || !Number.isFinite(e.clientY)) return null;
 
     // scrollLeft accounts for the grid scrolling horizontally on narrow windows.
     const relativeX = e.clientX - gridRect.left - layout.paddingLeft + grid.scrollLeft;
@@ -160,7 +160,7 @@
     const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
 
     const rowPitch = layout.rowPitch;
-    if (!isFinite(rowPitch) || rowPitch <= 0) return null;
+    if (!Number.isFinite(rowPitch) || rowPitch <= 0) return null;
     const maxCol = Math.max(0, layout.columns - dragState.sourceTile.w);
     const col = Math.min(maxCol, Math.max(0, Math.floor(relativeX / columnPitch)));
     const row = Math.max(0, Math.floor(relativeY / rowPitch));
@@ -344,7 +344,7 @@
 
     e.preventDefault();
     const current = dragState.dropCell;
-    if (!current || current.col !== cell.col || current.row !== cell.row) {
+    if (current?.col !== cell.col || current?.row !== cell.row) {
       showPlaceholder(cell);
     }
   }
@@ -481,7 +481,7 @@
     const cell = dragState.dropCell;
     removePlaceholder();
 
-    if (cell && window.setGridTileRect && window.setGridTileRect(sourceId, cell)) {
+    if (cell && window.setGridTileRect?.(sourceId, cell)) {
       playLandingAnimation(sourceId);
     }
   }
@@ -497,14 +497,18 @@
     return Math.min(max, Math.max(min, value));
   }
 
+  function isPositive(value) {
+    return Number.isFinite(value) && value > 0;
+  }
+
   function handleResizeStart(e) {
     if (e.button !== 0) return;
     const handle = e.target.closest('.app-resize-handle');
-    const tileEl = handle && handle.closest('.app-icon');
+    const tileEl = handle?.closest('.app-icon');
     const grid = getAppGrid();
     const layout = getGridLayout();
     const tile = tileEl ? getTileRect(tileEl.id) : null;
-    if (!tileEl || !grid || !layout || !tile || !(layout.rowPitch > 0)) return;
+    if (!tileEl || !grid || !layout || !tile || !isPositive(layout.rowPitch)) return;
 
     // Stop the anchor from starting a native drag or navigating on press.
     e.preventDefault();
@@ -540,7 +544,7 @@
     if (!resizeState) return;
     const { layout, tile, el, rowUnit, startX, startY } = resizeState;
     const colUnit = layout.trackWidth + layout.columnGap;
-    if (!(colUnit > 0) || !(rowUnit > 0)) return;
+    if (!isPositive(colUnit) || !isPositive(rowUnit)) return;
 
     // Snap by pointer travel from the press point: the tile edge moves with the
     // pointer, so the grip's offset inside the centered tile doesn't matter.
@@ -576,7 +580,7 @@
   // resizeState set and block later drags.
   function handleResizeAbort(e) {
     if (!resizeState) return;
-    if (e && e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+    if (e?.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
     removeResizeListeners();
     resizeState = null;
     if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();

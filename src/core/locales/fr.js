@@ -253,6 +253,7 @@ window.i18n.__registerLocale('fr', {
   color: 'Couleur',
   font: 'Police',
   size: 'Taille',
+  resizeTile: 'Redimensionner la tuile (touches Maj+flèches)',
   resetStyle: 'Réinitialiser le style',
   dateSettings: 'Style de date',
   dateSettingsDesc: 'Personnalisez l\'apparence de votre date',

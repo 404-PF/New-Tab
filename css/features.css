@@ -759,8 +759,12 @@ body.light-theme .upload-bg-btn:hover {
   transform: none;
 }
 
-.context-menu-size-toggle:hover {
+/* Higher specificity than the generic and light-theme menu-item hover rules. */
+body .context-menu-item.context-menu-size-toggle,
+body .context-menu-item.context-menu-size-toggle:hover,
+body .context-menu-item.context-menu-size-toggle.hover {
   background: none;
+  transform: none;
 }
 
 .context-menu-size-grid {

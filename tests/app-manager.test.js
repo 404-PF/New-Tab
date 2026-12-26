@@ -52,6 +52,22 @@ beforeEach(() => {
 });
 
 describe('app manager', () => {
+  // Two 1x1 custom tiles side by side on row 0, rendered; the #1855 specs start here.
+  function seedCustomPair({ withLayout = false } = {}) {
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
+      { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
+    ]));
+    localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
+    if (withLayout) {
+      localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+        { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+        { id: 'custom-2', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
+      ] }));
+    }
+    window.renderAllApps();
+  }
+
   it('exposes immutable default apps and repairs duplicate custom app IDs while rendering', () => {
     expect(window.defaultApps.map(app => app.id)).toEqual(['ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app', 'settings-app']);
     localStorage.setItem('customApps', JSON.stringify([
@@ -118,12 +134,7 @@ describe('app manager', () => {
   });
 
   it('moves a tile onto a cell, pushing the tile it overlaps down and syncing appOrder (#1855)', () => {
-    localStorage.setItem('customApps', JSON.stringify([
-      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
-      { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
-    ]));
-    localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
-    window.renderAllApps();
+    seedCustomPair();
 
     expect(window.setGridTileRect('custom-2', { col: 0, row: 0 })).toBe(true);
 
@@ -133,16 +144,7 @@ describe('app manager', () => {
   });
 
   it('resizes a tile and pushes the tiles it now covers below it (#1855)', () => {
-    localStorage.setItem('customApps', JSON.stringify([
-      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
-      { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
-    ]));
-    localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
-    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
-      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
-      { id: 'custom-2', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
-    ] }));
-    window.renderAllApps();
+    seedCustomPair({ withLayout: true });
 
     window.setGridTileSize('custom-1', 2, 2);
 
@@ -155,16 +157,7 @@ describe('app manager', () => {
   });
 
   it('re-places the grid from storage and reports false when a resize write is rejected (#1855)', () => {
-    localStorage.setItem('customApps', JSON.stringify([
-      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
-      { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
-    ]));
-    localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
-    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
-      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
-      { id: 'custom-2', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
-    ] }));
-    window.renderAllApps();
+    seedCustomPair({ withLayout: true });
 
     const restore = failStorageWritesFor('gridLayout', 'sync');
     let applied;

@@ -174,7 +174,7 @@ function syncAppOrderToGrid(tiles) {
     .map(tile => tile.id);
   const gridIds = new Set(sorted);
   let next = 0;
-  return saveAppOrder(order.map(id => (gridIds.has(id) ? sorted[next++] : id)));
+  return saveAppOrder(order.map(id => (gridIds.has(id) ? sorted[next++] : id))) !== false;
 }
 
 /**

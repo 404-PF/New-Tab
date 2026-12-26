@@ -642,8 +642,8 @@
       return;
     }
 
-    // Shift+Arrow resizes the focused tile (drag-drop.js); don't move focus.
-    if (event.shiftKey && event.key.startsWith('Arrow')) return;
+    // Shift+Arrow resizes a main-grid tile (drag-drop.js); don't move focus.
+    if (container.id === 'app-grid' && event.shiftKey && event.key.startsWith('Arrow')) return;
 
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
@@ -932,6 +932,8 @@
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       event.target.click();
+      // A size cell click hides the menu; return focus to the tile that opened it.
+      if (sizeCell) closeContextMenu(true);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       closeContextMenu(true);

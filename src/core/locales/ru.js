@@ -253,6 +253,7 @@ window.i18n.__registerLocale('ru', {
   color: 'Цвет',
   font: 'Шрифт',
   size: 'Размер',
+  resizeTile: 'Изменить размер плитки (Shift+стрелки)',
   resetStyle: 'Сбросить стиль',
   dateSettings: 'Стиль даты',
   dateSettingsDesc: 'Настройте внешний вид даты',
