@@ -645,3 +645,21 @@ describe('cross-window merges of id-less legacy entries', () => {
     expect(merged.filter(todo => todo.done)).toHaveLength(1);
   });
 });
+
+describe('readRawStoredItem call-time observer selection', () => {
+  it('falls back to localStorage until the observer is installed, then uses it', () => {
+    const persisted = new Map([['todos', '[{"id":"a"}]']]);
+    const fakeStorage = {
+      getItem: key => (persisted.has(key) ? persisted.get(key) : null),
+      setItem: (key, value) => persisted.set(key, String(value))
+    };
+    const context = vm.createContext({ localStorage: fakeStorage, console });
+    injectScript('src/core/storage-rmw.js', context);
+    delete context.observeStorageItem;
+
+    expect(context.readRawStoredItem('todos')).toBe('[{"id":"a"}]');
+
+    context.observeStorageItem = () => 'observed';
+    expect(context.readRawStoredItem('todos')).toBe('observed');
+  });
+});

@@ -499,6 +499,12 @@
   }
 
   globalThis.observeStorageItem = observeItem;
+  /* Checked at call time: the observer is installed above, but readers may run before it exists. */
+  globalThis.readRawStoredItem = function (key) {
+    return typeof globalThis.observeStorageItem === 'function'
+      ? globalThis.observeStorageItem(key)
+      : localStorage.getItem(key);
+  };
   storage.setItem = wrappedSetItem;
   if (nativeSetItemAsync) storage.setItemAsync = wrappedSetItemAsync;
   if (nativeRemoveItemAsync) storage.removeItemAsync = wrappedRemoveItemAsync;
