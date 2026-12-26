@@ -55,9 +55,7 @@ const AIService = (function() {
     AIRenderer.cacheElements();
   }
 
-  function renderConversationUI(options = {}) {
-    const { renderMessages = true } = options;
-
+  function renderTopicsList() {
     AIRenderer.renderTopicsList({
       onSelectConversation: switchConversation,
       onDeleteConversation: deleteConversation,
@@ -65,6 +63,12 @@ const AIService = (function() {
       onRenameConversation: renameConversation,
       onRequestDeleteConfirm: showDeleteConfirm
     });
+  }
+
+  function renderConversationUI(options = {}) {
+    const { renderMessages = true } = options;
+
+    renderTopicsList();
 
     if (renderMessages) {
       AIRenderer.renderMessages();
@@ -334,13 +338,7 @@ const AIService = (function() {
         if (current && current.id === conversation.id) {
           AIRenderer.renderMessages();
         } else {
-          AIRenderer.renderTopicsList({
-            onSelectConversation: switchConversation,
-            onDeleteConversation: deleteConversation,
-            onExportConversation: exportConversation,
-            onRenameConversation: renameConversation,
-            onRequestDeleteConfirm: showDeleteConfirm
-          });
+          renderTopicsList();
         }
       };
 
