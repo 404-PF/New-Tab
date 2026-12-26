@@ -326,18 +326,7 @@
   // already rolled back (mirrors toast.js's featureToggleControlDesynced for
   // the auto-theme keys).
   function controlDesynced(key) {
-    if (key === 'theme') {
-      // Mirror toast.js's theme case (#1242): the optimistic radio/body
-      // class still shows the rejected theme after the bridge rolled back.
-      if (typeof window.applyTheme !== 'function') return false;
-      const stored = typeof window.loadTheme === 'function'
-        ? window.loadTheme()
-        : (localStorage.getItem('theme') || 'dark');
-      const checked = document.querySelector('input[name="theme"]:checked');
-      if (checked && checked.value !== stored) return true;
-      const effective = typeof window.resolveTheme === 'function' ? window.resolveTheme(stored) : stored;
-      return document.body.classList.contains('light-theme') !== (effective === 'light');
-    }
+    if (key === 'theme') return window.themeDesynced(key);
     if (key === STORAGE_KEY_ENABLED) {
       const toggle = document.getElementById('auto-theme-toggle');
       return Boolean(toggle) && toggle.checked !== loadEnabled();

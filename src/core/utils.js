@@ -1208,6 +1208,19 @@
     return true;
   }
 
+  // Shared by toast.js and auto-theme.js (#1242): the optimistic radio/body
+  // class still shows a rejected theme after the bridge rolled storage back.
+  function themeDesynced(key) {
+    if (typeof window.applyTheme !== 'function') return false;
+    const stored = typeof window.loadTheme === 'function'
+      ? window.loadTheme()
+      : (localStorage.getItem(key) || 'dark');
+    const checked = document.querySelector('input[name="theme"]:checked');
+    if (checked && checked.value !== stored) return true;
+    const effective = typeof window.resolveTheme === 'function' ? window.resolveTheme(stored) : stored;
+    return document.body.classList.contains('light-theme') !== (effective === 'light');
+  }
+
   // entries: [elementId, expectedValue] pairs. Missing elements are skipped.
   function panelTextDesynced(entries) {
     return entries.some(function (entry) {
@@ -1251,6 +1264,7 @@
   window.translate = translate;
   window.persistSetting = persistSetting;
   window.panelTextDesynced = panelTextDesynced;
+  window.themeDesynced = themeDesynced;
   window.observeStatsResync = observeStatsResync;
   window.observeToggleResync = observeToggleResync;
 
