@@ -723,13 +723,8 @@ function bindAddAppModal() {
   }
 
   addAppUrlInput.addEventListener('input', scheduleAddAppPreview, { signal });
-  addAppUrlInput.addEventListener('keypress', async function (event) {
-    if (event.key !== 'Enter') {
-      return;
-    }
-
-    event.preventDefault();
-    const url = this.value.trim();
+  async function submitAddAppFromInput() {
+    const url = addAppUrlInput.value.trim();
     if (!url) {
       return;
     }
@@ -737,19 +732,19 @@ function bindAddAppModal() {
       return;
     }
     await addAppFromInput(url);
+  }
+
+  addAppUrlInput.addEventListener('keypress', async function (event) {
+    if (event.key !== 'Enter') {
+      return;
+    }
+
+    event.preventDefault();
+    await submitAddAppFromInput();
   }, { signal });
 
   if (addAppConfirm) {
-    addAppConfirm.addEventListener('click', async function () {
-      const url = addAppUrlInput.value.trim();
-      if (!url) {
-        return;
-      }
-      if (!settlePendingPreviewBeforeSubmit()) {
-        return;
-      }
-      await addAppFromInput(url);
-    }, { signal });
+    addAppConfirm.addEventListener('click', submitAddAppFromInput, { signal });
   }
 
   window.addEventListener('languageChanged', function () {
