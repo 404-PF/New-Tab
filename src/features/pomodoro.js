@@ -378,7 +378,7 @@
 
     const startBtn = document.createElement('button');
     startBtn.className = 'pomodoro-btn pomodoro-start-btn';
-    startBtn.title = window.translate('pomodoroStartFocus', 'Start Focus');
+    startBtn.setAttribute('data-i18n-title', 'pomodoroStartFocus');
     startBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="5,3 19,12 5,21"/></svg>';
     controls.appendChild(startBtn);
 
@@ -1046,9 +1046,15 @@
     createTimerWidget();
     if (window.applyGridPlacement) window.applyGridPlacement();
     updateWidget();
+    const pomodoroSettled = typeof localStorage.whenWriteSettled === 'function'
+      ? localStorage.whenWriteSettled('pomodoro')
+      : Promise.resolve();
+    pomodoroSettled.then(() => {
+      if (window.applyGridPlacement) window.applyGridPlacement();
+      updateWidget();
+    });
   }
 
-  // Keeps the time already elapsed in the phase when its duration changes.
   // A zero remainder is left to the tick handler, which completes the phase.
   function rescaleActivePhase(previousDuration, newDuration) {
     const remaining = state.paused || !state.deadline

@@ -678,6 +678,12 @@
     // Apply visibility. The grid tile follows the enabled flag, so placement
     // runs first and the widget only shows once it has a tile.
     if (window.applyGridPlacement) window.applyGridPlacement();
+    if (typeof localStorage.whenWriteSettled === 'function') {
+      // A rejected write rolls the flag back; repaint from the persisted value.
+      localStorage.whenWriteSettled('weatherEnabled').then(() => {
+        if (window.applyGridPlacement) window.applyGridPlacement();
+      });
+    }
     if (enabled) {
       initWeather();
     } else {

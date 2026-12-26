@@ -156,8 +156,9 @@ function applyGridPlacement() {
     child.style.gridColumn = tile ? `${tile.col + 1} / span ${tile.w}` : '';
     child.style.gridRow = tile ? `${tile.row + 1} / span ${tile.h}` : '';
     if (child.classList.contains('grid-widget')) {
+      const hasContent = Array.from(child.children).some(el => !el.classList.contains('app-resize-handle'));
+      child.style.display = tile && hasContent ? '' : 'none';
       if (tile) compactObserver?.observe(child);
-      else child.style.display = 'none';
     }
     if (tile && !child.querySelector('.app-resize-handle')) {
       const handle = document.createElement('span');

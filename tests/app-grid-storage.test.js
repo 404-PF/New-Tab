@@ -270,6 +270,31 @@ describe('AppGridStorage widget tiles (issue #1856)', () => {
     expect(JSON.parse(localStorage.getItem('appOrder'))).toEqual(['app-a']);
   });
 
+  it('gives an enabled Pomodoro the default 3x2 tile', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    localStorage.setItem('pomodoro', JSON.stringify({ enabled: true }));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles).toContainEqual({ id: 'pomodoro-widget', kind: 'widget', col: 1, row: 0, w: 3, h: 2 });
+  });
+
+  it('drops a previously saved widget tile once its feature is disabled', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    localStorage.setItem('pomodoro', JSON.stringify({ enabled: false }));
+    localStorage.setItem('gridLayout', JSON.stringify({
+      version: 1,
+      tiles: [
+        { id: 'app-a', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+        { id: 'pomodoro-widget', kind: 'widget', col: 5, row: 3, w: 4, h: 1 }
+      ]
+    }));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles.map(tile => tile.id)).toEqual(['app-a']);
+  });
+
   it('omits a widget tile while its feature is disabled', () => {
     localStorage.setItem('appOrder', JSON.stringify(['app-a']));
     localStorage.setItem('pomodoro', JSON.stringify({ enabled: false }));

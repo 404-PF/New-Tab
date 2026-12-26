@@ -2911,9 +2911,19 @@ body.light-theme .delete-preview-name {
   z-index: auto;
 }
 
+.weather-widget.is-compact {
+  padding: 6px;
+  justify-content: center;
+}
+
 .weather-widget.is-compact .weather-details,
-.weather-widget.is-compact .weather-hl {
+.weather-widget.is-compact .weather-hl,
+.weather-widget.is-compact .weather-icon {
   display: none;
+}
+
+.weather-widget.is-compact .weather-temp {
+  font-size: 18px;
 }
 
 .pomodoro-widget {
@@ -2966,6 +2976,11 @@ body.light-theme .delete-preview-name {
   cursor: pointer;
 }
 
+.pomodoro-widget.is-compact {
+  padding: 4px;
+  gap: 2px;
+}
+
 .pomodoro-widget.is-compact .pomodoro-phase,
 .pomodoro-widget.is-compact .pomodoro-sessions {
   display: none;
@@ -2973,6 +2988,16 @@ body.light-theme .delete-preview-name {
 
 .pomodoro-widget.is-compact .pomodoro-time {
   font-size: 20px;
+}
+
+.pomodoro-widget.is-compact .pomodoro-btn {
+  width: 20px;
+  height: 20px;
+}
+
+.pomodoro-widget.is-compact .pomodoro-skip-btn,
+.pomodoro-widget.is-compact .pomodoro-reset-btn {
+  display: none;
 }
 
 .weather-loading {

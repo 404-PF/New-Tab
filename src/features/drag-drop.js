@@ -137,15 +137,21 @@
     updateCachedLayout();
   }
 
+  // Row zero is the top of the highest grid item. Apps can be pushed below a
+  // widget that now sits in row zero, so the first .app-icon is not a reliable origin.
+  function getRowZeroTop(grid) {
+    const tops = Array.from(grid.querySelectorAll('.app-icon, .grid-widget'))
+      .filter(el => !el.classList.contains('dragging') && el.offsetHeight > 0)
+      .map(el => el.offsetTop);
+    return tops.length ? Math.min(...tops) : 30;
+  }
+
   // Maps the pointer to the grid cell the dragged tile's top-left would take.
   // The column is clamped so the tile stays inside the 12-column grid.
   function calculateDropCell(e) {
     const grid = getAppGrid();
     const layout = dragState.cachedLayout || getGridLayout();
     if (!grid || !layout || !dragState.sourceTile) return null;
-
-    const firstIcon = grid.querySelector('.app-icon');
-    if (!firstIcon) return null;
 
     const columnPitch = layout.trackWidth + layout.columnGap;
     if (!Number.isFinite(columnPitch) || columnPitch <= 0) return null;
@@ -156,8 +162,7 @@
 
     // scrollLeft accounts for the grid scrolling horizontally on narrow windows.
     const relativeX = e.clientX - gridRect.left - layout.paddingLeft + grid.scrollLeft;
-    const firstIconOffsetTop = Number.isFinite(firstIcon.offsetTop) ? firstIcon.offsetTop : 30;
-    const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
+    const relativeY = e.clientY - gridRect.top - getRowZeroTop(grid);
 
     const rowPitch = layout.rowPitch;
     if (!Number.isFinite(rowPitch) || rowPitch <= 0) return null;
