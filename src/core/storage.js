@@ -1199,4 +1199,11 @@
   } catch {
     globalThis.localStorage = storageBridge;
   }
+
+  /* Checked at call time: storage-rmw.js installs observeStorageItem after this shim loads. */
+  window.readRawStoredItem = function (key) {
+    return typeof window.observeStorageItem === 'function'
+      ? window.observeStorageItem(key)
+      : localStorage.getItem(key);
+  };
 })();
