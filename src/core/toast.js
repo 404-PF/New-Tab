@@ -686,14 +686,8 @@ function featureToggleControlDesynced(key) {
       return desyncCheckboxControl('update-check-enabled', key, false);
     case 'liquidGlassEnabled':
       return desyncCheckboxControl('liquid-glass-setting', key, false);
-    case 'theme': {
-      if (typeof window.applyTheme !== 'function') return false;
-      const stored = typeof window.loadTheme === 'function' ? window.loadTheme() : (localStorage.getItem(key) || 'dark');
-      const checked = document.querySelector('input[name="theme"]:checked');
-      if (checked && checked.value !== stored) return true;
-      const effective = typeof window.resolveTheme === 'function' ? window.resolveTheme(stored) : stored;
-      return document.body.classList.contains('light-theme') !== (effective === 'light');
-    }
+    case 'theme':
+      return typeof window.themeDesynced === 'function' && window.themeDesynced(key);
     case 'pomodoro': {
       const stored = window.loadPomodoroSettings();
       const enabled = document.getElementById('pomodoro-enabled-setting');
