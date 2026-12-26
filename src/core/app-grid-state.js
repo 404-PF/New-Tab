@@ -595,8 +595,16 @@ const AppGridState = {
       return newOrder;
     });
     if (!updatedOrder) return false;
+    this.reflowGridPositions();
 
     return true;
+  },
+
+  // Reorders change appOrder on purpose, so tile cells follow it again.
+  reflowGridPositions() {
+    if (!window.AppGridStorage) return;
+    window.AppGridStorage.reflowGridLayout();
+    if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
   },
 
   // Resolve an app's display name exactly as the grid renders it. This is
@@ -638,7 +646,7 @@ const AppGridState = {
   // Returns false when there is nothing persisted to sort; rendering is left
   // to the caller.
   sortAlphabetically() {
-    return !!this.updateOrder((order) => {
+    const sorted = !!this.updateOrder((order) => {
       const folderIds = new Set(this.getFolders().map(folder => folder.id));
 
       // Same precedence as renderAllApps' dedupe: defaults win over a
@@ -669,6 +677,8 @@ const AppGridState = {
       let appIdx = 0;
       return order.map(id => folderIds.has(id) || !nameById.has(id) ? id : sortedAppIds[appIdx++]);
     });
+    if (sorted) this.reflowGridPositions();
+    return sorted;
   }
 };
 

@@ -172,16 +172,17 @@ function writeGridTiles(tiles) {
 }
 
 // Rebuilds tiles from the flat appOrder. Folders become folder tiles; apps that
-// live inside a folder and hidden defaults never become top-level tiles. Tiles
-// are first-fit placed in order on the 12-column grid, so 1x1 tiles keep their
-// appOrder sequence. Sizes are carried over by id from previousTiles.
-function deriveGridTiles(order, folders, hiddenDefaults, previousTiles) {
+// live inside a folder and hidden defaults never become top-level tiles. Sizes
+// and, when keepPositions is set, stored cells are carried over by id from
+// previousTiles; stored cells that still fit are kept first, and every other
+// tile is first-fit placed in appOrder sequence.
+function deriveGridTiles(order, folders, hiddenDefaults, previousTiles, keepPositions) {
   const folderIds = new Set(folders.map(folder => folder.id));
   const folderedAppIds = new Set(folders.flatMap(folder => Array.isArray(folder.apps) ? folder.apps : []));
   const hiddenIds = new Set(hiddenDefaults);
   const previousById = new Map(previousTiles.map(tile => [tile.id, tile]));
   const seen = new Set();
-  const placed = [];
+  const entries = [];
   const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
   for (const id of order) {
@@ -193,6 +194,26 @@ function deriveGridTiles(order, folders, hiddenDefaults, previousTiles) {
     const previous = previousById.get(id);
     const w = Math.min(6, Math.max(1, previous ? previous.w : 1));
     const h = Math.min(6, Math.max(1, previous ? previous.h : 1));
+    entries.push({ id, kind: isFolder ? 'folder' : 'app', w, h, previous });
+  }
+
+  const slots = new Map();
+  const placed = [];
+  if (keepPositions) {
+    for (const entry of entries) {
+      const { previous, w, h } = entry;
+      if (!previous || !Number.isInteger(previous.col) || !Number.isInteger(previous.row)) continue;
+      const candidate = { x: previous.col, y: previous.row, w, h };
+      if (candidate.x < 0 || candidate.y < 0 || candidate.x + w > GRID_COLUMNS) continue;
+      if (placed.some(tile => overlaps(candidate, tile))) continue;
+      slots.set(entry.id, candidate);
+      placed.push(candidate);
+    }
+  }
+
+  for (const entry of entries) {
+    if (slots.has(entry.id)) continue;
+    const { w, h } = entry;
     let slot = null;
     for (let row = 0; !slot; row++) {
       for (let col = 0; col + w <= GRID_COLUMNS && !slot; col++) {
@@ -200,19 +221,24 @@ function deriveGridTiles(order, folders, hiddenDefaults, previousTiles) {
         if (!placed.some(tile => overlaps(candidate, tile))) slot = candidate;
       }
     }
-    placed.push({ id, kind: isFolder ? 'folder' : 'app', ...slot });
+    slots.set(entry.id, slot);
+    placed.push(slot);
   }
 
-  return placed.map(({ id, kind, x, y, w, h }) => ({ id, kind, col: x, row: y, w, h }));
+  return entries.map(({ id, kind }) => {
+    const { x, y, w, h } = slots.get(id);
+    return { id, kind, col: x, row: y, w, h };
+  });
 }
 
-function buildGridTiles(order) {
+function buildGridTiles(order, keepPositions = true) {
   const folders = AppGridStorage.loadFolders().filter(folder => folder && typeof folder === 'object');
   return deriveGridTiles(
     Array.isArray(order) ? order : [],
     folders,
     AppGridStorage.loadHiddenDefaultApps(),
-    readStoredGridTiles()
+    readStoredGridTiles(),
+    keepPositions
   );
 }
 
@@ -242,6 +268,14 @@ const AppGridStorage = {
 
   saveGridLayout(tiles) {
     return writeGridTiles(tiles);
+  },
+
+  // Reorder paths change appOrder on purpose, so stored cells are discarded and
+  // every tile is re-flowed first-fit in the new order. Sizes are kept.
+  reflowGridLayout() {
+    const order = this.loadOrder();
+    if (!Array.isArray(order)) return false;
+    return writeGridTiles(buildGridTiles(order, false));
   },
 
   loadCustomApps() {

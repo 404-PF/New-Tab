@@ -1038,6 +1038,29 @@ body.light-theme .app-icon:focus-visible {
   z-index: var(--z-drag-overlay);
 }
 
+/* Bottom-right resize grip. Shown on hover; drags snap the tile to whole cells. */
+.app-grid > .app-icon:not(.dragging) {
+  position: relative;
+}
+
+.app-resize-handle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  border-bottom-right-radius: 4px;
+  background: linear-gradient(135deg, transparent 50%, rgba(255, 255, 255, 0.6) 50%);
+}
+
+.app-icon:hover .app-resize-handle,
+.app-icon:focus-within .app-resize-handle {
+  opacity: 1;
+}
+
 .app-icon.drag-over {
   transform: scale(1.08);
 }

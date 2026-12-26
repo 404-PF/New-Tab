@@ -129,8 +129,8 @@ function getTrailingGridCell(tiles) {
 }
 
 /**
- * Places each grid child on the 12-column grid from gridLayout. gridLayout is
- * derived from appOrder, so 1x1 tiles land exactly where DOM order puts them.
+ * Places each grid child on the 12-column grid from gridLayout. Each tile also
+ * gets a bottom-right resize handle.
  */
 function applyGridPlacement() {
   const { appGrid } = getGridElements();
@@ -139,6 +139,7 @@ function applyGridPlacement() {
   const tilesById = new Map(tiles.map(tile => [tile.id, tile]));
   const trailing = getTrailingGridCell(tiles);
   Array.from(appGrid.children).forEach(child => {
+    if (child.classList.contains('drag-placeholder')) return;
     if (child.id === 'new-app') {
       child.style.gridColumn = `${trailing.col + 1} / span 1`;
       child.style.gridRow = `${trailing.row + 1} / span 1`;
@@ -147,7 +148,71 @@ function applyGridPlacement() {
     const tile = tilesById.get(child.id);
     child.style.gridColumn = tile ? `${tile.col + 1} / span ${tile.w}` : '';
     child.style.gridRow = tile ? `${tile.row + 1} / span ${tile.h}` : '';
+    if (tile && !child.querySelector('.app-resize-handle')) {
+      const handle = document.createElement('span');
+      handle.className = 'app-resize-handle';
+      handle.setAttribute('aria-hidden', 'true');
+      child.appendChild(handle);
+    }
   });
+}
+
+// Keeps appOrder in reading order for the tiles that moved, so Alt+1..9 slots
+// and later rebuilds follow what is on screen. Non-grid ids keep their slots.
+function syncAppOrderToGrid(tiles) {
+  const order = window.AppGridStorage.loadOrder();
+  if (!Array.isArray(order)) return;
+  const sorted = tiles
+    .slice()
+    .sort((a, b) => a.row - b.row || a.col - b.col)
+    .map(tile => tile.id);
+  const gridIds = new Set(sorted);
+  let next = 0;
+  saveAppOrder(order.map(id => (gridIds.has(id) ? sorted[next++] : id)));
+}
+
+/**
+ * Moves and/or resizes one tile. Tiles it overlaps are pushed down, the layout
+ * and appOrder are saved, and the grid is re-placed. Returns false when the tile
+ * is unknown or the layout is unavailable.
+ */
+function setGridTileRect(id, rect) {
+  if (!window.AppGridStorage || !window.GridLayout) return false;
+  const tiles = window.AppGridStorage.loadGridLayout();
+  const current = tiles.find(tile => tile.id === id);
+  if (!current) return false;
+
+  const pick = (value, fallback) => (Number.isInteger(value) ? value : fallback);
+  const incoming = {
+    id,
+    x: pick(rect.col, current.col),
+    y: pick(rect.row, current.row),
+    w: pick(rect.w, current.w),
+    h: pick(rect.h, current.h)
+  };
+  const kindById = new Map(tiles.map(tile => [tile.id, tile.kind]));
+  const placed = window.GridLayout.placeTile(
+    tiles.map(tile => ({ id: tile.id, x: tile.col, y: tile.row, w: tile.w, h: tile.h })),
+    incoming
+  );
+  const next = placed.map(tile => ({
+    id: tile.id,
+    kind: kindById.get(tile.id) || 'app',
+    col: tile.x,
+    row: tile.y,
+    w: tile.w,
+    h: tile.h
+  }));
+
+  window.AppGridStorage.saveGridLayout(next);
+  syncAppOrderToGrid(next);
+  applyGridPlacement();
+  refreshShortcutBadges();
+  return true;
+}
+
+function setGridTileSize(id, w, h) {
+  return setGridTileRect(id, { w, h });
 }
 
 /** Adds one icon to the grid without touching siblings; takes a record or id. */
@@ -418,6 +483,8 @@ window.renderAllApps = renderAllApps;
 
 // Folder modules call this after inserting or replacing their grid tiles.
 window.applyGridPlacement = applyGridPlacement;
+window.setGridTileRect = setGridTileRect;
+window.setGridTileSize = setGridTileSize;
 
 // Item-scoped mutators (export for other modules, issue #934)
 window.addAppIcon = addAppIcon;

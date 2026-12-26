@@ -184,6 +184,53 @@ sortAlphabeticallyItem.dataset.i18n = 'sortAlphabetically';
 sortAlphabeticallyItem.textContent = translateLabel('sortAlphabetically', 'Sort Alphabetically');
 addHover(sortAlphabeticallyItem);
 
+// Tile size picker: a 6x6 grid of cells, each applying that size to the tile.
+// Hovering a cell previews every size up to it in the readout.
+const sizePickerItem = document.createElement('div');
+sizePickerItem.id = 'tile-size-picker';
+sizePickerItem.className = 'context-menu-tile-item context-menu-size-picker';
+const sizeReadout = document.createElement('div');
+sizeReadout.className = 'context-menu-size-readout';
+sizeReadout.textContent = '1 × 1';
+const sizeGrid = document.createElement('div');
+sizeGrid.className = 'context-menu-size-grid';
+const SIZE_PICKER_MAX = 6;
+
+function highlightTileSize(width, height) {
+  sizeReadout.textContent = `${width} × ${height}`;
+  sizeGrid.querySelectorAll('.context-menu-size-cell').forEach(cell => {
+    const active = Number(cell.dataset.w) <= width && Number(cell.dataset.h) <= height;
+    cell.classList.toggle('active', active);
+  });
+}
+
+for (let height = 1; height <= SIZE_PICKER_MAX; height++) {
+  for (let width = 1; width <= SIZE_PICKER_MAX; width++) {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'context-menu-size-cell';
+    cell.dataset.w = String(width);
+    cell.dataset.h = String(height);
+    cell.setAttribute('aria-label', `${width} × ${height}`);
+    cell.addEventListener('mouseenter', () => highlightTileSize(width, height));
+    cell.addEventListener('click', () => applyTileSize(width, height));
+    sizeGrid.appendChild(cell);
+  }
+}
+sizeGrid.addEventListener('mouseleave', () => highlightTileSize(1, 1));
+sizePickerItem.appendChild(sizeReadout);
+sizePickerItem.appendChild(sizeGrid);
+
+function applyTileSize(width, height) {
+  const targetId = contextTargetId;
+  contextMenu.style.display = 'none';
+  contextTargetId = null;
+  contextTargetFolderId = null;
+  if (targetId && typeof window.setGridTileSize === 'function') {
+    window.setGridTileSize(targetId, width, height);
+  }
+}
+
 contextMenu.appendChild(renameItem);
 contextMenu.appendChild(editItem);
 contextMenu.appendChild(moveToFolderItem);
@@ -193,6 +240,7 @@ contextMenu.appendChild(deleteItem);
 contextMenu.appendChild(hideDefaultItem);
 contextMenu.appendChild(renameFolderItem);
 contextMenu.appendChild(deleteFolderItem);
+contextMenu.appendChild(sizePickerItem);
 contextMenu.appendChild(createFolderItem);
 contextMenu.appendChild(sortAlphabeticallyItem);
 document.body.appendChild(contextMenu);
@@ -227,6 +275,12 @@ function setContextMenuItems(trigger) {
     folderItems.forEach(el => el.style.display = 'block');
   } else if (trigger === 'grid') {
     gridItems.forEach(el => el.style.display = 'block');
+  }
+
+  if (trigger === 'custom-app' || trigger === 'default-app' || trigger === 'folder-icon') {
+    sizePickerItem.style.display = 'block';
+  } else {
+    sizePickerItem.style.display = 'none';
   }
 }
 

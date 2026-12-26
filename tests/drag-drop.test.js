@@ -2,6 +2,15 @@ import { describe, expect, it, beforeAll, beforeEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 import { DEFAULT_APPS } from './helpers/default-apps.js';
 
+// app-manager.js provides setGridTileRect and reads these globals while it
+// renders on load. bootstrap normally supplies grid-layout.js.
+beforeAll(() => {
+  window.readDefaultOnFlag = () => false;
+  window.applyAppLinkAttributes = (anchor, url) => { anchor.href = url; };
+  injectScript('src/core/utils.js');
+  injectScript('src/core/grid-layout.js');
+});
+
 function buildGrid(iconSpecs) {
   const grid = document.createElement('div');
   grid.id = 'app-grid';
@@ -77,6 +86,7 @@ describe('App grid drag-and-drop with folders present', () => {
   beforeAll(() => {
     injectScript('src/core/app-grid-storage.js');
     injectScript('src/core/app-grid-state.js');
+    injectScript('src/ui/app-manager.js');
   });
 
   beforeEach(() => {
@@ -300,6 +310,7 @@ describe('App grid drag-and-drop first-icon offsetTop (issue #1092)', () => {
   beforeAll(() => {
     injectScript('src/core/app-grid-storage.js');
     injectScript('src/core/app-grid-state.js');
+    injectScript('src/ui/app-manager.js');
   });
 
   beforeEach(() => {
@@ -376,10 +387,14 @@ describe('App grid drag-and-drop uses the grid column count (#1868)', () => {
   beforeAll(() => {
     injectScript('src/core/app-grid-storage.js');
     injectScript('src/core/app-grid-state.js');
+    injectScript('src/ui/app-manager.js');
   });
 
   beforeEach(() => {
     localStorage.clear();
+    // The storage shim applies clear() asynchronously; a pending gridLayout
+    // write from the previous test would otherwise survive into this one.
+    localStorage.removeItem('gridLayout');
     document.querySelectorAll('#app-grid').forEach((el) => el.remove());
     vi.useFakeTimers();
   });
@@ -389,7 +404,7 @@ describe('App grid drag-and-drop uses the grid column count (#1868)', () => {
     vi.useRealTimers();
   });
 
-  it('maps a pointer over track 3 of 12 to drop index 3, not a flex-wrap estimate', () => {
+  it('maps a pointer over track 3 of 12 to cell 3 and pushes the tile there down', () => {
     const ids = ['A', 'B', 'C', 'D', 'E', 'F'];
     AppGridStorage.saveOrder(ids);
     AppGridStorage.saveCustomApps(ids.map((id) => ({ id, url: `https://${id}.example`, name: id })));
@@ -422,7 +437,10 @@ describe('App grid drag-and-drop uses the grid column count (#1868)', () => {
       Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer });
       grid.dispatchEvent(drop);
 
-      expect(AppGridState.getOrder()).toEqual(['B', 'C', 'D', 'A', 'E', 'F']);
+      // D sat on cell 3 and is pushed to the row below; reading order follows.
+      expect(AppGridState.getOrder()).toEqual(['B', 'C', 'A', 'E', 'F', 'D']);
+      expect(AppGridStorage.loadGridLayout().find((tile) => tile.id === 'A')).toMatchObject({ col: 3, row: 0 });
+      expect(AppGridStorage.loadGridLayout().find((tile) => tile.id === 'D')).toMatchObject({ col: 3, row: 1 });
     } finally {
       grid.dispatchEvent(new Event('dragend', { bubbles: true }));
       grid.remove();
@@ -431,9 +449,10 @@ describe('App grid drag-and-drop uses the grid column count (#1868)', () => {
     }
   });
 
-  it('drops before the hovered app when a folder tile precedes it in the grid', () => {
-    // Flow cells: A (0), F1 (1), B (2), C (3, dragged). Hovering B's cell
-    // must insert C before B, not after it; the folder cell must not shift the index.
+  it('pushes the hovered app down when a folder tile precedes it in the grid', () => {
+    // Flow cells: A (0), F1 (1), B (2), C (3, dragged). Dropping C on B's cell
+    // takes that cell, and B is pushed to the row below. The folder cell must
+    // not shift which cell the pointer maps to.
     const order = ['A', 'F1', 'B', 'C'];
     AppGridStorage.saveOrder(order);
     AppGridStorage.saveCustomApps(['A', 'B', 'C'].map((id) => ({ id, url: `https://${id}.example`, name: id })));
