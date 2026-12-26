@@ -1613,7 +1613,7 @@
   }
 
   // Add a new todo
-  function addTodo(text, dueDate = null, priority = 'medium', recurrence = null, dueTime = null, details = null) {
+  function addTodo(text, { dueDate = null, priority = 'medium', recurrence = null, dueTime = null, details = null } = {}) {
     if (!text.trim()) return;
 
     // Seed the next order from the same scale getManualOrderValue compares on
@@ -1746,10 +1746,10 @@
     }
   }
 
-  // Edit a todo. `newDetails` is a trailing optional argument so every
-  // existing positional call site keeps its meaning (issue #1228): pass
-  // undefined to leave details untouched, a string to set/clear them.
-  function editTodo(id, newText, newPriority, newDueDate, newRecurrence, newDueTime, newDetails) {
+  // Edit a todo. `changes` keys left out (or undefined) keep the stored value;
+  // null clears it (issue #1228 for details, #1904 for the options object).
+  function editTodo(id, newText, changes = {}) {
+    const { priority: newPriority, dueDate: newDueDate, recurrence: newRecurrence, dueTime: newDueTime, details: newDetails } = changes;
     const todo = todos.find(t => t.id === id);
     if (!todo) {
       return false;
@@ -2623,7 +2623,7 @@ function submitTodoFromInput() {
   const dueTime = parsed.dueTime || elements.todoDueTime?.value || null;
   const recurrence = parsed.recurrence || null;
   const priority = getSelectedPriority();
-  addTodo(parsed.text, dueDate, priority, recurrence, dueTime, null);
+  addTodo(parsed.text, { dueDate, priority, recurrence, dueTime });
 }
 
 // Preview the resolved phrase date in the picker while the user types, so the
@@ -3404,7 +3404,7 @@ function saveEdit() {
     }
   }
 
-  if (editTodo(editModalState.currentTodoId, newText, newPriority, preservedDueDate, newRecurrence, undefined, newDetails)) {
+  if (editTodo(editModalState.currentTodoId, newText, { priority: newPriority, dueDate: preservedDueDate, recurrence: newRecurrence, details: newDetails })) {
     // Clear pending IDs before closing so closeEditModal doesn't roll back persisted subtasks
     editModalState.pendingSubtaskIds.clear();
     closeEditModal(false);

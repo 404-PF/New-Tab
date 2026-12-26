@@ -95,7 +95,7 @@ describe('Semantic todo search (issue #1330)', () => {
     window.TodoVectorCache = {
       deleteCachedVectorsForItem: (id) => { invalidated.push(id); return Promise.resolve(true); }
     };
-    window.editTodo('1', 'Buy oat milk', 'medium', null, null, null, null, null);
+    window.editTodo('1', 'Buy oat milk', { priority: 'medium', dueDate: null, recurrence: null, dueTime: null, details: null });
     expect(invalidated).toEqual(['1']);
   });
 });
