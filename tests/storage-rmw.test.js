@@ -645,3 +645,18 @@ describe('cross-window merges of id-less legacy entries', () => {
     expect(merged.filter(todo => todo.done)).toHaveLength(1);
   });
 });
+
+describe('readRawStoredItem call-time observer selection', () => {
+  it('falls back to localStorage until the observer is installed, then uses it', () => {
+    delete window.observeStorageItem;
+    localStorage.setItem('todos', '[{"id":"a"}]');
+    expect(window.readRawStoredItem('todos')).toBe('[{"id":"a"}]');
+
+    window.observeStorageItem = () => 'observed';
+    try {
+      expect(window.readRawStoredItem('todos')).toBe('observed');
+    } finally {
+      delete window.observeStorageItem;
+    }
+  });
+});

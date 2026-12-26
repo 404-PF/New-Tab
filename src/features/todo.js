@@ -123,9 +123,7 @@
   function loadTodos() {
     let raw = null;
     try {
-      raw = typeof window.observeStorageItem === 'function'
-        ? window.observeStorageItem('todos')
-        : localStorage.getItem('todos');
+      raw = window.readRawStoredItem('todos');
       if (!raw) return [];
 
       let parsed = JSON.parse(raw);
