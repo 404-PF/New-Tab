@@ -138,13 +138,45 @@ describe('app manager', () => {
       { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
     ]));
     localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+      { id: 'custom-2', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
+    ] }));
     window.renderAllApps();
 
     window.setGridTileSize('custom-1', 2, 2);
 
     const tiles = window.AppGridStorage.loadGridLayout();
-    expect(tiles.find(tile => tile.id === 'custom-1')).toMatchObject({ w: 2, h: 2 });
+    const resized = tiles.find(tile => tile.id === 'custom-1');
+    const pushed = tiles.find(tile => tile.id === 'custom-2');
+    expect(resized).toMatchObject({ w: 2, h: 2 });
+    expect(pushed.row).toBeGreaterThanOrEqual(resized.row + resized.h);
     expect(window.GridLayout.hasOverlaps(tiles.map(tile => ({ id: tile.id, x: tile.col, y: tile.row, w: tile.w, h: tile.h })))).toBe(false);
+  });
+
+  it('re-places the grid from storage and reports false when a resize write is rejected (#1855)', () => {
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
+      { id: 'custom-2', name: 'Two', url: 'https://two.test', icon: 'two.png' }
+    ]));
+    localStorage.setItem('appOrder', JSON.stringify(['custom-1', 'custom-2']));
+    localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
+      { id: 'custom-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+      { id: 'custom-2', kind: 'app', col: 1, row: 0, w: 1, h: 1 }
+    ] }));
+    window.renderAllApps();
+
+    const restore = failStorageWritesFor('gridLayout', 'sync');
+    let applied;
+    try {
+      applied = window.setGridTileSize('custom-1', 2, 2);
+    } finally {
+      restore();
+    }
+
+    expect(applied).toBe(false);
+    expect(document.getElementById('custom-1').style.gridColumn).toBe('1 / span 1');
+    expect(document.getElementById('custom-1').style.gridRow).toBe('1 / span 1');
   });
 
   it('fails closed for unsafe URLs that bypass persisted-app validation at the render sink', () => {

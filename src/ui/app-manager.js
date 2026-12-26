@@ -128,6 +128,11 @@ function getTrailingGridCell(tiles) {
   return { row: Math.floor(index / APP_GRID_COLUMNS), col: index % APP_GRID_COLUMNS };
 }
 
+function getResizeHandleLabel() {
+  const label = window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t('resizeTile') : '';
+  return label && label !== 'resizeTile' ? label : 'Resize tile (Shift+Arrow keys)';
+}
+
 /**
  * Places each grid child on the 12-column grid from gridLayout. Each tile also
  * gets a bottom-right resize handle.
@@ -151,7 +156,8 @@ function applyGridPlacement() {
     if (tile && !child.querySelector('.app-resize-handle')) {
       const handle = document.createElement('span');
       handle.className = 'app-resize-handle';
-      handle.setAttribute('aria-hidden', 'true');
+      handle.setAttribute('role', 'img');
+      handle.setAttribute('aria-label', getResizeHandleLabel());
       child.appendChild(handle);
     }
   });
@@ -161,14 +167,14 @@ function applyGridPlacement() {
 // and later rebuilds follow what is on screen. Non-grid ids keep their slots.
 function syncAppOrderToGrid(tiles) {
   const order = window.AppGridStorage.loadOrder();
-  if (!Array.isArray(order)) return;
+  if (!Array.isArray(order)) return true;
   const sorted = tiles
     .slice()
     .sort((a, b) => a.row - b.row || a.col - b.col)
     .map(tile => tile.id);
   const gridIds = new Set(sorted);
   let next = 0;
-  saveAppOrder(order.map(id => (gridIds.has(id) ? sorted[next++] : id)));
+  return saveAppOrder(order.map(id => (gridIds.has(id) ? sorted[next++] : id)));
 }
 
 /**
@@ -204,8 +210,17 @@ function setGridTileRect(id, rect) {
     h: tile.h
   }));
 
-  window.AppGridStorage.saveGridLayout(next);
-  syncAppOrderToGrid(next);
+  // A rejected write leaves storage unchanged, so re-place the grid from it
+  // to drop any preview the caller already painted.
+  if (!window.AppGridStorage.saveGridLayout(next)) {
+    applyGridPlacement();
+    return false;
+  }
+  if (!syncAppOrderToGrid(next)) {
+    window.AppGridStorage.saveGridLayout(tiles);
+    applyGridPlacement();
+    return false;
+  }
   applyGridPlacement();
   refreshShortcutBadges();
   return true;

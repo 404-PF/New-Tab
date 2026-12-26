@@ -108,8 +108,22 @@
       paddingLeft,
       paddingRight,
       columns,
-      trackWidth
+      trackWidth,
+      rowPitch: measureRowPitch(grid, rowGap)
     };
+  }
+
+  // Rows auto-size and a tile stretches across its whole span, so a tile of
+  // height h measures h rows plus (h - 1) gaps. Prefers a one-row tile, whose
+  // height is exactly one row track.
+  function measureRowPitch(grid, rowGap) {
+    const icons = Array.from(grid.querySelectorAll('.app-icon')).filter(
+      el => !el.classList.contains('dragging') && el.offsetHeight > 0
+    );
+    const icon = icons.find(el => /span 1$/.test(el.style.gridRow || '')) || icons[0];
+    if (!icon) return 0;
+    const span = Number(/span (\d+)/.exec(icon.style.gridRow || '')?.[1]) || 1;
+    return (icon.offsetHeight + rowGap) / span;
   }
 
   // Update the cached layout while a drag session is active
@@ -145,7 +159,8 @@
     const firstIconOffsetTop = Number.isFinite(firstIcon.offsetTop) ? firstIcon.offsetTop : 30;
     const relativeY = e.clientY - gridRect.top - firstIconOffsetTop;
 
-    const rowPitch = firstIcon.offsetHeight + layout.rowGap;
+    const rowPitch = layout.rowPitch;
+    if (!isFinite(rowPitch) || rowPitch <= 0) return null;
     const maxCol = Math.max(0, layout.columns - dragState.sourceTile.w);
     const col = Math.min(maxCol, Math.max(0, Math.floor(relativeX / columnPitch)));
     const row = Math.max(0, Math.floor(relativeY / rowPitch));
@@ -489,41 +504,49 @@
     const grid = getAppGrid();
     const layout = getGridLayout();
     const tile = tileEl ? getTileRect(tileEl.id) : null;
-    if (!tileEl || !grid || !layout || !tile) return;
+    if (!tileEl || !grid || !layout || !tile || !(layout.rowPitch > 0)) return;
 
     // Stop the anchor from starting a native drag or navigating on press.
     e.preventDefault();
     e.stopPropagation();
 
-    const gridRect = grid.getBoundingClientRect();
-    const firstIcon = grid.querySelector('.app-icon');
     resizeState = {
       id: tile.id,
       el: tileEl,
       tile,
       layout,
-      // Left edge of the tile's first column, in viewport pixels
-      left: gridRect.left + layout.paddingLeft - grid.scrollLeft + tile.col * (layout.trackWidth + layout.columnGap),
-      top: tileEl.getBoundingClientRect().top,
-      rowUnit: (firstIcon ? firstIcon.offsetHeight : 0) + layout.rowGap,
+      startX: e.clientX,
+      startY: e.clientY,
+      rowUnit: layout.rowPitch,
       w: tile.w,
       h: tile.h
     };
     document.addEventListener('mousemove', handleResizeMove);
     document.addEventListener('mouseup', handleResizeEnd);
+    window.addEventListener('blur', handleResizeAbort);
+    window.addEventListener('pagehide', handleResizeAbort);
+    document.addEventListener('visibilitychange', handleResizeAbort);
+  }
+
+  function removeResizeListeners() {
+    document.removeEventListener('mousemove', handleResizeMove);
+    document.removeEventListener('mouseup', handleResizeEnd);
+    window.removeEventListener('blur', handleResizeAbort);
+    window.removeEventListener('pagehide', handleResizeAbort);
+    document.removeEventListener('visibilitychange', handleResizeAbort);
   }
 
   function handleResizeMove(e) {
     if (!resizeState) return;
-    const { layout, tile, el, rowUnit } = resizeState;
+    const { layout, tile, el, rowUnit, startX, startY } = resizeState;
     const colUnit = layout.trackWidth + layout.columnGap;
     if (!(colUnit > 0) || !(rowUnit > 0)) return;
 
-    // The span runs from the tile's top-left to the pointer, rounded to whole
-    // cells. Adding a gap back makes the pointer land on the cell's far edge.
+    // Snap by pointer travel from the press point: the tile edge moves with the
+    // pointer, so the grip's offset inside the centered tile doesn't matter.
     const maxW = Math.min(MAX_TILE_CELLS, layout.columns - tile.col);
-    const w = clampCells(Math.round((e.clientX - resizeState.left + layout.columnGap) / colUnit), 1, maxW);
-    const h = clampCells(Math.round((e.clientY - resizeState.top + layout.rowGap) / rowUnit), 1, MAX_TILE_CELLS);
+    const w = clampCells(Math.round(tile.w + (e.clientX - startX) / colUnit), 1, maxW);
+    const h = clampCells(Math.round(tile.h + (e.clientY - startY) / rowUnit), 1, MAX_TILE_CELLS);
     if (w === resizeState.w && h === resizeState.h) return;
 
     resizeState.w = w;
@@ -533,8 +556,7 @@
   }
 
   function handleResizeEnd() {
-    document.removeEventListener('mousemove', handleResizeMove);
-    document.removeEventListener('mouseup', handleResizeEnd);
+    removeResizeListeners();
     const state = resizeState;
     resizeState = null;
     if (!state) return;
@@ -548,6 +570,39 @@
     } else if (typeof window.applyGridPlacement === 'function') {
       window.applyGridPlacement();
     }
+  }
+
+  // Drops an in-progress resize without saving, so a lost mouseup can't leave
+  // resizeState set and block later drags.
+  function handleResizeAbort(e) {
+    if (!resizeState) return;
+    if (e && e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
+    removeResizeListeners();
+    resizeState = null;
+    if (typeof window.applyGridPlacement === 'function') window.applyGridPlacement();
+  }
+
+  const RESIZE_KEY_STEPS = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+  };
+
+  // Shift+Arrow on a focused tile grows or shrinks it by one cell.
+  function handleResizeKeydown(e) {
+    const step = e.shiftKey ? RESIZE_KEY_STEPS[e.key] : null;
+    if (!step) return;
+    const tileEl = e.target.closest ? e.target.closest('.app-icon') : null;
+    const tile = tileEl ? getTileRect(tileEl.id) : null;
+    const layout = tile ? getGridLayout() : null;
+    if (!tile || !layout || typeof window.setGridTileSize !== 'function') return;
+
+    e.preventDefault();
+    const maxW = Math.min(MAX_TILE_CELLS, layout.columns - tile.col);
+    const w = clampCells(tile.w + step[0], 1, maxW);
+    const h = clampCells(tile.h + step[1], 1, MAX_TILE_CELLS);
+    if (w !== tile.w || h !== tile.h) window.setGridTileSize(tile.id, w, h);
   }
 
   // Clicks that end a resize, or start on the grip, must not open the app.
@@ -572,6 +627,7 @@
       grid.addEventListener(eventType, handleDragEvent, false);
     });
     grid.addEventListener('mousedown', handleResizeStart, false);
+    grid.addEventListener('keydown', handleResizeKeydown, false);
     grid.addEventListener('click', handleGridClick, true);
   }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { failStorageWritesFor } from './helpers/storage-write-failures.js';
 
 beforeAll(() => {
   injectScript('src/core/utils.js');
@@ -408,6 +409,20 @@ describe('AppGridState', () => {
     // Clear order manually
     AppGridStorage.saveOrder(null);
     expect(AppGridState.reorder('x', 0)).toBe(false);
+  });
+
+  it('reorder rolls appOrder back when the grid layout write is rejected', () => {
+    AppGridState.addApp({ id: 'i', url: 'https://i.com', name: 'I' });
+    AppGridState.addApp({ id: 'j', url: 'https://j.com', name: 'J' });
+    const before = AppGridState.getOrder();
+
+    const restore = failStorageWritesFor('gridLayout', 'sync');
+    try {
+      expect(AppGridState.reorder('i', 2)).toBe(false);
+    } finally {
+      restore();
+    }
+    expect(AppGridState.getOrder()).toEqual(before);
   });
 
   describe('sortAlphabetically', () => {

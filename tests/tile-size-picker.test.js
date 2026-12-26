@@ -30,6 +30,7 @@ describe('tile size picker (#1855)', () => {
     grid.appendChild(tile);
 
     injectScript('src/features/context-menu.js');
+    injectScript('src/features/accessibility.js');
   });
 
   it('applies the picked size to the right-clicked tile', () => {
@@ -43,7 +44,21 @@ describe('tile size picker (#1855)', () => {
 
       expect(setGridTileSize).toHaveBeenCalledExactlyOnceWith('custom-9', 3, 2);
       expect(document.getElementById('app-context-menu').style.display).toBe('none');
+      expect(document.body.classList.contains('context-menu-open')).toBe(false);
     });
+  });
+
+  it('reaches the size cells from the keyboard and moves between them with arrows', () => {
+    openContextMenu(tile);
+    document.getElementById('tile-size-toggle').click();
+
+    const start = document.activeElement;
+    expect(start.classList.contains('context-menu-size-cell')).toBe(true);
+    expect([start.dataset.w, start.dataset.h]).toEqual(['1', '1']);
+
+    start.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    expect([document.activeElement.dataset.w, document.activeElement.dataset.h]).toEqual(['2', '1']);
+    expect(document.getElementById('tile-size-picker').querySelector('.context-menu-size-readout').textContent).toBe('2 × 1');
   });
 
   it('hides the size picker when right-clicking empty grid space', () => {

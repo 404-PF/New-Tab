@@ -748,9 +748,19 @@ body.light-theme .upload-bg-btn:hover {
 }
 
 .context-menu-size-readout {
+  font-weight: 600;
+}
+
+.context-menu-size-toggle {
+  padding: 0 0 6px;
   font-size: 12px;
   color: #ccc;
-  margin-bottom: 6px;
+  background: none;
+  transform: none;
+}
+
+.context-menu-size-toggle:hover {
+  background: none;
 }
 
 .context-menu-size-grid {
@@ -769,12 +779,33 @@ body.light-theme .upload-bg-btn:hover {
   cursor: pointer;
 }
 
+/* Touch screens need larger targets; the menu widens so the grid never clips. */
+@media (pointer: coarse) {
+  .app-context-menu {
+    width: 240px;
+  }
+
+  .context-menu-size-picker {
+    padding: 10px 12px 12px;
+  }
+
+  .context-menu-size-grid {
+    grid-template-columns: repeat(6, 30px);
+    gap: 6px;
+  }
+
+  .context-menu-size-cell {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 .context-menu-size-cell.active {
   background: rgba(33, 150, 243, 0.5);
   border-color: rgba(33, 150, 243, 0.8);
 }
 
-body.light-theme .context-menu-size-readout {
+body.light-theme .context-menu-size-toggle {
   color: #555;
 }
 

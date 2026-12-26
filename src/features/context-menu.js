@@ -185,13 +185,21 @@ sortAlphabeticallyItem.textContent = translateLabel('sortAlphabetically', 'Sort 
 addHover(sortAlphabeticallyItem);
 
 // Tile size picker: a 6x6 grid of cells, each applying that size to the tile.
-// Hovering a cell previews every size up to it in the readout.
+// The toggle row is the keyboard entry point (Enter moves focus into the grid);
+// focusing or hovering a cell previews every size up to it in the readout.
 const sizePickerItem = document.createElement('div');
 sizePickerItem.id = 'tile-size-picker';
 sizePickerItem.className = 'context-menu-tile-item context-menu-size-picker';
-const sizeReadout = document.createElement('div');
+const sizeToggleItem = document.createElement('div');
+sizeToggleItem.id = 'tile-size-toggle';
+sizeToggleItem.className = 'context-menu-item context-menu-size-toggle';
+const sizeLabel = document.createElement('span');
+sizeLabel.textContent = translateLabel('size', 'Size') + ' ';
+const sizeReadout = document.createElement('span');
 sizeReadout.className = 'context-menu-size-readout';
 sizeReadout.textContent = '1 × 1';
+sizeToggleItem.appendChild(sizeLabel);
+sizeToggleItem.appendChild(sizeReadout);
 const sizeGrid = document.createElement('div');
 sizeGrid.className = 'context-menu-size-grid';
 const SIZE_PICKER_MAX = 6;
@@ -204,6 +212,14 @@ function highlightTileSize(width, height) {
   });
 }
 
+function getCurrentTileSize(id) {
+  const tiles = id && window.AppGridStorage && typeof window.AppGridStorage.loadGridLayout === 'function'
+    ? window.AppGridStorage.loadGridLayout()
+    : [];
+  const tile = tiles.find(item => item.id === id);
+  return tile ? { w: tile.w, h: tile.h } : { w: 1, h: 1 };
+}
+
 for (let height = 1; height <= SIZE_PICKER_MAX; height++) {
   for (let width = 1; width <= SIZE_PICKER_MAX; width++) {
     const cell = document.createElement('button');
@@ -213,17 +229,24 @@ for (let height = 1; height <= SIZE_PICKER_MAX; height++) {
     cell.dataset.h = String(height);
     cell.setAttribute('aria-label', `${width} × ${height}`);
     cell.addEventListener('mouseenter', () => highlightTileSize(width, height));
+    cell.addEventListener('focus', () => highlightTileSize(width, height));
     cell.addEventListener('click', () => applyTileSize(width, height));
     sizeGrid.appendChild(cell);
   }
 }
 sizeGrid.addEventListener('mouseleave', () => highlightTileSize(1, 1));
-sizePickerItem.appendChild(sizeReadout);
+sizeToggleItem.addEventListener('click', () => {
+  const { w, h } = getCurrentTileSize(contextTargetId);
+  highlightTileSize(w, h);
+  sizeGrid.querySelector(`.context-menu-size-cell[data-w="${w}"][data-h="${h}"]`)?.focus({ preventScroll: true });
+});
+sizePickerItem.appendChild(sizeToggleItem);
 sizePickerItem.appendChild(sizeGrid);
 
 function applyTileSize(width, height) {
   const targetId = contextTargetId;
   contextMenu.style.display = 'none';
+  document.body.classList.remove('context-menu-open');
   contextTargetId = null;
   contextTargetFolderId = null;
   if (targetId && typeof window.setGridTileSize === 'function') {

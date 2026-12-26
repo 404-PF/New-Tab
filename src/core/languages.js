@@ -362,6 +362,7 @@ const translations = {
     color: 'Color',
     font: 'Font',
     size: 'Size',
+    resizeTile: 'Resize tile (Shift+Arrow keys)',
     resetStyle: 'Reset Style',
 
     // Date settings
