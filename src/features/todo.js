@@ -1343,20 +1343,52 @@
     todoText.textContent = todo.text ?? '';
     todoContent.appendChild(todoText);
 
-    // Priority badge
-    const todoPriority = todo.priority || 'medium';
-    if (todoPriority !== 'medium') {
-      const priorityBadge = document.createElement('span');
-      priorityBadge.className = `todo-priority-badge priority-${todoPriority}`;
-      const priorityLabelKeys = { high: 'priorityHigh', low: 'priorityLow' };
-      const priorityKey = priorityLabelKeys[todoPriority];
-      priorityBadge.textContent = priorityKey && window.i18n ? window.i18n.t(priorityKey) : String(todoPriority).charAt(0).toUpperCase() + String(todoPriority).slice(1);
+    const priorityBadge = buildPriorityBadge(todo);
+    if (priorityBadge) {
       todoContent.appendChild(priorityBadge);
     }
 
     const dueDate = buildDueDateControl(todo);
+    const todoActions = buildTodoActions(todo);
 
+    todoItemRow.appendChild(bullet);
+    todoItemRow.appendChild(todoContent);
+    todoItemRow.appendChild(dueDate);
+    todoItemRow.appendChild(todoActions);
 
+    li.appendChild(todoItemRow);
+
+    const detailsSection = buildDetailsSection(todo);
+    if (detailsSection) {
+      li.appendChild(detailsSection);
+    }
+
+    const subtasksContainer = buildSubtasksSection(todo, todoContent);
+    if (subtasksContainer) {
+      li.appendChild(subtasksContainer);
+    }
+
+    // Add staggered animation delay
+    li.style.animationDelay = `${index * STAGGER_DELAY}s`;
+    li.setAttribute('data-animation', 'enter');
+
+    return li;
+  }
+
+  function buildPriorityBadge(todo) {
+    const todoPriority = todo.priority || 'medium';
+    if (todoPriority === 'medium') {
+      return null;
+    }
+    const priorityBadge = document.createElement('span');
+    priorityBadge.className = `todo-priority-badge priority-${todoPriority}`;
+    const priorityLabelKeys = { high: 'priorityHigh', low: 'priorityLow' };
+    const priorityKey = priorityLabelKeys[todoPriority];
+    priorityBadge.textContent = priorityKey && window.i18n ? window.i18n.t(priorityKey) : String(todoPriority).charAt(0).toUpperCase() + String(todoPriority).slice(1);
+    return priorityBadge;
+  }
+
+  function buildTodoActions(todo) {
     const todoActions = document.createElement('div');
     todoActions.className = 'todo-actions';
     todoActions.appendChild(createTodoIconButton('todo-edit-btn', window.translate('todoEditTooltip', 'Edit Todo'), todo.id, [
@@ -1372,49 +1404,35 @@
     if (typeof addFocusButtonToTodoActions === 'function') {
       addFocusButtonToTodoActions(todoActions, todo.id);
     }
+    return todoActions;
+  }
 
-    todoItemRow.appendChild(bullet);
-    todoItemRow.appendChild(todoContent);
-    todoItemRow.appendChild(dueDate);
-    todoItemRow.appendChild(todoActions);
-
-    li.appendChild(todoItemRow);
-
-    // Free-form details (issue #1228). Only rendered when non-empty so
-    // plain rows stay exactly as they were, collapsed by default, and built
-    // with textContent so stored text can never inject markup.
-    if (typeof todo.details === 'string' && todo.details.trim()) {
-      const detailsContainer = document.createElement('div');
-      detailsContainer.className = 'todo-details';
-
-      const detailsToggle = document.createElement('button');
-      detailsToggle.type = 'button';
-      detailsToggle.className = 'todo-details-toggle';
-      detailsToggle.dataset.todoId = todo.id;
-      const detailsExpanded = expandedDetailsIds.has(todo.id);
-      detailsToggle.setAttribute('aria-expanded', detailsExpanded ? 'true' : 'false');
-      detailsToggle.textContent = window.translate('todoDetailsToggle', 'Details');
-
-      const detailsBody = document.createElement('div');
-      detailsBody.className = 'todo-details-body';
-      detailsBody.hidden = !detailsExpanded;
-      detailsBody.textContent = todo.details;
-
-      detailsContainer.appendChild(detailsToggle);
-      detailsContainer.appendChild(detailsBody);
-      li.appendChild(detailsContainer);
+  // Free-form details (issue #1228). Only rendered when non-empty so
+  // plain rows stay exactly as they were, collapsed by default, and built
+  // with textContent so stored text can never inject markup.
+  function buildDetailsSection(todo) {
+    if (typeof todo.details !== 'string' || !todo.details.trim()) {
+      return null;
     }
+    const detailsContainer = document.createElement('div');
+    detailsContainer.className = 'todo-details';
 
-    const subtasksContainer = buildSubtasksSection(todo, todoContent);
-    if (subtasksContainer) {
-      li.appendChild(subtasksContainer);
-    }
+    const detailsToggle = document.createElement('button');
+    detailsToggle.type = 'button';
+    detailsToggle.className = 'todo-details-toggle';
+    detailsToggle.dataset.todoId = todo.id;
+    const detailsExpanded = expandedDetailsIds.has(todo.id);
+    detailsToggle.setAttribute('aria-expanded', detailsExpanded ? 'true' : 'false');
+    detailsToggle.textContent = window.translate('todoDetailsToggle', 'Details');
 
-    // Add staggered animation delay
-    li.style.animationDelay = `${index * STAGGER_DELAY}s`;
-    li.setAttribute('data-animation', 'enter');
+    const detailsBody = document.createElement('div');
+    detailsBody.className = 'todo-details-body';
+    detailsBody.hidden = !detailsExpanded;
+    detailsBody.textContent = todo.details;
 
-    return li;
+    detailsContainer.appendChild(detailsToggle);
+    detailsContainer.appendChild(detailsBody);
+    return detailsContainer;
   }
 
   function buildDueDateControl(todo) {
