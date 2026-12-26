@@ -1746,8 +1746,9 @@
     }
   }
 
-  // Edit a todo. `changes` keys left out (or undefined) keep the stored value;
-  // null clears it (issue #1228 for details, #1904 for the options object).
+  // Edit a todo. Omitted/undefined `changes` keys keep the stored value; null clears
+  // recurrence, dueTime, and details, while null priority/dueDate preserve them
+  // (issue #1228 for details, #1904 for the options object).
   function editTodo(id, newText, changes = {}) {
     const { priority: newPriority, dueDate: newDueDate, recurrence: newRecurrence, dueTime: newDueTime, details: newDetails } = changes;
     const todo = todos.find(t => t.id === id);
