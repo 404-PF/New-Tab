@@ -135,7 +135,8 @@ function getResizeHandleLabel() {
 
 /**
  * Places each grid child on the 12-column grid from gridLayout. Each tile also
- * gets a bottom-right resize handle.
+ * gets a bottom-right resize handle. Widget tiles are mounted into the grid,
+ * hidden while they have no tile, and switch to their compact layout by box size.
  */
 function applyGridPlacement() {
   const { appGrid } = getGridElements();
@@ -143,6 +144,7 @@ function applyGridPlacement() {
   const tiles = window.AppGridStorage.loadGridLayout();
   const tilesById = new Map(tiles.map(tile => [tile.id, tile]));
   const trailing = getTrailingGridCell(tiles);
+  mountGridWidgets(appGrid);
   Array.from(appGrid.children).forEach(child => {
     if (child.classList.contains('drag-placeholder')) return;
     if (child.id === 'new-app') {
@@ -153,6 +155,10 @@ function applyGridPlacement() {
     const tile = tilesById.get(child.id);
     child.style.gridColumn = tile ? `${tile.col + 1} / span ${tile.w}` : '';
     child.style.gridRow = tile ? `${tile.row + 1} / span ${tile.h}` : '';
+    if (child.classList.contains('grid-widget')) {
+      if (tile) compactObserver?.observe(child);
+      else child.style.display = 'none';
+    }
     if (tile && !child.querySelector('.app-resize-handle')) {
       const handle = document.createElement('span');
       handle.className = 'app-resize-handle';
@@ -163,13 +169,35 @@ function applyGridPlacement() {
   });
 }
 
+const compactObserver = typeof ResizeObserver === 'function'
+  ? new ResizeObserver(entries => {
+    entries.forEach(entry => {
+      const { width, height } = entry.contentRect;
+      entry.target.classList.toggle('is-compact', window.GridLayout.isCompactBox(width, height));
+    });
+  })
+  : null;
+
+// Widgets stay on the page outside #app-grid until they are mounted here; they
+// are never part of appOrder, so renderAllApps leaves them in place.
+function mountGridWidgets(appGrid) {
+  window.AppGridStorage.gridWidgetIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.parentNode !== appGrid) appGrid.appendChild(el);
+    el.classList.add('grid-widget');
+    el.draggable = true;
+    el.tabIndex = 0;
+  });
+}
+
 // Keeps appOrder in reading order for the tiles that moved, so Alt+1..9 slots
 // and later rebuilds follow what is on screen. Non-grid ids keep their slots.
 function syncAppOrderToGrid(tiles) {
   const order = window.AppGridStorage.loadOrder();
   if (!Array.isArray(order)) return true;
   const sorted = tiles
-    .slice()
+    .filter(tile => tile.kind !== 'widget')
     .sort((a, b) => a.row - b.row || a.col - b.col)
     .map(tile => tile.id);
   const gridIds = new Set(sorted);
@@ -418,7 +446,9 @@ function renderAllApps() {
     return;
   }
   // Remove all except New
-  Array.from(appGrid.children).forEach(child => { if (child.id !== 'new-app') appGrid.removeChild(child); });
+  Array.from(appGrid.children).forEach(child => {
+    if (child.id !== 'new-app' && !child.classList.contains('grid-widget')) appGrid.removeChild(child);
+  });
   const fragment = document.createDocumentFragment();
   let order = getAppOrder();
   const allApps = getAllAppData();

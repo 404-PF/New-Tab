@@ -5,6 +5,23 @@ const APP_GRID_STORAGE_KEYS = new Set(['appOrder', 'customApps', 'appFolders', '
 const GRID_LAYOUT_KEY = 'gridLayout';
 const GRID_LAYOUT_VERSION = 1;
 const GRID_COLUMNS = 12;
+
+// Widgets that live on the grid as tiles (issue #1856). They are not in
+// appOrder; a tile exists only while the widget is enabled.
+function readPomodoroEnabled() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('pomodoro') || 'null');
+    return Boolean(parsed) && parsed.enabled === true;
+  } catch (error) {
+    return false;
+  }
+}
+
+const GRID_WIDGET_TILES = {
+  'weather-widget': { w: 3, h: 2, isEnabled: () => localStorage.getItem('weatherEnabled') === 'true' },
+  'pomodoro-widget': { w: 3, h: 2, isEnabled: readPomodoroEnabled }
+};
+
 const APP_GRID_SAVE_ERROR_FALLBACK = 'Failed to save app changes. Your last action was not saved.';
 function getAppGridSaveErrorMessage() {
   if (!window.i18n || typeof window.i18n.t !== 'function') {
@@ -227,13 +244,32 @@ function findFirstFitSlot(w, h, placed) {
 // and, when keepPositions is set, stored cells are carried over by id from
 // previousTiles; stored cells that still fit are kept first, and every other
 // tile is first-fit placed in appOrder sequence.
+function collectWidgetEntries(previousById) {
+  return Object.entries(GRID_WIDGET_TILES)
+    .filter(([, widget]) => widget.isEnabled())
+    .map(([id, widget]) => {
+      const previous = previousById.get(id);
+      return {
+        id,
+        kind: 'widget',
+        w: clampTileSize(previous ? previous.w : widget.w),
+        h: clampTileSize(previous ? previous.h : widget.h),
+        previous
+      };
+    });
+}
+
 function deriveGridTiles(order, folders, hiddenDefaults, previousTiles, keepPositions) {
-  const entries = collectTileEntries(order, {
-    folderIds: new Set(folders.map(folder => folder.id)),
-    folderedAppIds: new Set(folders.flatMap(folder => Array.isArray(folder.apps) ? folder.apps : [])),
-    hiddenIds: new Set(hiddenDefaults),
-    previousById: new Map(previousTiles.map(tile => [tile.id, tile]))
-  });
+  const previousById = new Map(previousTiles.map(tile => [tile.id, tile]));
+  const entries = [
+    ...collectTileEntries(order, {
+      folderIds: new Set(folders.map(folder => folder.id)),
+      folderedAppIds: new Set(folders.flatMap(folder => Array.isArray(folder.apps) ? folder.apps : [])),
+      hiddenIds: new Set(hiddenDefaults),
+      previousById
+    }),
+    ...collectWidgetEntries(previousById)
+  ];
   const slots = new Map();
   const placed = [];
   if (keepPositions) placeStoredTiles(entries, slots, placed);
@@ -263,6 +299,8 @@ function buildGridTiles(order, keepPositions = true) {
 }
 
 const AppGridStorage = {
+  gridWidgetIds: Object.keys(GRID_WIDGET_TILES),
+
   loadOrder() {
     return readJsonArray('appOrder', null, 'appOrder', 'null');
   },

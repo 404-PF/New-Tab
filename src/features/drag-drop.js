@@ -40,7 +40,7 @@
     // Outside of a drag session, query the DOM directly
     const grid = getAppGrid();
     if (!grid) return [];
-    return Array.from(grid.querySelectorAll('.app-icon')).filter(
+    return Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       icon =>
         icon.id !== 'new-app' &&
         icon.id !== 'add-app' &&
@@ -57,7 +57,7 @@
       dragState.cachedIconsWithSource = [];
       return;
     }
-    const all = Array.from(grid.querySelectorAll('.app-icon')).filter(
+    const all = Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       icon =>
         icon.id !== 'new-app' &&
         icon.id !== 'add-app' &&
@@ -117,7 +117,7 @@
   // height h measures h rows plus (h - 1) gaps. Prefers a one-row tile, whose
   // height is exactly one row track.
   function measureRowPitch(grid, rowGap) {
-    const icons = Array.from(grid.querySelectorAll('.app-icon')).filter(
+    const icons = Array.from(grid.querySelectorAll('.app-icon, .grid-widget')).filter(
       el => !el.classList.contains('dragging') && el.offsetHeight > 0
     );
     const icon = icons.find(el => (el.style.gridRow || '').endsWith('span 1')) || icons[0];
@@ -255,7 +255,7 @@
   // invoked with `target===null`.
   function handleDragEvent(e) {
     const type = e.type;
-    const target = e.target.closest('.app-icon');
+    const target = e.target.closest('.app-icon, .grid-widget');
 
     // Helper to ignore the "new/app" button for dragstart only
     const isControl = target && (target.id === 'new-app' || target.id === 'add-app');
@@ -504,7 +504,7 @@
   function handleResizeStart(e) {
     if (e.button !== 0) return;
     const handle = e.target.closest('.app-resize-handle');
-    const tileEl = handle?.closest('.app-icon');
+    const tileEl = handle?.closest('.app-icon, .grid-widget');
     const grid = getAppGrid();
     const layout = getGridLayout();
     const tile = tileEl ? getTileRect(tileEl.id) : null;
@@ -597,7 +597,7 @@
   function handleResizeKeydown(e) {
     const step = e.shiftKey ? RESIZE_KEY_STEPS[e.key] : null;
     if (!step) return;
-    const tileEl = e.target.closest ? e.target.closest('.app-icon') : null;
+    const tileEl = e.target.closest ? e.target.closest('.app-icon, .grid-widget') : null;
     const tile = tileEl ? getTileRect(tileEl.id) : null;
     const layout = tile ? getGridLayout() : null;
     if (!tile || !layout || typeof window.setGridTileSize !== 'function') return;

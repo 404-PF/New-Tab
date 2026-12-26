@@ -96,4 +96,10 @@ describe('GridLayout (issue #1852)', () => {
     GL().placeTile(tiles, { id: 'new', x: 0, y: 0, w: 2, h: 2 });
     expect(tiles[0]).toEqual({ id: 'old', x: 0, y: 0, w: 2, h: 2 });
   });
+
+  it('switches to the compact layout when a box is narrower or shorter than the thresholds (issue #1856)', () => {
+    expect(GL().isCompactBox(199, 300)).toBe(true);
+    expect(GL().isCompactBox(300, 119)).toBe(true);
+    expect(GL().isCompactBox(200, 120)).toBe(false);
+  });
 });

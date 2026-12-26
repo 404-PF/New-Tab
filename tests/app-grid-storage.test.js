@@ -253,3 +253,45 @@ describe('AppGridStorage', () => {
     }
   });
 });
+
+describe('AppGridStorage widget tiles (issue #1856)', () => {
+  const WIDGET_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'weatherEnabled', 'pomodoro'];
+  const resetWidgetKeys = () => WIDGET_KEYS.forEach(key => localStorage.removeItem(key));
+  beforeEach(resetWidgetKeys);
+  afterEach(resetWidgetKeys);
+
+  it('adds an enabled widget as a 3x2 tile after the apps, without writing it to appOrder', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    localStorage.setItem('weatherEnabled', 'true');
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles).toContainEqual({ id: 'weather-widget', kind: 'widget', col: 1, row: 0, w: 3, h: 2 });
+    expect(JSON.parse(localStorage.getItem('appOrder'))).toEqual(['app-a']);
+  });
+
+  it('omits a widget tile while its feature is disabled', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    localStorage.setItem('pomodoro', JSON.stringify({ enabled: false }));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles.map(tile => tile.id)).toEqual(['app-a']);
+  });
+
+  it('keeps a stored widget tile position and size when the layout is rebuilt', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    localStorage.setItem('pomodoro', JSON.stringify({ enabled: true }));
+    localStorage.setItem('gridLayout', JSON.stringify({
+      version: 1,
+      tiles: [
+        { id: 'app-a', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+        { id: 'pomodoro-widget', kind: 'widget', col: 5, row: 3, w: 4, h: 1 }
+      ]
+    }));
+
+    const tiles = AppGridStorage.loadGridLayout();
+
+    expect(tiles).toContainEqual({ id: 'pomodoro-widget', kind: 'widget', col: 5, row: 3, w: 4, h: 1 });
+  });
+});

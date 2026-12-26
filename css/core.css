@@ -1030,7 +1030,8 @@ body.light-theme .app-icon:focus-visible {
 }
 
 /* Drag and Drop Visual Feedback */
-.app-icon.dragging {
+.app-icon.dragging,
+.grid-widget.dragging {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -1039,8 +1040,28 @@ body.light-theme .app-icon:focus-visible {
 }
 
 /* Bottom-right resize grip. Shown on hover; drags snap the tile to whole cells. */
-.app-grid > .app-icon:not(.dragging) {
+.app-grid > .app-icon:not(.dragging),
+.app-grid > .grid-widget:not(.dragging) {
   position: relative;
+}
+
+/* Widget tiles (issue #1856) stretch across their cell span like app tiles. */
+.app-grid > .grid-widget {
+  justify-self: stretch;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: grab;
+}
+.app-grid > .grid-widget:focus-visible {
+  outline: 2px solid rgba(33, 150, 243, 0.6);
+  outline-offset: 4px;
+}
+body.light-theme .app-grid > .grid-widget:focus-visible {
+  outline: 2px solid #2196f3;
 }
 
 .app-resize-handle {
@@ -1057,7 +1078,9 @@ body.light-theme .app-icon:focus-visible {
 }
 
 .app-icon:hover .app-resize-handle,
-.app-icon:focus-within .app-resize-handle {
+.app-icon:focus-within .app-resize-handle,
+.grid-widget:hover .app-resize-handle,
+.grid-widget:focus-within .app-resize-handle {
   opacity: 1;
 }
 

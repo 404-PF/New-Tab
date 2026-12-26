@@ -2901,6 +2901,80 @@ body.light-theme .delete-preview-name {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
+/* As a grid tile the weather widget flows with the apps instead of floating. */
+.app-grid > .weather-widget {
+  position: relative;
+  top: auto;
+  left: auto;
+  min-width: 0;
+  max-width: none;
+  z-index: auto;
+}
+
+.weather-widget.is-compact .weather-details,
+.weather-widget.is-compact .weather-hl {
+  display: none;
+}
+
+.pomodoro-widget {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(var(--glass-blur-card));
+  -webkit-backdrop-filter: blur(var(--glass-blur-card));
+}
+
+.pomodoro-display {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pomodoro-time {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomodoro-phase,
+.pomodoro-sessions {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.pomodoro-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.pomodoro-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+}
+
+.pomodoro-widget.is-compact .pomodoro-phase,
+.pomodoro-widget.is-compact .pomodoro-sessions {
+  display: none;
+}
+
+.pomodoro-widget.is-compact .pomodoro-time {
+  font-size: 20px;
+}
+
 .weather-loading {
   gap: 10px;
 }

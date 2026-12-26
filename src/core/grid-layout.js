@@ -8,6 +8,13 @@
   const COLUMNS = 12;
   const MIN_SIZE = 1;
   const MAX_SIZE = 6;
+  // Widget tiles switch to their compact layout below these box sizes (px).
+  const COMPACT_MIN_WIDTH = 200;
+  const COMPACT_MIN_HEIGHT = 120;
+
+  function isCompactBox(width, height) {
+    return width < COMPACT_MIN_WIDTH || height < COMPACT_MIN_HEIGHT;
+  }
 
   function clampSize(value) {
     const n = Math.round(Number(value));
@@ -77,6 +84,7 @@
     COLUMNS,
     MIN_SIZE,
     MAX_SIZE,
+    isCompactBox,
     clampSize,
     normalizeTile,
     collides,

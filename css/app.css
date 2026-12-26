@@ -5322,6 +5322,7 @@ body[data-focus-mode="true"] .simple-mode-toggle {
 }
 
 body[data-focus-mode="true"] #weather-widget,
+body[data-focus-mode="true"] #pomodoro-widget,
 body[data-focus-mode="true"] .todo-section,
 body[data-focus-mode="true"] .notes-section,
 body[data-focus-mode="true"] #motto-container,
