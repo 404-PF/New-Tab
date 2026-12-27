@@ -424,14 +424,35 @@
   // Layout and order captured when a widget is picked up, restored on Escape.
   let widgetMoveSnapshot = null;
 
+  // App icons keep their DOM order; widgets are slotted in by their grid
+  // position so arrow keys and Home/End follow what is on screen.
   function getGridCells(container) {
     if (!container) return [];
-    return Array.from(container.children).filter(child =>
+    const cells = Array.from(container.children).filter(child =>
       (child.classList?.contains('app-icon') ||
-        (child.classList?.contains('grid-widget') && child.style.display !== 'none')) &&
+        (child.classList?.contains('grid-widget') && window.getComputedStyle(child).display !== 'none')) &&
       child.id !== 'new-app' &&
       child.id !== 'add-app'
     );
+    const widgets = cells.filter(cell => cell.classList.contains('grid-widget'));
+    if (widgets.length === 0) return cells;
+
+    const positions = new Map((window.AppGridStorage?.loadGridLayout?.() || [])
+      .map(tile => [tile.id, [tile.row, tile.col]]));
+    const compare = (a, b) => {
+      const [rowA, colA] = positions.get(a.id) || [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+      const [rowB, colB] = positions.get(b.id) || [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+      return rowA - rowB || colA - colB;
+    };
+
+    const pending = widgets.sort(compare);
+    const ordered = [];
+    cells.forEach(cell => {
+      if (cell.classList.contains('grid-widget')) return;
+      while (pending.length && compare(pending[0], cell) < 0) ordered.push(pending.shift());
+      ordered.push(cell);
+    });
+    return ordered.concat(pending);
   }
 
   function getGridColumns(container, cells) {
@@ -611,29 +632,25 @@
     getGridCells(widget.parentElement).forEach(cell => cell.removeAttribute('aria-dropeffect'));
 
     if (cancel && snapshot) {
-      window.AppGridStorage.saveGridLayout(snapshot.layout);
-      if (Array.isArray(snapshot.order)) window.AppGridStorage.saveOrder(snapshot.order);
+      const layoutRestored = window.AppGridStorage.saveGridLayout(snapshot.layout);
+      const orderRestored = !Array.isArray(snapshot.order) || window.AppGridStorage.saveOrder(snapshot.order);
+      // Redraw from whatever storage actually holds, so the UI never shows a state that was not saved.
       window.applyGridPlacement?.();
       window.refreshShortcutBadges?.();
-      announce(translate('accessibilityMoveCancelled', 'Move cancelled.'));
+      if (layoutRestored && orderRestored) {
+        announce(translate('accessibilityMoveCancelled', 'Move cancelled.'));
+      } else {
+        announce(translate('accessibilityMoveCancelFailed', 'Could not cancel the move; the move was kept.'));
+      }
     }
   }
 
   function handleWidgetMoveKeydown(widget, event) {
     if (event.shiftKey) return;
     const step = WIDGET_MOVE_KEYS[event.key];
-    if (step) {
-      event.preventDefault();
-      moveWidgetByKeyboard(widget, step[0], step[1]);
-      return;
-    }
-    if (event.key === ' ' || event.key === 'Enter') {
-      event.preventDefault();
-      endWidgetMove(widget, false);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      endWidgetMove(widget, true);
-    }
+    if (!step) return;
+    event.preventDefault();
+    moveWidgetByKeyboard(widget, step[0], step[1]);
   }
 
   function commitKeyboardMove(container, cell, picked) {
@@ -719,7 +736,12 @@
 
     const pickedWidget = getKeyboardPicked(container);
     if (pickedWidget?.classList.contains('grid-widget')) {
-      if (event.target === pickedWidget) handleWidgetMoveKeydown(pickedWidget, event);
+      if (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        endWidgetMove(pickedWidget, event.key === 'Escape');
+      } else if (event.target === pickedWidget) {
+        handleWidgetMoveKeydown(pickedWidget, event);
+      }
       return;
     }
 

@@ -759,6 +759,7 @@ window.i18n.__registerLocale('es', {
   accessibilityMoved: 'Se movió {name}.',
   accessibilityNotMoved: 'No se movió {name}.',
   accessibilityMoveCancelled: 'Movimiento cancelado.',
+  accessibilityMoveCancelFailed: 'No se pudo cancelar el movimiento; se mantuvo.',
   accessibilityFilter: 'Filtro: {label}.',
   accessibilityTodoListUpdated: 'Lista de tareas actualizada. Se muestran {count} elementos.',
   accessibilityTodoListUpdatedOne: 'Lista de tareas actualizada. Se muestra {count} elemento.',

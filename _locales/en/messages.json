@@ -1235,6 +1235,10 @@
     "message": "Move cancelled.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "Could not cancel the move; the move was kept.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
   "accessibilityFilter": {
     "message": "Filter: {label}.",
     "description": "Announcement when a todo filter changes"

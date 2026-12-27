@@ -759,6 +759,7 @@ window.i18n.__registerLocale('ru', {
   accessibilityMoved: 'Перемещение {name} выполнено.',
   accessibilityNotMoved: 'Перемещение {name} не выполнено.',
   accessibilityMoveCancelled: 'Перемещение отменено.',
+  accessibilityMoveCancelFailed: 'Не удалось отменить перемещение; оно сохранено.',
   accessibilityFilter: 'Фильтр: {label}.',
   accessibilityTodoListUpdated: 'Список задач обновлён. Показано элементов: {count}.',
   accessibilityTodoListUpdatedOne: 'Список задач обновлён. Показан элемент: {count}.',

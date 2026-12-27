@@ -759,6 +759,7 @@ window.i18n.__registerLocale('pt', {
   accessibilityMoved: '{name} movido.',
   accessibilityNotMoved: '{name} não foi movido.',
   accessibilityMoveCancelled: 'Movimentação cancelada.',
+  accessibilityMoveCancelFailed: 'Não foi possível cancelar a movimentação; ela foi mantida.',
   accessibilityFilter: 'Filtro: {label}.',
   accessibilityTodoListUpdated: 'Lista de tarefas atualizada. {count} itens exibidos.',
   accessibilityTodoListUpdatedOne: 'Lista de tarefas atualizada. {count} item exibido.',

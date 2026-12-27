@@ -758,6 +758,7 @@ window.i18n.__registerLocale('de', {
   accessibilityMoved: '{name} verschoben.',
   accessibilityNotMoved: '{name} wurde nicht verschoben.',
   accessibilityMoveCancelled: 'Verschieben abgebrochen.',
+  accessibilityMoveCancelFailed: 'Verschieben konnte nicht abgebrochen werden; die Verschiebung blieb erhalten.',
   accessibilityFilter: 'Filter: {label}.',
   accessibilityTodoListUpdated: 'Aufgabenliste aktualisiert. {count} Elemente angezeigt.',
   accessibilityTodoListUpdatedOne: 'Aufgabenliste aktualisiert. {count} Element angezeigt.',

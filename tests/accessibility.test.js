@@ -615,6 +615,7 @@ describe('Accessibility - widget tiles keyboard access (#1918)', () => {
   let originalStorage;
   let originalLayout;
   let originalSetRect;
+  let originalApplyPlacement;
 
   beforeEach(() => {
     const grid = document.getElementById('app-grid');
@@ -623,21 +624,40 @@ describe('Accessibility - widget tiles keyboard access (#1918)', () => {
       '<div id="notes-widget" class="notes-section grid-widget"><textarea class="note-textarea"></textarea></div>' +
       '<a id="app-2" href="#" class="app-icon custom-app"><span class="app-name">App 2</span></a>';
 
-    tiles = [{ id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 }];
+    tiles = [
+      { id: 'app-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+      { id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 },
+      { id: 'app-2', kind: 'app', col: 8, row: 0, w: 1, h: 1 }
+    ];
     originalStorage = window.AppGridStorage;
     originalLayout = window.GridLayout;
     originalSetRect = window.setGridTileRect;
+    originalApplyPlacement = window.applyGridPlacement;
+    // Stateful stubs: writes land in `tiles`, and applyGridPlacement renders from storage.
     window.AppGridStorage = {
       loadGridLayout: vi.fn(() => structuredClone(tiles)),
       loadOrder: vi.fn(() => ['app-1', 'app-2']),
-      saveGridLayout: vi.fn(() => true),
+      saveGridLayout: vi.fn(next => {
+        tiles = structuredClone(next);
+        return true;
+      }),
       saveOrder: vi.fn(() => true)
     };
     window.GridLayout = { COLUMNS: 12 };
+    window.applyGridPlacement = vi.fn(() => {
+      window.AppGridStorage.loadGridLayout().forEach(tile => {
+        const el = document.getElementById(tile.id);
+        if (el) el.style.gridColumn = `${tile.col + 1} / span ${tile.w}`;
+      });
+    });
     window.setGridTileRect = vi.fn((id, rect) => {
-      Object.assign(tiles[0], { col: rect.col, row: rect.row });
+      const tile = tiles.find(item => item.id === id);
+      tile.col = rect.col;
+      tile.row = rect.row;
+      window.applyGridPlacement();
       return true;
     });
+    window.applyGridPlacement();
     window.Accessibility.refreshGrid();
   });
 
@@ -645,6 +665,7 @@ describe('Accessibility - widget tiles keyboard access (#1918)', () => {
     window.AppGridStorage = originalStorage;
     window.GridLayout = originalLayout;
     window.setGridTileRect = originalSetRect;
+    window.applyGridPlacement = originalApplyPlacement;
     document.getElementById('app-grid').innerHTML = '';
   });
 
@@ -691,19 +712,89 @@ describe('Accessibility - widget tiles keyboard access (#1918)', () => {
     expect(notes.getAttribute('aria-grabbed')).toBe('false');
   });
 
-  it('restores the saved layout and order when a widget move is cancelled with Escape', () => {
+  it('drops a widget with Enter and keeps the move', () => {
     const notes = document.getElementById('notes-widget');
     notes.focus();
 
     dispatchKey(notes, ' ');
     dispatchKey(notes, 'ArrowRight');
+    dispatchKey(notes, 'Enter');
+
+    expect(notes.classList.contains('keyboard-picked-up')).toBe(false);
+    expect(notes.getAttribute('aria-grabbed')).toBe('false');
+    expect(tiles.find(tile => tile.id === 'notes-widget').col).toBe(3);
+    expect(window.AppGridStorage.saveGridLayout).not.toHaveBeenCalled();
+  });
+
+  it('restores the live grid when a widget move is cancelled with Escape', () => {
+    const notes = document.getElementById('notes-widget');
+    notes.focus();
+
+    dispatchKey(notes, ' ');
+    dispatchKey(notes, 'ArrowRight');
+    expect(notes.style.gridColumn).toBe('4 / span 6');
+
     dispatchKey(notes, 'Escape');
 
     expect(window.AppGridStorage.saveGridLayout).toHaveBeenLastCalledWith([
-      { id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 }
+      { id: 'app-1', kind: 'app', col: 0, row: 0, w: 1, h: 1 },
+      { id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 },
+      { id: 'app-2', kind: 'app', col: 8, row: 0, w: 1, h: 1 }
     ]);
     expect(window.AppGridStorage.saveOrder).toHaveBeenLastCalledWith(['app-1', 'app-2']);
+    expect(tiles.find(tile => tile.id === 'notes-widget').col).toBe(2);
+    expect(notes.style.gridColumn).toBe('3 / span 6');
     expect(notes.classList.contains('keyboard-picked-up')).toBe(false);
+  });
+
+  it('cancels a widget move with Escape after focus moves to another tile', () => {
+    const notes = document.getElementById('notes-widget');
+    const app1 = document.getElementById('app-1');
+    notes.focus();
+
+    dispatchKey(notes, ' ');
+    dispatchKey(notes, 'ArrowRight');
+    app1.focus();
+    dispatchKey(app1, 'Escape');
+
+    expect(tiles.find(tile => tile.id === 'notes-widget').col).toBe(2);
+    expect(notes.classList.contains('keyboard-picked-up')).toBe(false);
+  });
+
+  it('reports a failed cancel and keeps the moved layout visible', async () => {
+    const notes = document.getElementById('notes-widget');
+    notes.focus();
+
+    dispatchKey(notes, ' ');
+    dispatchKey(notes, 'ArrowRight');
+    window.AppGridStorage.saveGridLayout.mockImplementation(() => false);
+    dispatchKey(notes, 'Escape');
+
+    expect(tiles.find(tile => tile.id === 'notes-widget').col).toBe(3);
+    expect(notes.style.gridColumn).toBe('4 / span 6');
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    expect(document.getElementById('accessibility-live-region').textContent).toMatch(/could not cancel/i);
+  });
+
+  it('follows on-screen reading order for widgets, not DOM order', () => {
+    tiles = [
+      { id: 'notes-widget', kind: 'widget', col: 0, row: 0, w: 6, h: 3 },
+      { id: 'app-1', kind: 'app', col: 1, row: 0, w: 1, h: 1 },
+      { id: 'app-2', kind: 'app', col: 0, row: 1, w: 1, h: 1 }
+    ];
+    window.Accessibility.refreshGrid();
+    const notes = document.getElementById('notes-widget');
+    const app1 = document.getElementById('app-1');
+    const app2 = document.getElementById('app-2');
+
+    notes.focus();
+    dispatchKey(notes, 'ArrowRight');
+    expect(document.activeElement).toBe(app1);
+
+    dispatchKey(app2, 'Home');
+    expect(document.activeElement).toBe(notes);
+    expect(notes.getAttribute('aria-posinset')).toBe('1');
+    expect(app1.getAttribute('aria-posinset')).toBe('2');
   });
 });
 

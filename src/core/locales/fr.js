@@ -763,6 +763,7 @@ window.i18n.__registerLocale('fr', {
   accessibilityMoved: '{name} déplacée.',
   accessibilityNotMoved: '{name} n’a pas été déplacée.',
   accessibilityMoveCancelled: 'Déplacement annulé.',
+  accessibilityMoveCancelFailed: 'Impossible d’annuler le déplacement ; il a été conservé.',
   accessibilityFilter: 'Filtre : {label}.',
   accessibilityTodoListUpdated: 'Liste de tâches mise à jour. {count} éléments affichés.',
   accessibilityTodoListUpdatedOne: 'Liste de tâches mise à jour. {count} élément affiché.',

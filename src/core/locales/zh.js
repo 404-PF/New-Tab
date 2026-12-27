@@ -806,6 +806,7 @@ window.i18n.__registerLocale('zh', {
   accessibilityMoved: '已移动 {name}。',
   accessibilityNotMoved: '未移动 {name}。',
   accessibilityMoveCancelled: '已取消移动。',
+  accessibilityMoveCancelFailed: '无法取消移动，该移动已保留。',
   accessibilityFilter: '筛选：{label}。',
   accessibilityTodoListUpdated: '待办清单已更新。已显示 {count} 项。',
   accessibilityTodoListUpdatedOne: '待办清单已更新。已显示 {count} 项。',
