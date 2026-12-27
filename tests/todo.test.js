@@ -4516,19 +4516,43 @@ describe('Todo delete undo (issue #1135)', () => {
       action.click();
 
       // The failed restore rolls back to the post-delete list and re-uses the
-      // existing error toast, which carries no Undo action.
+      // error toast, which keeps an Undo action so the restore can be retried.
       expect(loadTodos().map(todo => todo.text)).toEqual(['Two']);
       const toast = document.querySelector('.toast-notification');
       expect(toast?.textContent).toContain('Failed to save todo changes');
-      expect(toast?.querySelector('.toast-action')).toBeNull();
+      expect(toast?.querySelector('.toast-action')).not.toBeNull();
       expect(document.querySelectorAll('.toast-notification')).toHaveLength(1);
     } finally {
       setItemSpy.mockRestore();
       warnSpy.mockRestore();
     }
 
-    // The undo group was consumed before the failed write, so nothing can
-    // restore it a second time.
+    // The retry offered by the error toast restores the group once storage
+    // recovers; the successful restore consumes the slot.
+    undoToastAction().click();
+    expect(loadTodos().map(todo => todo.text)).toEqual(['One', 'Two']);
+    expect(undoToastAction()).toBeNull();
+  });
+
+  it('a rejected restore keeps Undo armed so a retry succeeds after storage recovers', () => {
+    addTodo('One');
+    addTodo('Two');
+    const id = loadTodos().find(todo => todo.text === 'One').id;
+
+    deleteTodo(id);
+
+    const setItemSpy = vi.spyOn(localStorage, 'setItem').mockReturnValue(false);
+    try {
+      undoToastAction().click();
+      expect(loadTodos().map(todo => todo.text)).toEqual(['Two']);
+      expect(document.querySelector('.toast-notification')?.textContent)
+        .toContain('Failed to save todo changes');
+    } finally {
+      setItemSpy.mockRestore();
+    }
+
+    undoToastAction().click();
+    expect(loadTodos().map(todo => todo.text)).toEqual(['One', 'Two']);
     expect(undoToastAction()).toBeNull();
   });
 
