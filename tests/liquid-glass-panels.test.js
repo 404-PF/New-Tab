@@ -33,11 +33,10 @@ function markedPanel(tag = 'section', sizeClass = 'panel') {
 
 describe('feature panel marking (#1159)', () => {
   it.each([
-    ['todo section', /<div class="todo-section" data-liquid-glass="panel">/],
+    ['todo section', /<div class="todo-section" id="todo-widget" data-grid-grip data-liquid-glass="panel">/],
     ['notes section', /<div class="notes-section" id="notes-widget" data-grid-grip data-liquid-glass="panel">/],
     ['ai chat modal', /<div id="ai-chat-modal" data-liquid-glass="panel">/],
     ['weather app modal', /<div id="weather-app-modal"[^>]*data-liquid-glass="panel">/],
-    ['todo app modal', /<div id="todo-app-modal"[^>]*data-liquid-glass="panel">/],
     ['games app dialog', /<dialog id="games-app-modal"[^>]*data-liquid-glass="panel">/],
     ['games hub content', /<div class="games-hub-content" id="games-hub-content" data-liquid-glass="panel">/],
     ['rename app dialog', /<div class="rename-app-modal-content" data-liquid-glass="panel">/],
@@ -66,9 +65,8 @@ describe('feature panel marking (#1159)', () => {
     expect(readRepoFile(file)).toMatch(pattern);
   });
 
-  it('keeps the host guard and the enhancement exclusion in liquid-glass.js', () => {
+  it('keeps the host-free enhancement exclusion in liquid-glass.js', () => {
     const source = readRepoFile('src/ui/liquid-glass.js');
-    expect(source).toMatch(/el\.closest\('#todo-app-widget-host'\)/);
     expect(source).toMatch(/parent\.closest\('\.glass--liquid'\)/);
     expect(source).toMatch(/if \(isExcluded\(el\)\) \{\s*release\(el\);\s*return false;/);
   });
@@ -141,47 +139,6 @@ describe('feature panel enhancement (#1159)', () => {
     expect(warp).not.toBeNull();
     expect(warp.style.getPropertyValue('--lg-filter')).toContain('url(#lg-standard-panel)');
     expect(panel.classList.contains('glass--liquid')).toBe(true);
-  });
-
-  itWhenLiquidEnabled('refuses to enhance a marked element inside the todo widget host', () => {
-    const lg = loadLiquidGlass();
-    const host = document.createElement('div');
-    host.id = 'todo-app-widget-host';
-    document.body.appendChild(host);
-    const section = markedPanel();
-    host.appendChild(section);
-
-    expect(lg.enhance(section)).toBe(false);
-    expect(section.querySelector('.glass__warp')).toBeNull();
-    expect(section.classList.contains('glass--liquid')).toBe(false);
-  });
-
-  itWhenLiquidEnabled('strips the warp when an enhanced panel moves into the todo widget host', async () => {
-    loadLiquidGlass();
-    const section = markedPanel();
-    await vi.waitFor(() => expect(section.querySelector('.glass__warp')).not.toBeNull());
-
-    const host = document.createElement('div');
-    host.id = 'todo-app-widget-host';
-    document.body.appendChild(host);
-    host.appendChild(section);
-
-    await vi.waitFor(() => expect(section.querySelector('.glass__warp')).toBeNull());
-    expect(section.classList.contains('glass--liquid')).toBe(false);
-  });
-
-  itWhenLiquidEnabled('re-enhances the panel when it leaves the todo widget host', async () => {
-    const lg = loadLiquidGlass();
-    const host = document.createElement('div');
-    host.id = 'todo-app-widget-host';
-    document.body.appendChild(host);
-    const section = markedPanel();
-    host.appendChild(section);
-    expect(section.querySelector('.glass__warp')).toBeNull();
-
-    document.body.appendChild(section);
-    await vi.waitFor(() => expect(section.querySelector('.glass__warp')).not.toBeNull());
-    expect(lg.isLiquid()).toBe(true);
   });
 
   itWhenLiquidEnabled('skips a marked child inside an already enhanced ancestor', () => {

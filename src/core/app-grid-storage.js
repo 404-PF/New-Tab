@@ -20,8 +20,14 @@ function readPomodoroEnabled() {
 const GRID_WIDGET_TILES = {
   'weather-widget': { w: 3, h: 2, isEnabled: () => localStorage.getItem('weatherEnabled') === 'true' },
   'pomodoro-widget': { w: 3, h: 2, isEnabled: readPomodoroEnabled },
-  'notes-widget': { w: 6, h: 3, isEnabled: () => localStorage.getItem('notesEnabled') !== 'false' }
+  'notes-widget': { w: 6, h: 3, isEnabled: () => localStorage.getItem('notesEnabled') !== 'false' },
+  'todo-widget': { w: 6, h: 4, isEnabled: () => localStorage.getItem('todoEnabled') !== 'false' }
 };
+
+// The standalone Todo app was retired in #1856; its id is dropped from stored
+// appOrder and hiddenDefaultApps the next time those lists are read.
+const RETIRED_APP_IDS = ['todo-app'];
+const isRetiredAppId = id => RETIRED_APP_IDS.includes(id);
 
 const APP_GRID_SAVE_ERROR_FALLBACK = 'Failed to save app changes. Your last action was not saved.';
 function getAppGridSaveErrorMessage() {
@@ -303,7 +309,11 @@ const AppGridStorage = {
   gridWidgetIds: Object.keys(GRID_WIDGET_TILES),
 
   loadOrder() {
-    return readJsonArray('appOrder', null, 'appOrder', 'null');
+    const order = readJsonArray('appOrder', null, 'appOrder', 'null');
+    if (!Array.isArray(order) || !order.some(isRetiredAppId)) return order;
+    const cleaned = order.filter(id => !isRetiredAppId(id));
+    writeJson('appOrder', cleaned);
+    return cleaned;
   },
 
   saveOrder(order) {
@@ -373,7 +383,11 @@ const AppGridStorage = {
   },
 
   loadHiddenDefaultApps() {
-    return readJsonArray('hiddenDefaultApps', [], 'hiddenDefaultApps', '[]');
+    const hidden = readJsonArray('hiddenDefaultApps', [], 'hiddenDefaultApps', '[]');
+    if (!hidden.some(isRetiredAppId)) return hidden;
+    const cleaned = hidden.filter(id => !isRetiredAppId(id));
+    writeJson('hiddenDefaultApps', cleaned);
+    return cleaned;
   },
 
   saveHiddenDefaultApps(ids) {
