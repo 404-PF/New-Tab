@@ -370,7 +370,7 @@ window.i18n.__registerLocale('es', {
   releaseNotes064TodoFreshState: 'Tareas: al marcar una tarea como hecha se usa su estado más reciente, así se conservan los cambios de otra ventana',
   releaseNotes064NoteEmptySave: 'Notas: una edición pendiente ya no guarda texto vacío sobre tu nota',
   releaseNotes064SearchDotsSpaces: 'Búsqueda: las consultas con puntos o espacios extra se procesan correctamente',
-  releaseNotes064UrlValidation: 'Seguridad: las URL de apps y proveedores con caracteres ocultos de pestaña o salto de línea se rechazan',
+  releaseNotes064UrlValidation: 'Seguridad: las URL de apps y proveedores con caracteres ocultos de tabulación o salto de línea se rechazan',
   releaseNotes064CustomBackgroundDb: 'Fondos: el almacenamiento de fondos personalizados se recupera si se interrumpe su conexión a la base de datos',
   releaseNotes063ReminderMarkDone: 'Recordatorios: "Marcar como hecho" en el recordatorio de una tarea ahora cuenta en tus estadísticas',
   releaseNotes063RecentSearchesGlass: 'Cristal líquido: el panel de búsquedas recientes ahora usa el estilo cristal líquido',
