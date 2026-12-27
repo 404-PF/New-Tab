@@ -936,8 +936,9 @@ describe('findCorruptBackupSlot', () => {
 
   it('claims the first free slot using the given separator', () => {
     localStorage.setItem('todos_corrupt_backup', 'first');
+    localStorage.setItem('todos_corrupt_backup.1', 'second');
     expect(window.findCorruptBackupSlot('todos_corrupt_backup', 'new'))
-      .toEqual({ key: 'todos_corrupt_backup.1', alreadyPreserved: false });
+      .toEqual({ key: 'todos_corrupt_backup.2', alreadyPreserved: false });
   });
 
   it('returns null when every capped slot holds a different payload', () => {
