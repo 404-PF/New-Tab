@@ -31,6 +31,7 @@
   const scriptSources = [
     'src/data/motto.js',
     'src/data/backgrounds.js',
+    'src/core/indexeddb-connection.js',
     'src/data/custom-backgrounds.js',
     'src/core/version.js',
     'src/core/utils.js',

@@ -95,43 +95,25 @@
       if (!hasIndexedDB()) {
         return Promise.reject(new Error('IndexedDB unavailable'));
       }
-      const pending = new Promise(function (resolve, reject) {
-        let request;
-        try {
-          request = indexedDB.open(DB_NAME, DB_VERSION);
-        } catch (e) {
-          reject(e);
-          return;
-        }
-        request.onupgradeneeded = function (e) {
+      // If the browser closes the connection (e.g. site data cleared while
+      // the tab is open), every later transaction throws InvalidStateError and
+      // runStore would silently stop caching until reload. Drop the cached
+      // promise so the next call reopens (PR #1187 review).
+      const pending = window.openIndexedDBConnection({
+        dbName: DB_NAME,
+        version: DB_VERSION,
+        errorMessage: 'Failed to open ' + LABEL + ' vector cache',
+        onUpgrade: function (e) {
           const database = e.target.result;
           if (!database.objectStoreNames.contains(STORE_NAME)) {
             const store = database.createObjectStore(STORE_NAME, { keyPath: 'key' });
             store.createIndex(ID_INDEX, ID_FIELD, { unique: false });
             store.createIndex('byModel', 'modelId', { unique: false });
           }
-        };
-        request.onsuccess = function (e) {
-          const database = e.target.result;
-          // If the browser closes the connection (e.g. site data cleared
-          // while the tab is open), every later transaction throws
-          // InvalidStateError and runStore would silently stop caching until
-          // reload. Drop the cached promise so the next call reopens
-          // (PR #1187 review).
-          try {
-            database.onclose = function () {
-              if (dbPromise === pending) dbPromise = null;
-            };
-            database.onversionchange = function () {
-              try { database.close(); } catch { /* ignore */ }
-              if (dbPromise === pending) dbPromise = null;
-            };
-          } catch { /* ignore */ }
-          resolve(database);
-        };
-        request.onerror = function (e) {
-          reject(e.target.error || new Error('Failed to open ' + LABEL + ' vector cache'));
-        };
+        },
+        onConnectionLost: function () {
+          if (dbPromise === pending) dbPromise = null;
+        }
       });
       dbPromise = pending;
       pending.catch(function () {
