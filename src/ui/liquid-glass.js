@@ -96,6 +96,39 @@
     return defsRoot;
   }
 
+  function setAttrs(el, attrs) {
+    Object.keys(attrs).forEach((name) => el.setAttribute(name, String(attrs[name])));
+    return el;
+  }
+
+  // Per-channel displacement with slightly different scales gives a cheap
+  // chromatic-aberration split (see spike/liquid-glass/index.html).
+  const DISPLACEMENT_CHANNELS = [
+    { name: 'r', offset: 0, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+    { name: 'g', offset: 2, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+    { name: 'b', offset: 4, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' }
+  ];
+
+  // Appends a feDisplacementMap + feColorMatrix pair; returns the matrix result name.
+  function buildDisplacementChannel(filter, channel, sizeClass) {
+    const scale = SIZE_CLASSES[sizeClass].scale + channel.offset;
+    filter.appendChild(setAttrs(document.createElementNS(SVG_NS, 'feDisplacementMap'), {
+      in: 'SourceGraphic',
+      in2: 'map',
+      scale: -scale,
+      xChannelSelector: 'R',
+      yChannelSelector: 'G',
+      result: `d${channel.name}`
+    }));
+    filter.appendChild(setAttrs(document.createElementNS(SVG_NS, 'feColorMatrix'), {
+      in: `d${channel.name}`,
+      type: 'matrix',
+      values: channel.matrix,
+      result: `${channel.name}Only`
+    }));
+    return `${channel.name}Only`;
+  }
+
   // One <filter> per {map, sizeClass} pair; reused by every element that asks.
   function ensureFilter(mapName, sizeClass) {
     const key = `${mapName}:${sizeClass}`;
@@ -109,63 +142,40 @@
 
     const defs = ensureDefs();
     const id = `lg-${mapName}-${sizeClass}`;
-    const filter = document.createElementNS(SVG_NS, 'filter');
-    filter.setAttribute('id', id);
-    filter.setAttribute('x', '0');
-    filter.setAttribute('y', '0');
-    filter.setAttribute('width', '100%');
-    filter.setAttribute('height', '100%');
-    filter.setAttribute('color-interpolation-filters', 'sRGB');
-
-    const image = document.createElementNS(SVG_NS, 'feImage');
-    image.setAttribute('x', '0');
-    image.setAttribute('y', '0');
-    image.setAttribute('width', '100%');
-    image.setAttribute('height', '100%');
-    image.setAttribute('preserveAspectRatio', 'none');
-    image.setAttribute('result', 'map');
-    image.setAttribute('href', mapUrl);
-    filter.appendChild(image);
-
-    // Per-channel displacement with slightly different scales gives a cheap
-    // chromatic-aberration split (see spike/liquid-glass/index.html).
-    const channels = [
-      { name: 'r', scale: size.scale, matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
-      { name: 'g', scale: size.scale + 2, matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
-      { name: 'b', scale: size.scale + 4, matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' }
-    ];
-    const blendInputs = [];
-    channels.forEach((c) => {
-      const displace = document.createElementNS(SVG_NS, 'feDisplacementMap');
-      displace.setAttribute('in', 'SourceGraphic');
-      displace.setAttribute('in2', 'map');
-      displace.setAttribute('scale', String(-c.scale));
-      displace.setAttribute('xChannelSelector', 'R');
-      displace.setAttribute('yChannelSelector', 'G');
-      displace.setAttribute('result', `d${c.name}`);
-      filter.appendChild(displace);
-
-      const matrix = document.createElementNS(SVG_NS, 'feColorMatrix');
-      matrix.setAttribute('in', `d${c.name}`);
-      matrix.setAttribute('type', 'matrix');
-      matrix.setAttribute('values', c.matrix);
-      matrix.setAttribute('result', `${c.name}Only`);
-      filter.appendChild(matrix);
-      blendInputs.push(`${c.name}Only`);
+    const filter = setAttrs(document.createElementNS(SVG_NS, 'filter'), {
+      id,
+      x: 0,
+      y: 0,
+      width: '100%',
+      height: '100%',
+      'color-interpolation-filters': 'sRGB'
     });
 
-    const blendR = document.createElementNS(SVG_NS, 'feBlend');
-    blendR.setAttribute('in', blendInputs[0]);
-    blendR.setAttribute('in2', blendInputs[1]);
-    blendR.setAttribute('mode', 'screen');
-    blendR.setAttribute('result', 'rg');
-    filter.appendChild(blendR);
+    filter.appendChild(setAttrs(document.createElementNS(SVG_NS, 'feImage'), {
+      x: 0,
+      y: 0,
+      width: '100%',
+      height: '100%',
+      preserveAspectRatio: 'none',
+      result: 'map',
+      href: mapUrl
+    }));
 
-    const blendB = document.createElementNS(SVG_NS, 'feBlend');
-    blendB.setAttribute('in', 'rg');
-    blendB.setAttribute('in2', blendInputs[2]);
-    blendB.setAttribute('mode', 'screen');
-    filter.appendChild(blendB);
+    const blendInputs = DISPLACEMENT_CHANNELS.map((channel) =>
+      buildDisplacementChannel(filter, channel, sizeClass));
+
+    filter.appendChild(setAttrs(document.createElementNS(SVG_NS, 'feBlend'), {
+      in: blendInputs[0],
+      in2: blendInputs[1],
+      mode: 'screen',
+      result: 'rg'
+    }));
+
+    filter.appendChild(setAttrs(document.createElementNS(SVG_NS, 'feBlend'), {
+      in: 'rg',
+      in2: blendInputs[2],
+      mode: 'screen'
+    }));
 
     defs.appendChild(filter);
     filterIds.set(key, id);
