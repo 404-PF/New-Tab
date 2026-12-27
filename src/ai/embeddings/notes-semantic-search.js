@@ -3,23 +3,14 @@
 // cosine re-ranks once the model is ready. Tag filter always applies first.
 // Issue #1332: the collection-agnostic implementation lives in
 // hybrid-ranker.js; this module is a backward-compatible re-export so existing
-// imports (`window.NotesSemanticSearch`, `rankNotesForQuery`, `getNoteVector`)
-// and tests keep working. New code should use `window.HybridRanker` directly.
+// imports (`window.NotesSemanticSearch`, `rankNotesForQuery`) and tests keep working. New code should use `window.HybridRanker` directly.
 // Tests must inject `hybrid-ranker.js` before this file; there is no local
 // fallback copy (it drifted and tripped the Sonar duplication gate).
 
 (function () {
   'use strict';
 
-  function getBase() {
-    try {
-      return window.HybridRanker || null;
-    } catch {
-      return null;
-    }
-  }
-
-  const base = getBase();
+  const base = window.HybridRanker;
   if (!base) return;
 
   const api = {
@@ -46,9 +37,7 @@
     loadItemVectors: base.loadItemVectors
   };
 
-  if (typeof window !== 'undefined') {
-    window.NotesSemanticSearch = api;
-  }
+  window.NotesSemanticSearch = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
