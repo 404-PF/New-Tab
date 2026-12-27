@@ -4556,6 +4556,36 @@ describe('Todo delete undo (issue #1135)', () => {
     expect(undoToastAction()).toBeNull();
   });
 
+  it('an async-rejected restore re-arms Undo so the retry restores the todo', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    addTodo('One');
+    addTodo('Two');
+    const id = loadTodos().find(todo => todo.text === 'One').id;
+
+    deleteTodo(id);
+
+    const restoreWrites = failStorageWritesFor('todos', 'async');
+    try {
+      undoToastAction().click();
+      // The optimistic write is accepted, so the restore looks successful until
+      // the bridge reports the rejection through runtime.lastError.
+      expect(loadTodos().map(todo => todo.text)).toEqual(['One', 'Two']);
+
+      await flushDeferredFailureSync();
+      await flushDeferredFailureSync();
+
+      expect(loadTodos().map(todo => todo.text)).toEqual(['Two']);
+      expect(undoToastAction()).not.toBeNull();
+    } finally {
+      restoreWrites();
+      warnSpy.mockRestore();
+    }
+
+    undoToastAction().click();
+    expect(loadTodos().map(todo => todo.text)).toEqual(['One', 'Two']);
+    expect(undoToastAction()).toBeNull();
+  });
+
   it('a failed delete shows only the save error and offers no undo', () => {
     addTodo('One');
     const id = loadTodos()[0].id;

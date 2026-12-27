@@ -58,6 +58,8 @@
   // only backs the slot up when no toast can be shown at all.
   const TODO_UNDO_WINDOW_MS = 8000;
   let pendingUndo = null;
+  // The restore whose write was accepted but may still be rejected asynchronously.
+  let pendingRestoreWrite = null;
 
   // Animation config
   const STAGGER_DELAY = 0.05; // seconds between each item
@@ -225,6 +227,10 @@
     }
     if (event?.detail?.key !== 'todos') return;
 
+    const restore = pendingRestoreWrite;
+    pendingRestoreWrite = null;
+    const restoreRejected = Boolean(restore) && event.detail.value === restore.value;
+
     setTimeout(() => {
       const persisted = loadTodos();
       if (JSON.stringify(persisted) === JSON.stringify(todos)) return;
@@ -235,7 +241,11 @@
       applyFilters();
       // Resync reminders so the service worker drops the rolled-back todos.
       scheduleTodoReminderCheck();
-      showTodoSaveError();
+      if (restoreRejected) {
+        offerTodoUndoRetryAfterSaveError(restore.undo);
+      } else {
+        showTodoSaveError();
+      }
     }, 0);
   });
 
@@ -1884,6 +1894,7 @@
       return;
     }
 
+    pendingRestoreWrite = { undo, value: JSON.stringify(todos) };
     applyFilters();
     scheduleTodoReminderCheck();
   }
