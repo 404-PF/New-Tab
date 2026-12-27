@@ -559,3 +559,64 @@ describe('tile resize from the keyboard and pointer (#1855)', () => {
     expect(window.setGridTileSize).not.toHaveBeenCalled();
   });
 });
+
+describe('grip-only widget tiles (#1856)', () => {
+  beforeAll(() => {
+    injectScript('src/core/app-grid-storage.js');
+    injectScript('src/core/app-grid-state.js');
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    document.querySelectorAll('#app-grid').forEach((el) => el.remove());
+    vi.useFakeTimers();
+    vi.stubGlobal('requestAnimationFrame', (cb) => {
+      cb();
+      return 0;
+    });
+  });
+
+  afterEach(() => {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  function dispatchDragStart(element) {
+    const event = new Event('dragstart', { bubbles: true, cancelable: true });
+    Object.defineProperties(event, {
+      dataTransfer: { value: { effectAllowed: '', setData: () => {}, setDragImage: () => {} } },
+      clientX: { value: 100 },
+      clientY: { value: 50 }
+    });
+    element.dispatchEvent(event);
+  }
+
+  function buildNotesTile() {
+    const { grid } = buildGrid([]);
+    const tile = document.createElement('div');
+    tile.id = 'notes-widget';
+    tile.className = 'notes-section grid-widget';
+    tile.setAttribute('data-grid-grip', '');
+    tile.innerHTML = '<span class="grid-widget-grip"></span><textarea class="note-textarea"></textarea>';
+    grid.appendChild(tile);
+    injectScript('src/features/drag-drop.js');
+    return tile;
+  }
+
+  it('does not start a tile move from text inside the tile', () => {
+    const tile = buildNotesTile();
+
+    dispatchDragStart(tile.querySelector('textarea'));
+
+    expect(tile.classList.contains('dragging')).toBe(false);
+  });
+
+  it('starts a tile move from the grip', () => {
+    const tile = buildNotesTile();
+
+    dispatchDragStart(tile.querySelector('.grid-widget-grip'));
+
+    expect(tile.classList.contains('dragging')).toBe(true);
+  });
+});

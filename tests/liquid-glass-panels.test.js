@@ -34,7 +34,7 @@ function markedPanel(tag = 'section', sizeClass = 'panel') {
 describe('feature panel marking (#1159)', () => {
   it.each([
     ['todo section', /<div class="todo-section" data-liquid-glass="panel">/],
-    ['notes section', /<div class="notes-section" data-liquid-glass="panel">/],
+    ['notes section', /<div class="notes-section" id="notes-widget" data-grid-grip data-liquid-glass="panel">/],
     ['ai chat modal', /<div id="ai-chat-modal" data-liquid-glass="panel">/],
     ['weather app modal', /<div id="weather-app-modal"[^>]*data-liquid-glass="panel">/],
     ['todo app modal', /<div id="todo-app-modal"[^>]*data-liquid-glass="panel">/],

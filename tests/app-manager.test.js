@@ -47,6 +47,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   localStorage.clear();
+  localStorage.setItem('notesEnabled', 'false');
   window.defaultApps[0].url = '#';
   document.querySelectorAll('#app-grid .app-icon').forEach(element => element.remove());
 });

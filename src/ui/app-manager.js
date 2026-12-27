@@ -187,7 +187,8 @@ function mountGridWidgets(appGrid, tilesById) {
     if (!el || !tilesById.has(id)) return;
     if (el.parentNode !== appGrid) appGrid.appendChild(el);
     el.classList.add('grid-widget');
-    el.draggable = true;
+    // Grip-only tiles move from their grip, so note drags and text selection inside them are not tile moves.
+    el.draggable = !el.hasAttribute('data-grid-grip');
     el.tabIndex = 0;
   });
 }

@@ -267,6 +267,7 @@
 
     if (type === 'dragstart') {
       if (!target || isControl) return;
+      if (target.hasAttribute('data-grid-grip') && !e.target.closest('.grid-widget-grip')) return;
       handleDragStart(e, target);
       return;
     }

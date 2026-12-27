@@ -3011,6 +3011,48 @@ body.light-theme .delete-preview-name {
   display: none;
 }
 
+/* Notes as a grid tile fills its span; the list scrolls inside it. */
+.app-grid > .notes-section {
+  width: auto;
+  margin: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: auto;
+}
+
+.app-grid > .notes-section .notes-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.grid-widget-grip {
+  display: none;
+  cursor: grab;
+  opacity: 0.6;
+  color: inherit;
+  padding: 0 4px;
+}
+
+.app-grid .grid-widget-grip {
+  display: inline-flex;
+  align-items: center;
+}
+
+.notes-section.is-compact {
+  padding: 6px;
+}
+
+.notes-section.is-compact .notes-header {
+  margin-bottom: 6px;
+}
+
+.notes-section.is-compact #export-notes,
+.notes-section.is-compact #import-notes {
+  display: none;
+}
+
 .weather-loading {
   gap: 10px;
 }
