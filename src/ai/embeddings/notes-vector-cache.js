@@ -99,22 +99,29 @@
       // the tab is open), every later transaction throws InvalidStateError and
       // runStore would silently stop caching until reload. Drop the cached
       // promise so the next call reopens (PR #1187 review).
-      const pending = window.openIndexedDBConnection({
-        dbName: DB_NAME,
-        version: DB_VERSION,
-        errorMessage: 'Failed to open ' + LABEL + ' vector cache',
-        onUpgrade: function (e) {
-          const database = e.target.result;
-          if (!database.objectStoreNames.contains(STORE_NAME)) {
-            const store = database.createObjectStore(STORE_NAME, { keyPath: 'key' });
-            store.createIndex(ID_INDEX, ID_FIELD, { unique: false });
-            store.createIndex('byModel', 'modelId', { unique: false });
+      let pending;
+      try {
+        pending = window.openIndexedDBConnection({
+          dbName: DB_NAME,
+          version: DB_VERSION,
+          errorMessage: 'Failed to open ' + LABEL + ' vector cache',
+          onUpgrade: function (e) {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains(STORE_NAME)) {
+              const store = database.createObjectStore(STORE_NAME, { keyPath: 'key' });
+              store.createIndex(ID_INDEX, ID_FIELD, { unique: false });
+              store.createIndex('byModel', 'modelId', { unique: false });
+            }
+          },
+          onConnectionLost: function () {
+            if (dbPromise === pending) dbPromise = null;
           }
-        },
-        onConnectionLost: function () {
-          if (dbPromise === pending) dbPromise = null;
-        }
-      });
+        });
+      } catch (e) {
+        // Packaged helper may have failed to load; reject instead of throwing
+        // so callers' .catch fallbacks still run.
+        return Promise.reject(e);
+      }
       dbPromise = pending;
       pending.catch(function () {
         if (dbPromise === pending) dbPromise = null;
