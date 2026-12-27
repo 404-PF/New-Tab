@@ -409,10 +409,26 @@
     document.body.appendChild(liveRegion);
   }
 
+  const GRID_TILE_SELECTOR = '.app-icon, .grid-widget';
+  const WIDGET_LABELS = {
+    'notes-widget': ['notesTitle', 'Notes'],
+    'pomodoro-widget': ['pomodoro', 'Pomodoro'],
+    'weather-widget': ['weather', 'Weather']
+  };
+  const WIDGET_MOVE_KEYS = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+  };
+  // Layout and order captured when a widget is picked up, restored on Escape.
+  let widgetMoveSnapshot = null;
+
   function getGridCells(container) {
     if (!container) return [];
     return Array.from(container.children).filter(child =>
-      child.classList?.contains('app-icon') &&
+      (child.classList?.contains('app-icon') ||
+        (child.classList?.contains('grid-widget') && child.style.display !== 'none')) &&
       child.id !== 'new-app' &&
       child.id !== 'add-app'
     );
@@ -436,6 +452,10 @@
   }
 
   function getCellLabel(cell) {
+    if (cell.classList.contains('grid-widget')) {
+      const [key, fallback] = WIDGET_LABELS[cell.id] || [];
+      if (key) return translate(key, fallback);
+    }
     const label = cell.querySelector('.app-name')?.textContent?.trim();
     return label || cell.getAttribute('title') || cell.id || translate('accessibilityApp', 'App');
   }
@@ -553,14 +573,67 @@
   }
 
   function getKeyboardPicked(container) {
-    return container.querySelector('.app-icon.keyboard-picked-up');
+    return container.querySelector('.app-icon.keyboard-picked-up, .grid-widget.keyboard-picked-up');
   }
 
   function pickUpKeyboardCell(container, cell) {
+    if (cell.classList.contains('grid-widget')) {
+      widgetMoveSnapshot = {
+        layout: window.AppGridStorage.loadGridLayout(),
+        order: window.AppGridStorage.loadOrder()
+      };
+    }
     cell.classList.add('keyboard-picked-up');
     cell.setAttribute('aria-grabbed', 'true');
     getGridCells(container).forEach(item => item.setAttribute('aria-dropeffect', 'move'));
     announceMove(getCellLabel(cell), 'picked up');
+  }
+
+  function moveWidgetByKeyboard(widget, deltaCol, deltaRow) {
+    const tile = window.AppGridStorage.loadGridLayout().find(item => item.id === widget.id);
+    if (!tile || !window.GridLayout || typeof window.setGridTileRect !== 'function') return;
+
+    const col = Math.min(window.GridLayout.COLUMNS - tile.w, Math.max(0, tile.col + deltaCol));
+    const row = Math.max(0, tile.row + deltaRow);
+    const label = getCellLabel(widget);
+    if (col === tile.col && row === tile.row) {
+      announceMove(label, 'not moved');
+      return;
+    }
+    announceMove(label, window.setGridTileRect(widget.id, { col, row }) ? 'moved' : 'not moved');
+  }
+
+  function endWidgetMove(widget, cancel) {
+    const snapshot = widgetMoveSnapshot;
+    widgetMoveSnapshot = null;
+    widget.classList.remove('keyboard-picked-up');
+    widget.setAttribute('aria-grabbed', 'false');
+    getGridCells(widget.parentElement).forEach(cell => cell.removeAttribute('aria-dropeffect'));
+
+    if (cancel && snapshot) {
+      window.AppGridStorage.saveGridLayout(snapshot.layout);
+      if (Array.isArray(snapshot.order)) window.AppGridStorage.saveOrder(snapshot.order);
+      window.applyGridPlacement?.();
+      window.refreshShortcutBadges?.();
+      announce(translate('accessibilityMoveCancelled', 'Move cancelled.'));
+    }
+  }
+
+  function handleWidgetMoveKeydown(widget, event) {
+    if (event.shiftKey) return;
+    const step = WIDGET_MOVE_KEYS[event.key];
+    if (step) {
+      event.preventDefault();
+      moveWidgetByKeyboard(widget, step[0], step[1]);
+      return;
+    }
+    if (event.key === ' ' || event.key === 'Enter') {
+      event.preventDefault();
+      endWidgetMove(widget, false);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      endWidgetMove(widget, true);
+    }
   }
 
   function commitKeyboardMove(container, cell, picked) {
@@ -618,8 +691,10 @@
   }
 
   function handleGridKeydown(event) {
-    const cell = event.target.closest?.('.app-icon');
+    const cell = event.target.closest?.(GRID_TILE_SELECTOR);
     if (!cell) return;
+    // Widgets own their inner controls (e.g. the notes textarea); only the tile itself navigates.
+    if (cell.classList.contains('grid-widget') && event.target !== cell) return;
     const container = cell.parentElement;
     if (!container || (container.id !== 'app-grid' && container.id !== 'folder-popup-apps')) return;
 
@@ -639,6 +714,12 @@
         clientY: rect.top + Math.min(rect.height / 2, 8)
       });
       cell.dispatchEvent(contextEvent);
+      return;
+    }
+
+    const pickedWidget = getKeyboardPicked(container);
+    if (pickedWidget?.classList.contains('grid-widget')) {
+      if (event.target === pickedWidget) handleWidgetMoveKeydown(pickedWidget, event);
       return;
     }
 
@@ -695,7 +776,7 @@
   }
 
   function handleGridFocus(event) {
-    const cell = event.target.closest?.('.app-icon');
+    const cell = event.target.closest?.(GRID_TILE_SELECTOR);
     if (!cell) return;
 
     const container = cell.parentElement;

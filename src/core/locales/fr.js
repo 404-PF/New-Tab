@@ -254,6 +254,7 @@ window.i18n.__registerLocale('fr', {
   font: 'Police',
   size: 'Taille',
   resizeTile: 'Redimensionner la tuile (touches Maj+flèches)',
+  moveTileGrip: 'Déplacer la tuile (Espace, puis flèches)',
   resetStyle: 'Réinitialiser le style',
   dateSettings: 'Style de date',
   dateSettingsDesc: 'Personnalisez l\'apparence de votre date',

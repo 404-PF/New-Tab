@@ -605,6 +605,108 @@ describe('Accessibility - app grid keyboard interaction', () => {
   });
 });
 
+describe('Accessibility - widget tiles keyboard access (#1918)', () => {
+  const dispatchKey = (target, key) => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+  };
+  let tiles;
+  let originalStorage;
+  let originalLayout;
+  let originalSetRect;
+
+  beforeEach(() => {
+    const grid = document.getElementById('app-grid');
+    grid.innerHTML =
+      '<a id="app-1" href="#" class="app-icon custom-app"><span class="app-name">App 1</span></a>' +
+      '<div id="notes-widget" class="notes-section grid-widget"><textarea class="note-textarea"></textarea></div>' +
+      '<a id="app-2" href="#" class="app-icon custom-app"><span class="app-name">App 2</span></a>';
+
+    tiles = [{ id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 }];
+    originalStorage = window.AppGridStorage;
+    originalLayout = window.GridLayout;
+    originalSetRect = window.setGridTileRect;
+    window.AppGridStorage = {
+      loadGridLayout: vi.fn(() => structuredClone(tiles)),
+      loadOrder: vi.fn(() => ['app-1', 'app-2']),
+      saveGridLayout: vi.fn(() => true),
+      saveOrder: vi.fn(() => true)
+    };
+    window.GridLayout = { COLUMNS: 12 };
+    window.setGridTileRect = vi.fn((id, rect) => {
+      Object.assign(tiles[0], { col: rect.col, row: rect.row });
+      return true;
+    });
+    window.Accessibility.refreshGrid();
+  });
+
+  afterEach(() => {
+    window.AppGridStorage = originalStorage;
+    window.GridLayout = originalLayout;
+    window.setGridTileRect = originalSetRect;
+    document.getElementById('app-grid').innerHTML = '';
+  });
+
+  it('reaches widget tiles with arrow navigation and labels them as grid cells', () => {
+    const notes = document.getElementById('notes-widget');
+    const app1 = document.getElementById('app-1');
+    const app2 = document.getElementById('app-2');
+
+    expect(notes.getAttribute('role')).toBe('gridcell');
+    expect(notes.getAttribute('aria-label')).toBeTruthy();
+
+    app1.focus();
+    dispatchKey(app1, 'ArrowRight');
+    expect(document.activeElement).toBe(notes);
+
+    dispatchKey(notes, 'ArrowRight');
+    expect(document.activeElement).toBe(app2);
+  });
+
+  it('does not hijack arrow keys typed inside a widget control', () => {
+    const notes = document.getElementById('notes-widget');
+    const textarea = notes.querySelector('textarea');
+    textarea.focus();
+
+    const event = dispatchKey(textarea, 'ArrowRight');
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('moves a widget tile from the keyboard with Space, arrows, and Space to drop', () => {
+    const notes = document.getElementById('notes-widget');
+    notes.focus();
+
+    dispatchKey(notes, ' ');
+    expect(notes.getAttribute('aria-grabbed')).toBe('true');
+
+    dispatchKey(notes, 'ArrowRight');
+    expect(window.setGridTileRect).toHaveBeenLastCalledWith('notes-widget', { col: 3, row: 0 });
+    dispatchKey(notes, 'ArrowDown');
+    expect(window.setGridTileRect).toHaveBeenLastCalledWith('notes-widget', { col: 3, row: 1 });
+
+    dispatchKey(notes, ' ');
+    expect(notes.classList.contains('keyboard-picked-up')).toBe(false);
+    expect(notes.getAttribute('aria-grabbed')).toBe('false');
+  });
+
+  it('restores the saved layout and order when a widget move is cancelled with Escape', () => {
+    const notes = document.getElementById('notes-widget');
+    notes.focus();
+
+    dispatchKey(notes, ' ');
+    dispatchKey(notes, 'ArrowRight');
+    dispatchKey(notes, 'Escape');
+
+    expect(window.AppGridStorage.saveGridLayout).toHaveBeenLastCalledWith([
+      { id: 'notes-widget', kind: 'widget', col: 2, row: 0, w: 6, h: 3 }
+    ]);
+    expect(window.AppGridStorage.saveOrder).toHaveBeenLastCalledWith(['app-1', 'app-2']);
+    expect(notes.classList.contains('keyboard-picked-up')).toBe(false);
+  });
+});
+
 describe('Accessibility - filters and calendars', () => {
   it('reflects pressed state on todo filter pills', () => {
     const wrapper = document.createElement('div');

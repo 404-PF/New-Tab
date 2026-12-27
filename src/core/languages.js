@@ -363,6 +363,7 @@ const translations = {
     font: 'Font',
     size: 'Size',
     resizeTile: 'Resize tile (Shift+Arrow keys)',
+    moveTileGrip: 'Move tile (Space, then arrow keys)',
     resetStyle: 'Reset Style',
 
     // Date settings

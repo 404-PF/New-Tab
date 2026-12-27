@@ -254,6 +254,7 @@ window.i18n.__registerLocale('ru', {
   font: 'Шрифт',
   size: 'Размер',
   resizeTile: 'Изменить размер плитки (Shift+стрелки)',
+  moveTileGrip: 'Переместить плитку (Пробел, затем стрелки)',
   resetStyle: 'Сбросить стиль',
   dateSettings: 'Стиль даты',
   dateSettingsDesc: 'Настройте внешний вид даты',
