@@ -9,11 +9,12 @@ beforeAll(() => {
 });
 
 describe('AppGridStorage gridLayout migration (#1853)', () => {
-  const GRID_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'notesEnabled'];
+  const GRID_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'notesEnabled', 'todoEnabled'];
   const resetGridKeys = () => GRID_KEYS.forEach(key => localStorage.removeItem(key));
   beforeEach(() => {
     resetGridKeys();
     localStorage.setItem('notesEnabled', 'false');
+    localStorage.setItem('todoEnabled', 'false');
   });
   afterEach(resetGridKeys);
 
@@ -258,13 +259,33 @@ describe('AppGridStorage', () => {
 });
 
 describe('AppGridStorage widget tiles (issue #1856)', () => {
-  const WIDGET_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'weatherEnabled', 'pomodoro', 'notesEnabled'];
+  const WIDGET_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'weatherEnabled', 'pomodoro', 'notesEnabled', 'todoEnabled'];
   const resetWidgetKeys = () => WIDGET_KEYS.forEach(key => localStorage.removeItem(key));
   beforeEach(() => {
     resetWidgetKeys();
     localStorage.setItem('notesEnabled', 'false');
+    localStorage.setItem('todoEnabled', 'false');
   });
   afterEach(resetWidgetKeys);
+
+  it('gives the todo list a 6x4 tile by default and omits it once todo is disabled', () => {
+    localStorage.removeItem('todoEnabled');
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    expect(AppGridStorage.loadGridLayout()).toContainEqual({ id: 'todo-widget', kind: 'widget', col: 1, row: 0, w: 6, h: 4 });
+
+    localStorage.setItem('todoEnabled', 'false');
+    expect(AppGridStorage.loadGridLayout().map(tile => tile.id)).toEqual(['app-a']);
+  });
+
+  it('removes the retired todo-app id from appOrder and hiddenDefaultApps', () => {
+    localStorage.setItem('appOrder', JSON.stringify(['app-a', 'todo-app', 'app-b']));
+    localStorage.setItem('hiddenDefaultApps', JSON.stringify(['todo-app', 'weather-app']));
+
+    expect(AppGridStorage.loadOrder()).toEqual(['app-a', 'app-b']);
+    expect(AppGridStorage.loadHiddenDefaultApps()).toEqual(['weather-app']);
+    expect(JSON.parse(localStorage.getItem('appOrder'))).toEqual(['app-a', 'app-b']);
+    expect(JSON.parse(localStorage.getItem('hiddenDefaultApps'))).toEqual(['weather-app']);
+  });
 
   it('adds an enabled widget as a 3x2 tile after the apps, without writing it to appOrder', () => {
     localStorage.setItem('appOrder', JSON.stringify(['app-a']));

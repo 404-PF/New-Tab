@@ -177,13 +177,9 @@
     return SIZE_CLASSES[candidate] ? candidate : DEFAULT_SIZE_CLASS;
   }
 
-  // #1066: the on-page todo widget is relocated into the app modal while it
-  // is open; a warp layer there would nest inside the modal surface's
-  // backdrop-filter and sample it instead of the page. #1159: a marked child
-  // never enhances inside an already enhanced ancestor for the same reason —
+  // #1159: a marked child never enhances inside an already enhanced ancestor —
   // its warp would refract the ancestor's warped output, not the page.
   function isExcluded(el) {
-    if (el.closest('#todo-app-widget-host')) return true;
     // Motto buttons warp inside the pill on purpose: the second refraction is
     // accepted so their glass matches the pill's.
     if (el.id === 'refresh-motto-btn' || el.id === 'copy-motto-btn') return false;

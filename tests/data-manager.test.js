@@ -730,6 +730,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
     localStorage.setItem('games_keymap', 'ijkl');
     localStorage.setItem('searchHistoryEnabled', 'false');
     localStorage.setItem('notesEnabled', 'false');
+    localStorage.setItem('todoEnabled', 'false');
     localStorage.setItem('appOrder', JSON.stringify(['app-a', 'app-b']));
     const origCreateObjectURL = URL.createObjectURL;
     const origRevokeObjectURL = URL.revokeObjectURL;

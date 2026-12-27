@@ -14,8 +14,8 @@ Minimal slice: shared modal tokens + single close contract. No behavior changes 
 | Clear-completed | `#clear-completed-dialog.ai-confirm-open` | `todo.js` show/hide+detach (#1252) | Global hooks |
 | Import-todos / Data-import | `#import-todos-dialog.ai-confirm-open`, `#data-import-dialog.ai-confirm-open` | `todo.js` / `data-manager.js` | Local + global (data-import added to `shortcuts.js` in this slice) |
 | BG delete confirm | `#bg-confirm-dialog.bg-confirm-open` (JS-built `custom-backgrounds.js`) | `showConfirmDialog→Promise`, `closeConfirmDialog` single-flight (#968) | First in `shortcuts.js`, last in `accessibility.js` (both mean topmost: shortcuts iterates forward, accessibility reverse) |
-| Todo edit | `#todo-edit-modal.modal-open` | `todo.js` open/close | Local + nested guard `todo-app.js` + global |
-| Todo / Weather app | `#todo-app-modal`, `#weather-app-modal.modal-open` | Embed + `close()` restores widget | Local + `closeHook` |
+| Todo edit | `#todo-edit-modal.modal-open` | `todo.js` open/close | Local + global |
+| Weather app | `#weather-app-modal.modal-open` | `close()` | Local + `closeHook` |
 | Games | `<dialog id=games-app-modal>` | `showModal()/close()` | Native `cancel` + global |
 | Folder / Move-to-folder | `#folder-popup`, `#move-to-folder-selector` (`display:flex`) | `app-folders.js` + body flags | Global |
 | Context menu | `#app-context-menu` (JS-managed) | `context-menu.js` | `accessibility.js` + `shortcuts.js` hook |

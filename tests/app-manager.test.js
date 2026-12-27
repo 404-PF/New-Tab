@@ -48,7 +48,7 @@ beforeAll(() => {
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('notesEnabled', 'false');
-  window.defaultApps[0].url = '#';
+  localStorage.setItem('todoEnabled', 'false');
   document.querySelectorAll('#app-grid .app-icon').forEach(element => element.remove());
 });
 
@@ -70,7 +70,7 @@ describe('app manager', () => {
   }
 
   it('exposes immutable default apps and repairs duplicate custom app IDs while rendering', () => {
-    expect(window.defaultApps.map(app => app.id)).toEqual(['ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app', 'settings-app']);
+    expect(window.defaultApps.map(app => app.id)).toEqual(['ai-app', 'weather-app', 'games-app', 'feedback-app', 'settings-app']);
     localStorage.setItem('customApps', JSON.stringify([
       { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
       { id: 'custom-1', name: 'Duplicate', url: 'https://two.test', icon: 'two.png' }
@@ -78,9 +78,9 @@ describe('app manager', () => {
 
     window.renderAllApps();
 
-    expect(document.querySelectorAll('#app-grid .app-icon')).toHaveLength(7);
+    expect(document.querySelectorAll('#app-grid .app-icon')).toHaveLength(6);
     expect(JSON.parse(localStorage.getItem('appOrder'))).toEqual([
-      'ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app', 'settings-app', 'custom-1'
+      'ai-app', 'weather-app', 'games-app', 'feedback-app', 'settings-app', 'custom-1'
     ]);
   });
 
@@ -99,13 +99,43 @@ describe('app manager', () => {
     expect(document.getElementById('ai-app').style.gridColumn).toBe('1 / span 1');
   });
 
+  it('mounts the todo tile in the grid as a grip-only drag and hides it while todo is disabled (#1856)', () => {
+    const todo = document.createElement('div');
+    todo.id = 'todo-widget';
+    todo.className = 'todo-section';
+    todo.setAttribute('data-grid-grip', '');
+    todo.innerHTML = '<span class="grid-widget-grip"></span><ul id="todo-list"></ul>';
+    document.body.appendChild(todo);
+    localStorage.setItem('customApps', JSON.stringify([
+      { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' }
+    ]));
+    localStorage.setItem('appOrder', JSON.stringify(['custom-1']));
+    localStorage.setItem('todoEnabled', 'true');
+
+    try {
+      window.applyGridPlacement();
+
+      expect(todo.parentNode.id).toBe('app-grid');
+      expect(todo.draggable).toBe(false);
+      expect(todo.style.display).toBe('');
+      expect(todo.style.gridColumn).toMatch(/ \/ span 6$/);
+      expect(todo.style.gridRow).toMatch(/ \/ span 4$/);
+
+      localStorage.setItem('todoEnabled', 'false');
+      window.applyGridPlacement();
+      expect(todo.style.display).toBe('none');
+    } finally {
+      todo.remove();
+    }
+  });
+
   it('keeps new-app after the last tile instead of backfilling a gap (#1854)', () => {
     localStorage.setItem('customApps', JSON.stringify([
       { id: 'custom-1', name: 'One', url: 'https://one.test', icon: 'one.png' },
       { id: 'custom-wide', name: 'Wide', url: 'https://wide.test', icon: 'wide.png' }
     ]));
     localStorage.setItem('appOrder', JSON.stringify([
-      'ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app', 'settings-app', 'custom-1', 'custom-wide'
+      'ai-app', 'weather-app', 'games-app', 'feedback-app', 'settings-app', 'custom-1', 'custom-wide'
     ]));
     localStorage.setItem('gridLayout', JSON.stringify({ version: 1, tiles: [
       { id: 'custom-wide', kind: 'app', col: 0, row: 1, w: 6, h: 1 }
@@ -206,7 +236,7 @@ describe('app manager', () => {
 
       const appIds = Array.from(container.querySelectorAll('input[type="checkbox"]'))
         .map(checkbox => checkbox.dataset.appId);
-      expect(appIds).toEqual(['ai-app', 'weather-app', 'games-app', 'todo-app', 'feedback-app']);
+      expect(appIds).toEqual(['ai-app', 'weather-app', 'games-app', 'feedback-app']);
 
       const weatherCheckbox = container.querySelector('[data-app-id="weather-app"]');
       weatherCheckbox.checked = false;
@@ -386,15 +416,6 @@ describe('app manager', () => {
       // Non-internal ids (custom apps, Feedback) keep normal link navigation.
       expect(window.openInternalApp('feedback-app')).toBe(false);
       expect(window.openInternalApp('custom-nope')).toBe(false);
-
-      // The standalone Todo tile launches the modal via window.TodoApp (#1066, #1111).
-      const todoOpen = vi.fn();
-      withWindowOverride('TodoApp', { open: todoOpen }, () => {
-        const todoClick = new MouseEvent('click', { bubbles: true, cancelable: true });
-        expect(window.openInternalApp('todo-app', todoClick)).toBe(true);
-        expect(todoClick.defaultPrevented).toBe(true);
-        expect(todoOpen).toHaveBeenCalledOnce();
-      });
     });
   });
 

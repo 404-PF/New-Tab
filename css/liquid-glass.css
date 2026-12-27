@@ -608,7 +608,7 @@ body.glass-liquid :is(
   .move-to-folder-selector,
   .ai-confirm-dialog
 ):has(.glass--liquid),
-body.glass-liquid :is(#weather-app-modal, #todo-app-modal, #games-app-modal).glass--liquid {
+body.glass-liquid :is(#weather-app-modal, #games-app-modal).glass--liquid {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }

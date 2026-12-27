@@ -79,12 +79,6 @@ describe('tier-2 classic blur suppression (#1158)', () => {
     const block = cssBlock('.toast-notification\n).glass--liquid {');
     expect(block).toMatch(/\)\.glass--liquid \{/);
   });
-
-  it('keeps the #1066 todo widget guard intact', () => {
-    expect(read('css/features.css')).toMatch(
-      /#todo-app-widget-host \.todo-section\s*\{[^}]*backdrop-filter: none/
-    );
-  });
 });
 
 describe('tier-2 liquid fill and tint (#1158)', () => {
