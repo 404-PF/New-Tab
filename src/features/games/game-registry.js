@@ -32,6 +32,17 @@
   // Bounds corrupt-value backups so repeated corruption cannot exhaust quota.
   const MAX_CORRUPT_BACKUPS = 5;
 
+  // Fallback for the degraded load where utils.js failed to execute.
+  function probeCorruptBackupSlot(baseKey, raw) {
+    for (let i = 0; i < MAX_CORRUPT_BACKUPS; i++) {
+      const slotKey = i === 0 ? baseKey : `${baseKey}_${i}`;
+      const existing = localStorage.getItem(slotKey);
+      if (existing === raw) return { key: slotKey, alreadyPreserved: true };
+      if (existing === null) return { key: slotKey, alreadyPreserved: false };
+    }
+    return null;
+  }
+
   // A localStorage key holding a plain JSON object, with a private read cache
   // and its own toast coalescing.
   function createJSONObjectStore({ key, errorI18nKey, fallback, loadErrorI18nKey, loadFallback }) {
@@ -49,19 +60,17 @@
     // starts from an empty object, cannot silently destroy it. Backup keys
     // are probed so an existing backup is never overwritten.
     function backupCorrupt(raw) {
-      const base = `${key}_corrupt_backup`;
-      let backupKey = base;
-      for (let i = 1; ; i += 1) {
-        const existing = localStorage.getItem(backupKey);
-        if (existing === null) break;
-        if (existing === raw) return pendingBackups.get(backupKey) || Promise.resolve(true);
-        // When every slot is taken, refuse the write rather than overwrite a backup.
-        if (i >= MAX_CORRUPT_BACKUPS) {
-          console.warn(`Not preserving corrupt ${key}: all ${MAX_CORRUPT_BACKUPS} backup slots are in use`);
-          return Promise.resolve(false);
-        }
-        backupKey = `${base}_${i}`;
+      // When every slot is taken, refuse the write rather than overwrite a backup.
+      const baseKey = `${key}_corrupt_backup`;
+      const slot = typeof window.findCorruptBackupSlot === 'function'
+        ? window.findCorruptBackupSlot(baseKey, raw, { separator: '_', maxSlots: MAX_CORRUPT_BACKUPS })
+        : probeCorruptBackupSlot(baseKey, raw);
+      if (!slot) {
+        console.warn(`Not preserving corrupt ${key}: all ${MAX_CORRUPT_BACKUPS} backup slots are in use`);
+        return Promise.resolve(false);
       }
+      if (slot.alreadyPreserved) return pendingBackups.get(slot.key) || Promise.resolve(true);
+      const backupKey = slot.key;
       console.warn(`Preserved corrupt ${key} as ${backupKey}`);
       if (typeof localStorage.setItemAsync === 'function') {
         const pending = Promise.resolve(localStorage.setItemAsync(backupKey, raw))

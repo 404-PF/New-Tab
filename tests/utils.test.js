@@ -925,3 +925,25 @@ describe('copyTextToClipboard', () => {
     expect(document.querySelectorAll('textarea').length).toBe(textareaCount);
   });
 });
+
+describe('findCorruptBackupSlot', () => {
+  it('returns the existing slot holding the same payload', () => {
+    localStorage.setItem('x_corrupt_backup', 'first');
+    localStorage.setItem('x_corrupt_backup_1', 'second');
+    expect(window.findCorruptBackupSlot('x_corrupt_backup', 'second', { separator: '_' }))
+      .toEqual({ key: 'x_corrupt_backup_1', alreadyPreserved: true });
+  });
+
+  it('claims the first free slot using the given separator', () => {
+    localStorage.setItem('todos_corrupt_backup', 'first');
+    localStorage.setItem('todos_corrupt_backup.1', 'second');
+    expect(window.findCorruptBackupSlot('todos_corrupt_backup', 'new'))
+      .toEqual({ key: 'todos_corrupt_backup.2', alreadyPreserved: false });
+  });
+
+  it('returns null when every capped slot holds a different payload', () => {
+    localStorage.setItem('y_corrupt_backup', 'a');
+    localStorage.setItem('y_corrupt_backup_1', 'b');
+    expect(window.findCorruptBackupSlot('y_corrupt_backup', 'c', { separator: '_', maxSlots: 2 })).toBeNull();
+  });
+});

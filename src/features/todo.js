@@ -96,18 +96,27 @@
   // Raw corrupt payload that could not be copied aside; saveTodos() refuses to overwrite it.
   let pendingCorruptRaw = null;
 
+  const CORRUPT_BACKUP_KEY_PATTERN = /^todos_corrupt_backup(\.\d+)?$/;
+
+  // Fallback for the degraded load where utils.js failed to execute.
+  function probeCorruptBackupSlot(baseKey, raw, separator) {
+    for (let i = 0; ; i++) {
+      const key = i === 0 ? baseKey : `${baseKey}${separator}${i}`;
+      const existing = localStorage.getItem(key);
+      if (existing === raw) return { key, alreadyPreserved: true };
+      if (existing === null) return { key, alreadyPreserved: false };
+    }
+  }
+
   // Copy an unrecoverable raw payload to the first free backup key so earlier backups are never clobbered.
   function backupCorruptTodos(raw) {
     if (!raw) return true;
     try {
-      for (let i = 0; ; i++) {
-        const key = i === 0 ? 'todos_corrupt_backup' : `todos_corrupt_backup.${i}`;
-        const existing = localStorage.getItem(key);
-        if (existing === raw) return true;
-        if (existing === null) {
-          return localStorage.setItem(key, raw) !== false; // NOSONAR - the storage bridge returns false on a rejected write.
-        }
-      }
+      const slot = typeof window.findCorruptBackupSlot === 'function'
+        ? window.findCorruptBackupSlot('todos_corrupt_backup', raw, { separator: '.' })
+        : probeCorruptBackupSlot('todos_corrupt_backup', raw, '.');
+      if (slot.alreadyPreserved) return true;
+      return localStorage.setItem(slot.key, raw) !== false; // NOSONAR - the storage bridge returns false on a rejected write.
     } catch (e) {
       console.warn('Failed to back up corrupt todos data:', e);
       return false;
@@ -221,7 +230,7 @@
   window.addEventListener('storageBridgeWriteError', (event) => {
     // A rejected corrupt-payload backup rolls back the backup key, so keep the raw
     // payload pending; the next saveTodos() retries the backup before overwriting.
-    if (event?.detail?.key === 'todos_corrupt_backup' && typeof event.detail.value === 'string') {
+    if (CORRUPT_BACKUP_KEY_PATTERN.test(event?.detail?.key ?? '') && typeof event.detail.value === 'string') {
       pendingCorruptRaw = event.detail.value;
       return;
     }
