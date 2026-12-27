@@ -466,14 +466,7 @@
 
     // Snapshot run values now: the updater may run later, after a reset.
     const finalScore = score;
-    window.gamesHelpers?.updateStatsWith?.('flappy-bird', function (stats) {
-      const highScore = Number.isSafeInteger(stats.highScore) ? stats.highScore : 0;
-      const gamesPlayed = Number.isSafeInteger(stats.gamesPlayed) ? stats.gamesPlayed : 0;
-      return {
-        highScore: Math.max(highScore, finalScore),
-        gamesPlayed: gamesPlayed + 1
-      };
-    });
+    window.gamesHelpers?.recordRunResult?.('flappy-bird', finalScore);
     void window.GameRegistry?.clearSave?.('flappy-bird');
     updateScoreHud();
     draw(nowMs());

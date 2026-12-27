@@ -309,13 +309,7 @@
     stopAnimation();
     // Save stats. Snapshot run values now: the updater may run later, after a reset.
     const finalScore = score;
-    window.gamesHelpers?.updateStatsWith?.('snake', function (stats) {
-      const highScore = stats.highScore || 0;
-      return {
-        highScore: Math.max(highScore, finalScore),
-        gamesPlayed: (stats.gamesPlayed || 0) + 1
-      };
-    });
+    window.gamesHelpers?.recordRunResult?.('snake', finalScore);
     // The run reached its terminal state: drop any persisted snapshot so the
     // next launch starts fresh instead of resuming a dead run.
     void window.GameRegistry?.clearSave('snake');
