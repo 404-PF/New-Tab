@@ -3446,6 +3446,7 @@ body.light-theme .weather-city-inline input:focus {
   display: flex;
   flex-direction: column;
   cursor: auto;
+  overflow: visible;
 }
 
 .app-grid > .todo-section .todo-list-container {

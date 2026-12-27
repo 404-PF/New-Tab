@@ -21,7 +21,7 @@ Minimal slice: shared modal tokens + single close contract. No behavior changes 
 | Context menu | `#app-context-menu` (JS-managed) | `context-menu.js` | `accessibility.js` + `shortcuts.js` hook |
 | Pickers / Calendar / Onboarding / Toasts / Release notes | `.color/font-picker-popup`, `#custom-calendar`, `.onboarding-overlay`, `.toast-notification`, `.release-notes-dialog` | `show()/hide()` pairs | No Esc except release-notes (own trap, to be unified later) |
 
-Open-state conventions today: `.modal-open` (8 definitions, 9 selector entries incl. Games), `.ai-confirm-open` (4), `.bg-confirm-open` (1), `.ai-modal-open` (1), plus `display:flex/block` + `dialog.open`. Do not add new conventions.
+Open-state conventions today: `.modal-open` (7 definitions, 8 selector entries incl. Games), `.ai-confirm-open` (4), `.bg-confirm-open` (1), `.ai-modal-open` (1), plus `display:flex/block` + `dialog.open`. Do not add new conventions.
 
 ## Tokens (`css/core.css :root`)
 

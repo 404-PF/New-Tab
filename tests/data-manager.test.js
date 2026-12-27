@@ -759,6 +759,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
       expect(exported.data.games_enabled).toBe(false);
       expect(exported.data.games_keymap).toBe('ijkl');
       expect(exported.data.searchHistoryEnabled).toBe(false);
+      expect(exported.data.todoEnabled).toBe(false);
       expect(window.DataManager.validateImportData(exported)).toEqual({ valid: true });
     } finally {
       clickSpy.mockRestore();

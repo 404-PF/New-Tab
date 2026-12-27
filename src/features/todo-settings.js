@@ -31,6 +31,9 @@
 
   function applyTodoEnabled() {
     const enabled = loadTodoEnabled();
+    // Hide the tile even while it is still outside the grid (first paint).
+    const todoSection = document.getElementById('todo-widget');
+    if (todoSection) todoSection.style.display = enabled ? '' : 'none';
     if (window.applyGridPlacement) window.applyGridPlacement();
     const checkbox = document.getElementById('todo-enabled-setting');
     if (checkbox) checkbox.checked = enabled;

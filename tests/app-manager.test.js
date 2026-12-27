@@ -49,7 +49,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('notesEnabled', 'false');
   localStorage.setItem('todoEnabled', 'false');
-  document.querySelectorAll('#app-grid .app-icon').forEach(element => element.remove());
+  window.defaultApps[0].url = '#';
 });
 
 describe('app manager', () => {
