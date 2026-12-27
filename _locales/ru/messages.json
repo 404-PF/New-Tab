@@ -1063,6 +1063,14 @@
     "message": "Перемещение отменено.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "Не удалось отменить перемещение; оно сохранено.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "Переместить плитку (Пробел, затем стрелки)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "Фильтр: {label}.",
     "description": "Announcement when a todo filter changes"

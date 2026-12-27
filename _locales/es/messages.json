@@ -1063,6 +1063,14 @@
     "message": "Movimiento cancelado.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "No se pudo cancelar el movimiento; se mantuvo.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "Mover mosaico (Espacio, luego flechas)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "Filtro: {label}.",
     "description": "Announcement when a todo filter changes"

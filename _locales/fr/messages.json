@@ -1063,6 +1063,14 @@
     "message": "Déplacement annulé.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "Impossible d’annuler le déplacement ; il a été conservé.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "Déplacer la tuile (Espace, puis flèches)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "Filtre : {label}.",
     "description": "Announcement when a todo filter changes"

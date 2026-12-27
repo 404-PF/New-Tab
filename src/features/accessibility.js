@@ -456,18 +456,24 @@
   }
 
   function getGridColumns(container, cells) {
+    // Resolved track sizes are one px value per column. Unresolved functions
+    // such as repeat() would be split incorrectly, so they are skipped here.
+    const template = (window.getComputedStyle(container).gridTemplateColumns || '').trim();
+    if (template && template !== 'none' && !template.includes('(')) {
+      const tracks = template.split(/\s+/).length;
+      if (tracks > 1) return tracks;
+    }
+
+    // Spanning widgets make the first visual row shorter than the grid, so
+    // this is only a fallback when the track count is unavailable.
     if (cells.length > 1) {
       const firstTop = cells[0].getBoundingClientRect().top;
       const columns = cells.findIndex(cell => Math.abs(cell.getBoundingClientRect().top - firstTop) > 2);
       if (columns > 0) return columns;
     }
 
-    const template = window.getComputedStyle(container).gridTemplateColumns || '';
     const repeatMatch = template.match(/repeat\(\s*(\d+)\s*,/);
     if (repeatMatch) return Number(repeatMatch[1]);
-
-    const explicitColumns = template.trim().split(/\s+/).filter(Boolean).length;
-    if (explicitColumns > 1) return explicitColumns;
 
     return 0;
   }

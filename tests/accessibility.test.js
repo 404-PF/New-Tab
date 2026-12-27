@@ -796,6 +796,42 @@ describe('Accessibility - widget tiles keyboard access (#1918)', () => {
     expect(notes.getAttribute('aria-posinset')).toBe('1');
     expect(app1.getAttribute('aria-posinset')).toBe('2');
   });
+
+  it('steps ArrowDown by the computed track count when a widget spans columns', () => {
+    const grid = document.getElementById('app-grid');
+    tiles = [{ id: 'notes-widget', kind: 'widget', col: 0, row: 0, w: 6, h: 1 }];
+    grid.innerHTML =
+      '<div id="notes-widget" class="notes-section grid-widget"><textarea class="note-textarea"></textarea></div>';
+    // Row 0: widget (cols 0-5) then six apps. Row 1: twelve apps.
+    const apps = [];
+    for (let i = 0; i < 18; i++) {
+      const app = document.createElement('a');
+      app.id = `grid-app-${i + 1}`;
+      app.href = '#';
+      app.className = 'app-icon custom-app';
+      app.innerHTML = `<span class="app-name">App ${i + 1}</span>`;
+      grid.appendChild(app);
+      apps.push(app);
+    }
+    const notes = document.getElementById('notes-widget');
+    [notes, ...apps].forEach(el => {
+      const top = apps.indexOf(el) >= 6 ? 100 : 0;
+      el.getBoundingClientRect = () => ({ top, bottom: top + 80, left: 0, right: 80, width: 80, height: 80, x: 0, y: top });
+    });
+
+    const realGetComputedStyle = window.getComputedStyle.bind(window);
+    const tracks = Array(12).fill('80px').join(' ');
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation(el => (
+      el === grid ? { display: 'block', gridTemplateColumns: tracks } : realGetComputedStyle(el)
+    ));
+    window.Accessibility.refreshGrid();
+
+    apps[0].focus();
+    dispatchKey(apps[0], 'ArrowDown');
+    spy.mockRestore();
+
+    expect(document.activeElement).toBe(apps[12]);
+  });
 });
 
 describe('Accessibility - filters and calendars', () => {

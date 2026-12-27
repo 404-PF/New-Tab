@@ -1063,6 +1063,14 @@
     "message": "Verschieben abgebrochen.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "Verschieben konnte nicht abgebrochen werden; die Verschiebung blieb erhalten.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "Kachel verschieben (Leertaste, dann Pfeiltasten)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "Filter: {label}.",
     "description": "Announcement when a todo filter changes"

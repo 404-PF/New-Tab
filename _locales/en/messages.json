@@ -1239,6 +1239,10 @@
     "message": "Could not cancel the move; the move was kept.",
     "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
   },
+  "moveTileGrip": {
+    "message": "Move tile (Space, then arrow keys)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "Filter: {label}.",
     "description": "Announcement when a todo filter changes"
