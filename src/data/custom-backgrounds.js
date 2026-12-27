@@ -35,10 +35,12 @@
   // --- IndexedDB helpers ---
 
   function openDB() {
-    return new Promise(function (resolve, reject) {
-      if (db) { resolve(db); return; }
-      const request = indexedDB.open(DB_NAME, DB_VERSION);
-      request.onupgradeneeded = function (e) {
+    if (db) return Promise.resolve(db);
+    return window.openIndexedDBConnection({
+      dbName: DB_NAME,
+      version: DB_VERSION,
+      errorMessage: 'Failed to open custom backgrounds database',
+      onUpgrade: function (e) {
         const database = e.target.result;
         if (!database.objectStoreNames.contains(STORE_NAME)) {
           database.createObjectStore(STORE_NAME, { keyPath: 'id' });
@@ -56,25 +58,16 @@
             cursor.continue();
           };
         }
-      };
-      request.onsuccess = function (e) {
-        const database = e.target.result;
-        // The browser can close the connection (e.g. site data cleared while
-        // the tab is open). Drop the cache so the next call reopens instead of
-        // failing with InvalidStateError until reload.
-        database.onclose = function () {
-          if (db === database) db = null;
-        };
-        database.onversionchange = function () {
-          database.close();
-          if (db === database) db = null;
-        };
-        db = database;
-        resolve(db);
-      };
-      request.onerror = function (e) {
-        reject(e.target.error);
-      };
+      },
+      // The browser can close the connection (e.g. site data cleared while
+      // the tab is open). Drop the cache so the next call reopens instead of
+      // failing with InvalidStateError until reload.
+      onConnectionLost: function (database) {
+        if (db === database) db = null;
+      }
+    }).then(function (database) {
+      db = database;
+      return database;
     });
   }
 

@@ -290,6 +290,7 @@ injectScript('src/core/storage.js');
 injectScript('src/core/recurrence.js');
 injectScript('src/core/todo-stats-core.js');
 injectScript('src/core/dom-ready.js');
+injectScript('src/core/indexeddb-connection.js');
 // The #1081 fallback spec must run with toast.js entirely absent (its
 // storageBridgeWriteError listener would otherwise intercept the rollback).
 const TOAST_FREE_TEST_FILES = ['auto-theme-fallback-async-rollback.test.js'];
