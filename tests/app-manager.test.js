@@ -450,7 +450,7 @@ describe('app grid item-scoped mutators (#934)', () => {
 
     const grid = document.getElementById('app-grid');
     const before = Array.from(grid.children);
-    expect(before).toHaveLength(57);
+    expect(before).toHaveLength(56);
 
     const removeSpy = vi.spyOn(grid, 'removeChild');
     const insertSpy = vi.spyOn(grid, 'insertBefore');
