@@ -263,31 +263,36 @@
 
   // --- Thumbnail generation ---
 
+  function drawSquareThumbnail(source, srcWidth, srcHeight) {
+    const canvas = document.createElement('canvas');
+    const size = 128;
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    const srcAspect = srcWidth / srcHeight;
+    let sx, sy, sw, sh;
+    if (srcAspect > 1) {
+      sh = srcHeight;
+      sw = sh;
+      sx = (srcWidth - sw) / 2;
+      sy = 0;
+    } else {
+      sw = srcWidth;
+      sh = sw;
+      sx = 0;
+      sy = (srcHeight - sh) / 2;
+    }
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, size, size);
+    return canvas.toDataURL('image/jpeg', 0.8);
+  }
+
   function generateImageThumbnail(file) {
     return new Promise(function (resolve, reject) {
       const img = new Image();
       img.onload = function () {
-        const canvas = document.createElement('canvas');
-        const size = 128;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-        const srcAspect = img.width / img.height;
-        let sx, sy, sw, sh;
-        if (srcAspect > 1) {
-          sh = img.height;
-          sw = sh;
-          sx = (img.width - sw) / 2;
-          sy = 0;
-        } else {
-          sw = img.width;
-          sh = sw;
-          sx = 0;
-          sy = (img.height - sh) / 2;
-        }
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size);
+        const dataUrl = drawSquareThumbnail(img, img.width, img.height);
         URL.revokeObjectURL(img.src);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        resolve(dataUrl);
       };
       img.onerror = function () {
         URL.revokeObjectURL(img.src);
@@ -310,27 +315,9 @@
         if (resolved) return;
         resolved = true;
         try {
-          const canvas = document.createElement('canvas');
-          const size = 128;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          const srcAspect = video.videoWidth / video.videoHeight;
-          let sx, sy, sw, sh;
-          if (srcAspect > 1) {
-            sh = video.videoHeight;
-            sw = sh;
-            sx = (video.videoWidth - sw) / 2;
-            sy = 0;
-          } else {
-            sw = video.videoWidth;
-            sh = sw;
-            sx = 0;
-            sy = (video.videoHeight - sh) / 2;
-          }
-          ctx.drawImage(video, sx, sy, sw, sh, 0, 0, size, size);
+          const dataUrl = drawSquareThumbnail(video, video.videoWidth, video.videoHeight);
           URL.revokeObjectURL(video.src);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
+          resolve(dataUrl);
         } catch (e) {
           URL.revokeObjectURL(video.src);
           reject(e);
