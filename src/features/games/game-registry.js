@@ -49,19 +49,17 @@
     // starts from an empty object, cannot silently destroy it. Backup keys
     // are probed so an existing backup is never overwritten.
     function backupCorrupt(raw) {
-      const base = `${key}_corrupt_backup`;
-      let backupKey = base;
-      for (let i = 1; ; i += 1) {
-        const existing = localStorage.getItem(backupKey);
-        if (existing === null) break;
-        if (existing === raw) return pendingBackups.get(backupKey) || Promise.resolve(true);
-        // When every slot is taken, refuse the write rather than overwrite a backup.
-        if (i >= MAX_CORRUPT_BACKUPS) {
-          console.warn(`Not preserving corrupt ${key}: all ${MAX_CORRUPT_BACKUPS} backup slots are in use`);
-          return Promise.resolve(false);
-        }
-        backupKey = `${base}_${i}`;
+      // When every slot is taken, refuse the write rather than overwrite a backup.
+      const slot = window.findCorruptBackupSlot(`${key}_corrupt_backup`, raw, {
+        separator: '_',
+        maxSlots: MAX_CORRUPT_BACKUPS
+      });
+      if (!slot) {
+        console.warn(`Not preserving corrupt ${key}: all ${MAX_CORRUPT_BACKUPS} backup slots are in use`);
+        return Promise.resolve(false);
       }
+      if (slot.alreadyPreserved) return pendingBackups.get(slot.key) || Promise.resolve(true);
+      const backupKey = slot.key;
       console.warn(`Preserved corrupt ${key} as ${backupKey}`);
       if (typeof localStorage.setItemAsync === 'function') {
         const pending = Promise.resolve(localStorage.setItemAsync(backupKey, raw))

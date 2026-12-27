@@ -1309,7 +1309,21 @@
     return execCommandCopyText(text);
   }
 
+  // Probe backup slots (baseKey, baseKey<separator>1, ...) for a corrupt payload.
+  // Returns { key, alreadyPreserved } for the first slot holding raw or the first
+  // free slot, or null when maxSlots are all taken by other payloads.
+  function findCorruptBackupSlot(baseKey, raw, { separator = '.', maxSlots = Infinity } = {}) {
+    for (let i = 0; i < maxSlots; i++) {
+      const key = i === 0 ? baseKey : `${baseKey}${separator}${i}`;
+      const existing = localStorage.getItem(key);
+      if (existing === raw) return { key, alreadyPreserved: true };
+      if (existing === null) return { key, alreadyPreserved: false };
+    }
+    return null;
+  }
+
   window.copyTextToClipboard = copyTextToClipboard;
   window.downloadTextFile = downloadTextFile;
+  window.findCorruptBackupSlot = findCorruptBackupSlot;
 
 })();

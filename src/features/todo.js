@@ -100,14 +100,9 @@
   function backupCorruptTodos(raw) {
     if (!raw) return true;
     try {
-      for (let i = 0; ; i++) {
-        const key = i === 0 ? 'todos_corrupt_backup' : `todos_corrupt_backup.${i}`;
-        const existing = localStorage.getItem(key);
-        if (existing === raw) return true;
-        if (existing === null) {
-          return localStorage.setItem(key, raw) !== false; // NOSONAR - the storage bridge returns false on a rejected write.
-        }
-      }
+      const slot = window.findCorruptBackupSlot('todos_corrupt_backup', raw, { separator: '.' });
+      if (slot.alreadyPreserved) return true;
+      return localStorage.setItem(slot.key, raw) !== false; // NOSONAR - the storage bridge returns false on a rejected write.
     } catch (e) {
       console.warn('Failed to back up corrupt todos data:', e);
       return false;
