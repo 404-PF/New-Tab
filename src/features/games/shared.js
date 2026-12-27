@@ -962,6 +962,11 @@
   };
 
   // Record a finished run: bump gamesPlayed and keep the best score.
+  window.gamesHelpers.readBestScore = function (gameId, score) {
+    const stats = window.GameRegistry?.getStats?.(gameId) || {};
+    return Math.max(Number.isSafeInteger(stats.highScore) ? stats.highScore : 0, score);
+  };
+
   window.gamesHelpers.recordRunResult = function (gameId, finalScore) {
     window.gamesHelpers.updateStatsWith(gameId, function (stats) {
       const best = Number.isSafeInteger(stats.highScore) ? stats.highScore : 0;
