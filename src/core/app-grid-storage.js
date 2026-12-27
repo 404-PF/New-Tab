@@ -19,7 +19,8 @@ function readPomodoroEnabled() {
 
 const GRID_WIDGET_TILES = {
   'weather-widget': { w: 3, h: 2, isEnabled: () => localStorage.getItem('weatherEnabled') === 'true' },
-  'pomodoro-widget': { w: 3, h: 2, isEnabled: readPomodoroEnabled }
+  'pomodoro-widget': { w: 3, h: 2, isEnabled: readPomodoroEnabled },
+  'notes-widget': { w: 6, h: 3, isEnabled: () => localStorage.getItem('notesEnabled') !== 'false' }
 };
 
 const APP_GRID_SAVE_ERROR_FALLBACK = 'Failed to save app changes. Your last action was not saved.';

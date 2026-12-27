@@ -1846,6 +1846,14 @@ function applyNotesEnabled() {
   }
   const notesEnabledSetting = document.getElementById('notes-enabled-setting');
   if (notesEnabledSetting) notesEnabledSetting.checked = enabled;
+  // The notes tile exists only while enabled, so placement follows the flag.
+  if (window.applyGridPlacement) window.applyGridPlacement();
+  if (typeof localStorage.whenWriteSettled === 'function') {
+    // A rejected write rolls the flag back; repaint from the persisted value.
+    localStorage.whenWriteSettled('notesEnabled').then(() => {
+      if (window.applyGridPlacement) window.applyGridPlacement();
+    });
+  }
 }
 
 const notesEnabledSetting = document.getElementById('notes-enabled-setting');

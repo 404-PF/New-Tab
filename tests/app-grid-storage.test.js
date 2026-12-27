@@ -9,9 +9,12 @@ beforeAll(() => {
 });
 
 describe('AppGridStorage gridLayout migration (#1853)', () => {
-  const GRID_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout'];
+  const GRID_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'notesEnabled'];
   const resetGridKeys = () => GRID_KEYS.forEach(key => localStorage.removeItem(key));
-  beforeEach(resetGridKeys);
+  beforeEach(() => {
+    resetGridKeys();
+    localStorage.setItem('notesEnabled', 'false');
+  });
   afterEach(resetGridKeys);
 
   it('places appOrder entries 1x1 in sequence, wrapping after 12 columns', () => {
@@ -255,9 +258,12 @@ describe('AppGridStorage', () => {
 });
 
 describe('AppGridStorage widget tiles (issue #1856)', () => {
-  const WIDGET_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'weatherEnabled', 'pomodoro'];
+  const WIDGET_KEYS = ['appOrder', 'appFolders', 'hiddenDefaultApps', 'gridLayout', 'weatherEnabled', 'pomodoro', 'notesEnabled'];
   const resetWidgetKeys = () => WIDGET_KEYS.forEach(key => localStorage.removeItem(key));
-  beforeEach(resetWidgetKeys);
+  beforeEach(() => {
+    resetWidgetKeys();
+    localStorage.setItem('notesEnabled', 'false');
+  });
   afterEach(resetWidgetKeys);
 
   it('adds an enabled widget as a 3x2 tile after the apps, without writing it to appOrder', () => {
@@ -277,6 +283,15 @@ describe('AppGridStorage widget tiles (issue #1856)', () => {
     const tiles = AppGridStorage.loadGridLayout();
 
     expect(tiles).toContainEqual({ id: 'pomodoro-widget', kind: 'widget', col: 1, row: 0, w: 3, h: 2 });
+  });
+
+  it('gives notes a 6x3 tile by default and omits it once notes are disabled', () => {
+    localStorage.removeItem('notesEnabled');
+    localStorage.setItem('appOrder', JSON.stringify(['app-a']));
+    expect(AppGridStorage.loadGridLayout()).toContainEqual({ id: 'notes-widget', kind: 'widget', col: 1, row: 0, w: 6, h: 3 });
+
+    localStorage.setItem('notesEnabled', 'false');
+    expect(AppGridStorage.loadGridLayout().map(tile => tile.id)).toEqual(['app-a']);
   });
 
   it('drops a previously saved widget tile once its feature is disabled', () => {
