@@ -752,6 +752,22 @@
     return element;
   }
 
+  function createSubtaskDeleteButton(todo, subtask, className) {
+    const button = document.createElement('button');
+    button.className = className;
+    if (className === 'todo-subtask-delete') {
+      button.setAttribute('draggable', 'false');
+    }
+    button.dataset.todoId = todo.id;
+    button.dataset.subtaskId = subtask.id;
+    button.title = window.translate('todoSubtaskDelete', 'Delete subtask');
+    button.appendChild(createFeatherSvg([
+      { tagName: 'line', attributes: { x1: '18', y1: '6', x2: '6', y2: '18' } },
+      { tagName: 'line', attributes: { x1: '6', y1: '6', x2: '18', y2: '18' } }
+    ]));
+    return button;
+  }
+
   function createSubtaskCheckboxSvg(checked) {
     const svg = createSvgElement('svg', {
       viewBox: '0 0 24 24',
@@ -777,12 +793,7 @@
     return svg;
   }
 
-  function createTodoIconButton(className, title, todoId, iconChildren) {
-    const button = document.createElement('button');
-    button.className = className;
-    button.dataset.id = todoId;
-    button.title = title;
-
+  function createFeatherSvg(children) {
     const svg = createSvgElement('svg', {
       viewBox: '0 0 24 24',
       fill: 'none',
@@ -792,11 +803,19 @@
       'stroke-linejoin': 'round'
     });
 
-    iconChildren.forEach(child => {
+    children.forEach(child => {
       svg.appendChild(createSvgElement(child.tagName, child.attributes));
     });
 
-    button.appendChild(svg);
+    return svg;
+  }
+
+  function createTodoIconButton(className, title, todoId, iconChildren) {
+    const button = document.createElement('button');
+    button.className = className;
+    button.dataset.id = todoId;
+    button.title = title;
+    button.appendChild(createFeatherSvg(iconChildren));
     return button;
   }
 
@@ -1461,41 +1480,12 @@
     dueDate.className = `todo-due-date clickable ${dueDateState}`;
     dueDate.dataset.todoId = todo.id;
 
-    const dueDateSvg = createSvgElement('svg', {
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '2',
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round'
-    });
-    dueDateSvg.appendChild(createSvgElement('rect', {
-      x: '3',
-      y: '4',
-      width: '18',
-      height: '18',
-      rx: '2',
-      ry: '2'
-    }));
-    dueDateSvg.appendChild(createSvgElement('line', {
-      x1: '16',
-      y1: '2',
-      x2: '16',
-      y2: '6'
-    }));
-    dueDateSvg.appendChild(createSvgElement('line', {
-      x1: '8',
-      y1: '2',
-      x2: '8',
-      y2: '6'
-    }));
-    dueDateSvg.appendChild(createSvgElement('line', {
-      x1: '3',
-      y1: '10',
-      x2: '21',
-      y2: '10'
-    }));
-    dueDate.appendChild(dueDateSvg);
+    dueDate.appendChild(createFeatherSvg([
+      { tagName: 'rect', attributes: { x: '3', y: '4', width: '18', height: '18', rx: '2', ry: '2' } },
+      { tagName: 'line', attributes: { x1: '16', y1: '2', x2: '16', y2: '6' } },
+      { tagName: 'line', attributes: { x1: '8', y1: '2', x2: '8', y2: '6' } },
+      { tagName: 'line', attributes: { x1: '3', y1: '10', x2: '21', y2: '10' } }
+    ]));
 
     const dueDateText = document.createElement('span');
     dueDateText.className = 'due-date-text';
@@ -1511,19 +1501,12 @@
       recurrenceBadge.className = 'todo-recurrence-badge recurrence-' + todo.recurrence;
       recurrenceBadge.title = window.translate('recurrence' + todo.recurrence.charAt(0).toUpperCase() + todo.recurrence.slice(1), todo.recurrence);
       recurrenceBadge.setAttribute('aria-label', recurrenceBadge.title);
-      const badgeSvg = createSvgElement('svg', {
-        viewBox: '0 0 24 24',
-        fill: 'none',
-        stroke: 'currentColor',
-        'stroke-width': '2',
-        'stroke-linecap': 'round',
-        'stroke-linejoin': 'round'
-      });
-      badgeSvg.appendChild(createSvgElement('polyline', { points: '17 1 21 5 17 9' }));
-      badgeSvg.appendChild(createSvgElement('path', { d: 'M3 11V9a4 4 0 0 1 4-4h14' }));
-      badgeSvg.appendChild(createSvgElement('polyline', { points: '7 23 3 19 7 15' }));
-      badgeSvg.appendChild(createSvgElement('path', { d: 'M21 13v2a4 4 0 0 1-4 4H3' }));
-      recurrenceBadge.appendChild(badgeSvg);
+      recurrenceBadge.appendChild(createFeatherSvg([
+        { tagName: 'polyline', attributes: { points: '17 1 21 5 17 9' } },
+        { tagName: 'path', attributes: { d: 'M3 11V9a4 4 0 0 1 4-4h14' } },
+        { tagName: 'polyline', attributes: { points: '7 23 3 19 7 15' } },
+        { tagName: 'path', attributes: { d: 'M21 13v2a4 4 0 0 1-4 4H3' } }
+      ]));
       const badgeLabel = document.createElement('span');
       badgeLabel.className = 'recurrence-label';
       badgeLabel.textContent = recurrenceBadge.title;
@@ -1565,19 +1548,7 @@
       stText.className = 'todo-subtask-text';
       stText.textContent = subtask.text;
 
-      const stDelete = document.createElement('button');
-      stDelete.className = 'todo-subtask-delete';
-      stDelete.setAttribute('draggable', 'false');
-      stDelete.dataset.todoId = todo.id;
-      stDelete.dataset.subtaskId = subtask.id;
-      stDelete.title = window.translate('todoSubtaskDelete', 'Delete subtask');
-      const delSvg = createSvgElement('svg', {
-        viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-        'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-      });
-      delSvg.appendChild(createSvgElement('line', { x1: '18', y1: '6', x2: '6', y2: '18' }));
-      delSvg.appendChild(createSvgElement('line', { x1: '6', y1: '6', x2: '18', y2: '18' }));
-      stDelete.appendChild(delSvg);
+      const stDelete = createSubtaskDeleteButton(todo, subtask, 'todo-subtask-delete');
 
       stItem.appendChild(stCheckbox);
       stItem.appendChild(stText);
@@ -3282,18 +3253,7 @@ function renderEditModalSubtasks(todo) {
     text.className = 'edit-subtask-text';
     text.textContent = subtask.text;
 
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'edit-subtask-delete';
-    deleteBtn.dataset.todoId = todo.id;
-    deleteBtn.dataset.subtaskId = subtask.id;
-    deleteBtn.title = window.translate('todoSubtaskDelete', 'Delete subtask');
-    const delSvg = createSvgElement('svg', {
-      viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-      'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-    });
-    delSvg.appendChild(createSvgElement('line', { x1: '18', y1: '6', x2: '6', y2: '18' }));
-    delSvg.appendChild(createSvgElement('line', { x1: '6', y1: '6', x2: '18', y2: '18' }));
-    deleteBtn.appendChild(delSvg);
+    const deleteBtn = createSubtaskDeleteButton(todo, subtask, 'edit-subtask-delete');
 
     item.appendChild(checkbox);
     item.appendChild(text);
