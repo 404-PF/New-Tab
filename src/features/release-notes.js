@@ -31,6 +31,14 @@
   // en table and one line per non-English locale in src/core/locales/<code>.js —
   // or the modal falls back to RELEASE_NOTES_FALLBACK.
   const RELEASE_NOTES = {
+    '0.6.4': [
+      'releaseNotes064ImportDuplicateIds',
+      'releaseNotes064TodoFreshState',
+      'releaseNotes064NoteEmptySave',
+      'releaseNotes064SearchDotsSpaces',
+      'releaseNotes064UrlValidation',
+      'releaseNotes064CustomBackgroundDb'
+    ],
     '0.6.3': [
       'releaseNotes063ReminderMarkDone',
       'releaseNotes063RecentSearchesGlass',
