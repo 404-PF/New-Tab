@@ -10,7 +10,7 @@
 (function () {
   'use strict';
 
-  const base = window.HybridRanker;
+  const base = typeof window !== 'undefined' ? window.HybridRanker : null;
   if (!base) return;
 
   const api = {
