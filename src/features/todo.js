@@ -58,6 +58,8 @@
   // only backs the slot up when no toast can be shown at all.
   const TODO_UNDO_WINDOW_MS = 8000;
   let pendingUndo = null;
+  // The restore whose write was accepted but may still be rejected asynchronously.
+  let pendingRestoreWrite = null;
 
   // Animation config
   const STAGGER_DELAY = 0.05; // seconds between each item
@@ -225,6 +227,10 @@
     }
     if (event?.detail?.key !== 'todos') return;
 
+    const restore = pendingRestoreWrite;
+    pendingRestoreWrite = null;
+    const restoreRejected = Boolean(restore) && event.detail.value === restore.value;
+
     setTimeout(() => {
       const persisted = loadTodos();
       if (JSON.stringify(persisted) === JSON.stringify(todos)) return;
@@ -235,7 +241,11 @@
       applyFilters();
       // Resync reminders so the service worker drops the rolled-back todos.
       scheduleTodoReminderCheck();
-      showTodoSaveError();
+      if (restoreRejected) {
+        offerTodoUndoRetryAfterSaveError(restore.undo);
+      } else {
+        showTodoSaveError();
+      }
     }, 0);
   });
 
@@ -1866,7 +1876,8 @@
   function restorePendingTodoUndo() {
     if (!pendingUndo) return;
 
-    const entries = pendingUndo.items.slice().sort((a, b) => a.index - b.index);
+    const undo = pendingUndo;
+    const entries = undo.items.slice().sort((a, b) => a.index - b.index);
     clearPendingTodoUndo();
 
     const previousTodos = cloneTodos(todos);
@@ -1879,12 +1890,36 @@
     if (!saveTodos(todos)) {
       todos = previousTodos;
       applyFilters();
-      showTodoSaveError();
+      offerTodoUndoRetryAfterSaveError(undo);
       return;
     }
 
+    pendingRestoreWrite = { undo, value: JSON.stringify(todos) };
     applyFilters();
     scheduleTodoReminderCheck();
+  }
+
+  // A failed restore keeps the undo group armed so the user can retry. The
+  // error toast carries the Undo action; the slot is re-armed only after
+  // showToast, because replacing the old Undo toast runs its onDismiss hook.
+  function offerTodoUndoRetryAfterSaveError(undo) {
+    const releaseIfCurrent = () => {
+      if (pendingUndo === undo) clearPendingTodoUndo();
+    };
+    const label = window.translate('todoUndo', 'Undo');
+    const handle = window.showToast(
+      window.translate('todoSaveError', 'Failed to save todo changes. Your last action was not saved.'),
+      'error',
+      {
+        duration: TODO_UNDO_WINDOW_MS,
+        action: { label, onClick: restorePendingTodoUndo },
+        onDismiss: releaseIfCurrent
+      }
+    );
+    pendingUndo = undo;
+    if (!handle || !handle.element) {
+      undo.timer = setTimeout(releaseIfCurrent, TODO_UNDO_WINDOW_MS);
+    }
   }
 
   // Offer an Undo toast after a successful delete (issue #1135). Only the
