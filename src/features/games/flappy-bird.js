@@ -131,8 +131,7 @@
 
   function updateScoreHud() {
     if (!scoreEl) return;
-    const stats = window.GameRegistry?.getStats?.('flappy-bird') || {};
-    const highScore = Math.max(Number.isSafeInteger(stats.highScore) ? stats.highScore : 0, score);
+    const highScore = window.gamesHelpers.readBestScore('flappy-bird', score);
     scoreEl.textContent =
       tr('gamesScore') + ': ' + score +
       '  ·  ' + tr('gamesHighScore') + ': ' + highScore +
