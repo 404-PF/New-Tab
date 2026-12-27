@@ -1063,6 +1063,14 @@
     "message": "已取消移動。",
     "description": "Accessibility label or announcement"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "无法取消移动，该移动已保留。",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "移动磁贴（空格键，然后方向键）",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "篩選：{label}。",
     "description": "Accessibility label or announcement"

@@ -363,6 +363,7 @@ const translations = {
     font: 'Font',
     size: 'Size',
     resizeTile: 'Resize tile (Shift+Arrow keys)',
+    moveTileGrip: 'Move tile (Space, then arrow keys)',
     resetStyle: 'Reset Style',
 
     // Date settings
@@ -1040,6 +1041,7 @@ const ACCESSIBILITY_TRANSLATIONS = {
     accessibilityMoved: '{name} moved.',
     accessibilityNotMoved: '{name} was not moved.',
     accessibilityMoveCancelled: 'Move cancelled.',
+    accessibilityMoveCancelFailed: 'Could not cancel the move; the move was kept.',
     accessibilityFilter: 'Filter: {label}.',
     accessibilityTodoListUpdated: 'Todo list updated. {count} items shown.',
     accessibilityTodoListUpdatedOne: 'Todo list updated. {count} item shown.'

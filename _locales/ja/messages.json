@@ -1063,6 +1063,14 @@
     "message": "移動をキャンセルしました。",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "移動をキャンセルできませんでした。移動は維持されました。",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "タイルを移動（スペースキー、次に矢印キー）",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "フィルター：{label}。",
     "description": "Announcement when a todo filter changes"

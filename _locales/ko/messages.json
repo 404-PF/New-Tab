@@ -1063,6 +1063,14 @@
     "message": "이동을 취소했습니다.",
     "description": "Announcement when keyboard reordering is cancelled"
   },
+  "accessibilityMoveCancelFailed": {
+    "message": "이동을 취소하지 못했습니다. 이동은 유지되었습니다.",
+    "description": "Announcement when restoring the layout after a cancelled keyboard move fails"
+  },
+  "moveTileGrip": {
+    "message": "타일 이동 (스페이스바, 그다음 화살표 키)",
+    "description": "Accessible label for the grip that moves a widget tile from the keyboard"
+  },
   "accessibilityFilter": {
     "message": "필터: {label}.",
     "description": "Announcement when a todo filter changes"

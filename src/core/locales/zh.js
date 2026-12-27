@@ -285,6 +285,7 @@ window.i18n.__registerLocale('zh', {
   font: '字体',
   size: '大小',
   resizeTile: '调整磁贴大小（Shift+方向键）',
+  moveTileGrip: '移动磁贴（空格键，然后方向键）',
   resetStyle: '重置样式',
 
   // Date settings
@@ -805,6 +806,7 @@ window.i18n.__registerLocale('zh', {
   accessibilityMoved: '已移动 {name}。',
   accessibilityNotMoved: '未移动 {name}。',
   accessibilityMoveCancelled: '已取消移动。',
+  accessibilityMoveCancelFailed: '无法取消移动，该移动已保留。',
   accessibilityFilter: '筛选：{label}。',
   accessibilityTodoListUpdated: '待办清单已更新。已显示 {count} 项。',
   accessibilityTodoListUpdatedOne: '待办清单已更新。已显示 {count} 项。',

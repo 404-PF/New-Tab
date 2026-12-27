@@ -409,33 +409,80 @@
     document.body.appendChild(liveRegion);
   }
 
+  const GRID_TILE_SELECTOR = '.app-icon, .grid-widget';
+  const WIDGET_LABELS = {
+    'notes-widget': ['notesTitle', 'Notes'],
+    'pomodoro-widget': ['pomodoro', 'Pomodoro'],
+    'weather-widget': ['weather', 'Weather']
+  };
+  const WIDGET_MOVE_KEYS = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1]
+  };
+  // Layout and order captured when a widget is picked up, restored on Escape.
+  let widgetMoveSnapshot = null;
+
+  // App icons keep their DOM order; widgets are slotted in by their grid
+  // position so arrow keys and Home/End follow what is on screen.
   function getGridCells(container) {
     if (!container) return [];
-    return Array.from(container.children).filter(child =>
-      child.classList?.contains('app-icon') &&
+    const cells = Array.from(container.children).filter(child =>
+      (child.classList?.contains('app-icon') ||
+        (child.classList?.contains('grid-widget') && window.getComputedStyle(child).display !== 'none')) &&
       child.id !== 'new-app' &&
       child.id !== 'add-app'
     );
+    const widgets = cells.filter(cell => cell.classList.contains('grid-widget'));
+    if (widgets.length === 0) return cells;
+
+    const positions = new Map((window.AppGridStorage?.loadGridLayout?.() || [])
+      .map(tile => [tile.id, [tile.row, tile.col]]));
+    const compare = (a, b) => {
+      const [rowA, colA] = positions.get(a.id) || [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+      const [rowB, colB] = positions.get(b.id) || [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
+      return rowA - rowB || colA - colB;
+    };
+
+    const pending = widgets.sort(compare);
+    const ordered = [];
+    cells.forEach(cell => {
+      if (cell.classList.contains('grid-widget')) return;
+      while (pending.length && compare(pending[0], cell) < 0) ordered.push(pending.shift());
+      ordered.push(cell);
+    });
+    return ordered.concat(pending);
   }
 
   function getGridColumns(container, cells) {
+    // Resolved track sizes are one px value per column. Unresolved functions
+    // such as repeat() would be split incorrectly, so they are skipped here.
+    const template = (window.getComputedStyle(container).gridTemplateColumns || '').trim();
+    if (template && template !== 'none' && !template.includes('(')) {
+      const tracks = template.split(/\s+/).length;
+      if (tracks > 1) return tracks;
+    }
+
+    // Spanning widgets make the first visual row shorter than the grid, so
+    // this is only a fallback when the track count is unavailable.
     if (cells.length > 1) {
       const firstTop = cells[0].getBoundingClientRect().top;
       const columns = cells.findIndex(cell => Math.abs(cell.getBoundingClientRect().top - firstTop) > 2);
       if (columns > 0) return columns;
     }
 
-    const template = window.getComputedStyle(container).gridTemplateColumns || '';
     const repeatMatch = template.match(/repeat\(\s*(\d+)\s*,/);
     if (repeatMatch) return Number(repeatMatch[1]);
-
-    const explicitColumns = template.trim().split(/\s+/).filter(Boolean).length;
-    if (explicitColumns > 1) return explicitColumns;
 
     return 0;
   }
 
   function getCellLabel(cell) {
+    if (cell.classList.contains('grid-widget')) {
+      const [key, fallback] = WIDGET_LABELS[cell.id] || [];
+      if (key) return translate(key, fallback);
+    }
     const label = cell.querySelector('.app-name')?.textContent?.trim();
     return label || cell.getAttribute('title') || cell.id || translate('accessibilityApp', 'App');
   }
@@ -553,14 +600,63 @@
   }
 
   function getKeyboardPicked(container) {
-    return container.querySelector('.app-icon.keyboard-picked-up');
+    return container.querySelector('.app-icon.keyboard-picked-up, .grid-widget.keyboard-picked-up');
   }
 
   function pickUpKeyboardCell(container, cell) {
+    if (cell.classList.contains('grid-widget')) {
+      widgetMoveSnapshot = {
+        layout: window.AppGridStorage.loadGridLayout(),
+        order: window.AppGridStorage.loadOrder()
+      };
+    }
     cell.classList.add('keyboard-picked-up');
     cell.setAttribute('aria-grabbed', 'true');
     getGridCells(container).forEach(item => item.setAttribute('aria-dropeffect', 'move'));
     announceMove(getCellLabel(cell), 'picked up');
+  }
+
+  function moveWidgetByKeyboard(widget, deltaCol, deltaRow) {
+    const tile = window.AppGridStorage.loadGridLayout().find(item => item.id === widget.id);
+    if (!tile || !window.GridLayout || typeof window.setGridTileRect !== 'function') return;
+
+    const col = Math.min(window.GridLayout.COLUMNS - tile.w, Math.max(0, tile.col + deltaCol));
+    const row = Math.max(0, tile.row + deltaRow);
+    const label = getCellLabel(widget);
+    if (col === tile.col && row === tile.row) {
+      announceMove(label, 'not moved');
+      return;
+    }
+    announceMove(label, window.setGridTileRect(widget.id, { col, row }) ? 'moved' : 'not moved');
+  }
+
+  function endWidgetMove(widget, cancel) {
+    const snapshot = widgetMoveSnapshot;
+    widgetMoveSnapshot = null;
+    widget.classList.remove('keyboard-picked-up');
+    widget.setAttribute('aria-grabbed', 'false');
+    getGridCells(widget.parentElement).forEach(cell => cell.removeAttribute('aria-dropeffect'));
+
+    if (cancel && snapshot) {
+      const layoutRestored = window.AppGridStorage.saveGridLayout(snapshot.layout);
+      const orderRestored = !Array.isArray(snapshot.order) || window.AppGridStorage.saveOrder(snapshot.order);
+      // Redraw from whatever storage actually holds, so the UI never shows a state that was not saved.
+      window.applyGridPlacement?.();
+      window.refreshShortcutBadges?.();
+      if (layoutRestored && orderRestored) {
+        announce(translate('accessibilityMoveCancelled', 'Move cancelled.'));
+      } else {
+        announce(translate('accessibilityMoveCancelFailed', 'Could not cancel the move; the move was kept.'));
+      }
+    }
+  }
+
+  function handleWidgetMoveKeydown(widget, event) {
+    if (event.shiftKey) return;
+    const step = WIDGET_MOVE_KEYS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    moveWidgetByKeyboard(widget, step[0], step[1]);
   }
 
   function commitKeyboardMove(container, cell, picked) {
@@ -618,8 +714,10 @@
   }
 
   function handleGridKeydown(event) {
-    const cell = event.target.closest?.('.app-icon');
+    const cell = event.target.closest?.(GRID_TILE_SELECTOR);
     if (!cell) return;
+    // Widgets own their inner controls (e.g. the notes textarea); only the tile itself navigates.
+    if (cell.classList.contains('grid-widget') && event.target !== cell) return;
     const container = cell.parentElement;
     if (!container || (container.id !== 'app-grid' && container.id !== 'folder-popup-apps')) return;
 
@@ -639,6 +737,17 @@
         clientY: rect.top + Math.min(rect.height / 2, 8)
       });
       cell.dispatchEvent(contextEvent);
+      return;
+    }
+
+    const pickedWidget = getKeyboardPicked(container);
+    if (pickedWidget?.classList.contains('grid-widget')) {
+      if (event.key === 'Escape' || event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        endWidgetMove(pickedWidget, event.key === 'Escape');
+      } else if (event.target === pickedWidget) {
+        handleWidgetMoveKeydown(pickedWidget, event);
+      }
       return;
     }
 
@@ -695,7 +804,7 @@
   }
 
   function handleGridFocus(event) {
-    const cell = event.target.closest?.('.app-icon');
+    const cell = event.target.closest?.(GRID_TILE_SELECTOR);
     if (!cell) return;
 
     const container = cell.parentElement;

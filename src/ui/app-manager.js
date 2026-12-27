@@ -532,6 +532,7 @@ window.renderAllApps = renderAllApps;
 window.applyGridPlacement = applyGridPlacement;
 window.setGridTileRect = setGridTileRect;
 window.setGridTileSize = setGridTileSize;
+window.refreshShortcutBadges = refreshShortcutBadges;
 
 // Item-scoped mutators (export for other modules, issue #934)
 window.addAppIcon = addAppIcon;
