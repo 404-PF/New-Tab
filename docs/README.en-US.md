@@ -15,7 +15,7 @@ A personalized new tab extension for Chromium-based browsers. It replaces the de
 - Optional search box that uses your browser's default search provider
 - App grid with built-in actions, custom shortcuts, and drag-and-drop ordering; tiles can be moved and resized on a 12-column grid, and Alt+1…9 opens the first nine app or folder tiles in reading order (left to right, top to bottom)
 - Static and live backgrounds, including uploaded images and videos
-- Todo list with due dates, overdue state, filters, and progress tracking
+- Todo list with due dates, overdue state, filters, and progress tracking; it is a resizable grid tile, and its enable and stats settings are in Settings → General
 - Simple mode plus settings for themes, colors, fonts, icon size, and icon shape
 - English and Simplified Chinese interface support
 - Built-in onboarding tour, update checks, and AI chat with offline fallback
