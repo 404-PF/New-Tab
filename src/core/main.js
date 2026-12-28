@@ -1034,6 +1034,11 @@ function getLocalSearchSuggestions(effectiveQuery) {
   return [...appSuggestions, ...historySuggestions];
 }
 
+function readSearchInputSnapshot() {
+  const resolved = resolveSearchQuery(searchInputElement.value.trim());
+  return { resolved, localSuggestions: getLocalSearchSuggestions(resolved.query) };
+}
+
 function scheduleSearchSuggestionsFetch() {
   if (!searchInputElement || !isSearchInputFocused || !isSearchHistoryEnabled()) {
     cancelSearchSuggestionsFetch();
@@ -1041,10 +1046,8 @@ function scheduleSearchSuggestionsFetch() {
   }
 
   cancelSearchSuggestionsFetch();
-  const rawQuery = searchInputElement.value.trim();
-  const resolved = resolveSearchQuery(rawQuery);
+  const { resolved, localSuggestions } = readSearchInputSnapshot();
   const effectiveQuery = resolved.query;
-  const localSuggestions = getLocalSearchSuggestions(effectiveQuery);
 
   renderSearchSuggestions(localSuggestions, resolved.providerId);
 
@@ -1067,10 +1070,7 @@ function scheduleSearchSuggestionsFetch() {
       return;
     }
 
-    const latestQuery = searchInputElement.value.trim();
-    const latestResolved = resolveSearchQuery(latestQuery);
-    const latestEffectiveQuery = latestResolved.query;
-    const latestLocalSuggestions = getLocalSearchSuggestions(latestEffectiveQuery);
+    const { resolved: latestResolved, localSuggestions: latestLocalSuggestions } = readSearchInputSnapshot();
 
     if (
       latestResolved.providerId !== resolved.providerId ||
@@ -1307,7 +1307,7 @@ function launchSemanticAppMatch(app) {
 // dropdown behaves exactly as before. Stale responses are dropped by sequence.
 function refreshSemanticAppMatches() {
   const sequence = ++semanticAppRequestSequence;
-  const query = searchInputElement ? resolveSearchQuery(searchInputElement.value.trim()).query : '';
+  const query = searchInputElement ? readSearchInputSnapshot().resolved.query : '';
   semanticAppMatches = [];
 
   let enabled;
@@ -1428,10 +1428,9 @@ function renderSearchHistorySuggestions() {
     return;
   }
 
-  const rawQuery = searchInputElement.value.trim();
-  const resolved = resolveSearchQuery(rawQuery);
+  const { resolved, localSuggestions } = readSearchInputSnapshot();
 
-  renderSearchSuggestions(getLocalSearchSuggestions(resolved.query), resolved.providerId);
+  renderSearchSuggestions(localSuggestions, resolved.providerId);
   scheduleSearchSuggestionsFetch();
 }
 
