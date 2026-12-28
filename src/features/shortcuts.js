@@ -364,34 +364,25 @@
     }
   }
 
-  // Maps grid slot ids to their Alt+N combo, walking appOrder. Folders occupy
-  // a slot (their combo opens the popup); hidden default apps, apps inside
-  // folders, and a Games tile disabled by the feature toggle are skipped and
-  // do not consume a slot.
+  // Maps grid slot ids to their Alt+N combo in reading order (row, then column)
+  // over the app and folder tiles in gridLayout. Widget tiles, apps inside
+  // folders, hidden defaults, and a Games tile disabled by the feature toggle
+  // get no combo and do not consume a slot.
   function getAppShortcutMap() {
     const map = {};
     if (!appLaunchEnabled()) return map;
-    const state = window.AppGridState;
-    if (!state || typeof state.getOrder !== 'function') return map;
-    const order = state.getOrder();
-    if (!Array.isArray(order)) return map;
+    const storage = window.AppGridStorage;
+    if (!storage || typeof storage.loadGridLayout !== 'function') return map;
 
-    const folderedIds = new Set();
-    if (typeof state.getFolders === 'function') {
-      (state.getFolders() || []).forEach((folder) => {
-        (Array.isArray(folder.apps) ? folder.apps : []).forEach((appId) => folderedIds.add(appId));
-      });
-    }
-    const hiddenIds = new Set(
-      typeof state.getHiddenDefaultApps === 'function' ? state.getHiddenDefaultApps() : []
-    );
+    const tiles = storage.loadGridLayout()
+      .filter((tile) => tile.kind !== 'widget')
+      .sort((a, b) => a.row - b.row || a.col - b.col);
 
     let slot = 1;
-    for (const id of order) {
+    for (const tile of tiles) {
       if (slot > APP_SHORTCUT_MAX_SLOT) break;
-      if (folderedIds.has(id) || hiddenIds.has(id)) continue;
-      if (id === 'games-app' && isGamesAppDisabled()) continue;
-      map[id] = 'Alt+' + slot;
+      if (tile.id === 'games-app' && isGamesAppDisabled()) continue;
+      map[tile.id] = 'Alt+' + slot;
       slot += 1;
     }
     return map;
