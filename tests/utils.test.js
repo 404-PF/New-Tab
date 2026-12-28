@@ -555,6 +555,18 @@ describe('iconCache pruning', () => {
     expect(localStorage.getItem(cacheKeyFor('https://stale.example'))).toBeNull();
   });
 
+  it('treats an entry dated in the future as stale on read and sweep', () => {
+    const future = Date.now() + 365 * 24 * 60 * 60 * 1000;
+    seedEntry('https://future.example', future);
+    seedEntry('https://future-sweep.example', future);
+
+    expect(iconCache.loadIconFromCache('https://future.example')).toBeNull();
+    expect(localStorage.getItem(cacheKeyFor('https://future.example'))).toBeNull();
+
+    iconCache.pruneIconCache();
+    expect(localStorage.getItem(cacheKeyFor('https://future-sweep.example'))).toBeNull();
+  });
+
   it('does not serve a legacy entry written without a version', () => {
     seedEntry('https://legacy.example', Date.now(), {});
 
