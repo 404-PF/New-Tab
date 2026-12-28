@@ -398,8 +398,9 @@
           localStorage.removeItem(cacheKey);
           return null;
         }
-        // Check if cache is stale (older than 7 days)
-        if (Date.now() - entry.timestamp > ICON_CACHE_TTL_MS) {
+        // Check if cache is stale (older than 7 days or dated in the future)
+        const age = Date.now() - entry.timestamp;
+        if (age < 0 || age > ICON_CACHE_TTL_MS) {
           localStorage.removeItem(cacheKey);
           return null;
         }
@@ -434,7 +435,7 @@
           // Corrupt entry — drop it so the sweep can continue
         }
 
-        if (!entry || now - entry.timestamp > ICON_CACHE_TTL_MS) {
+        if (!entry || now - entry.timestamp < 0 || now - entry.timestamp > ICON_CACHE_TTL_MS) {
           localStorage.removeItem(key);
           continue;
         }
