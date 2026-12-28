@@ -539,9 +539,7 @@
     }
   }
 
-  function isFiniteNumber(value) {
-    return typeof value === 'number' && Number.isFinite(value);
-  }
+  const { isFiniteNumber } = window.gamesHelpers;
 
   function validateSavedState(savedState) {
     if (!savedState || typeof savedState !== 'object' || Array.isArray(savedState)) return false;
