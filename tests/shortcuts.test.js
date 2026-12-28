@@ -1267,12 +1267,21 @@ describe('Shortcuts - positional app launch (#1061)', () => {
   let grid;
   let originalOpen;
 
-  function stubGridState({ order = [], folders = [], hidden = [] } = {}) {
+  // Builds gridLayout the way AppGridStorage does: folders and visible apps
+  // only, one row each in appOrder unless explicit tiles are given.
+  function stubGridState({ order = [], folders = [], hidden = [], tiles } = {}) {
     window.AppGridState = {
       getOrder: () => order.slice(),
       getFolders: () => folders.map((folder) => ({ ...folder, apps: [...(folder.apps || [])] })),
       getHiddenDefaultApps: () => [...hidden]
     };
+    const folderIds = new Set(folders.map((folder) => folder.id));
+    const hiddenIds = new Set(hidden);
+    const folderedIds = new Set(folders.flatMap((folder) => folder.apps || []));
+    const layout = tiles || order
+      .filter((id) => folderIds.has(id) || (!folderedIds.has(id) && !hiddenIds.has(id)))
+      .map((id, row) => ({ id, kind: folderIds.has(id) ? 'folder' : 'app', col: 0, row, w: 12, h: 1 }));
+    window.AppGridStorage = { loadGridLayout: () => layout.map((tile) => ({ ...tile })) };
   }
 
   function addTile(id, { href = 'https://example.com/' + id, name = id } = {}) {
@@ -1318,6 +1327,7 @@ describe('Shortcuts - positional app launch (#1061)', () => {
   afterEach(async () => {
     grid.remove();
     delete window.AppGridState;
+    delete window.AppGridStorage;
     delete window.AppFolders;
     delete window.openInternalApp;
     window.open = originalOpen;
@@ -1342,6 +1352,36 @@ describe('Shortcuts - positional app launch (#1061)', () => {
     expect(Shortcuts.getAppShortcutForId('app-a')).toBe('Alt+1');
     expect(Shortcuts.getAppShortcutForId('foldered-app')).toBeNull();
     expect(Shortcuts.getAppShortcutForId('missing')).toBeNull();
+  });
+
+  it('numbers tiles in reading order (row, then column), not appOrder', () => {
+    stubGridState({
+      order: ['app-a', 'app-b', 'app-c'],
+      tiles: [
+        { id: 'app-a', kind: 'app', col: 6, row: 0, w: 6, h: 1 },
+        { id: 'app-b', kind: 'app', col: 0, row: 0, w: 6, h: 1 },
+        { id: 'app-c', kind: 'app', col: 0, row: 1, w: 6, h: 1 }
+      ]
+    });
+
+    expect(Shortcuts.getAppShortcutMap()).toEqual({
+      'app-b': 'Alt+1',
+      'app-a': 'Alt+2',
+      'app-c': 'Alt+3'
+    });
+  });
+
+  it('skips widget tiles without consuming a slot', () => {
+    stubGridState({
+      order: ['app-a', 'app-b'],
+      tiles: [
+        { id: 'weather-widget', kind: 'widget', col: 0, row: 0, w: 3, h: 2 },
+        { id: 'app-a', kind: 'app', col: 0, row: 2, w: 1, h: 1 },
+        { id: 'app-b', kind: 'app', col: 1, row: 2, w: 1, h: 1 }
+      ]
+    });
+
+    expect(Shortcuts.getAppShortcutMap()).toEqual({ 'app-a': 'Alt+1', 'app-b': 'Alt+2' });
   });
 
   it('caps positional slots at nine', () => {
@@ -1660,11 +1700,15 @@ describe('Shortcuts - startup badge paint (#1144)', () => {
       getFolders: () => [],
       getHiddenDefaultApps: () => []
     };
+    window.AppGridStorage = {
+      loadGridLayout: () => order.map((id, row) => ({ id, kind: 'app', col: 0, row, w: 12, h: 1 }))
+    };
   });
 
   afterEach(() => {
     grid.remove();
     delete window.AppGridState;
+    delete window.AppGridStorage;
     delete window.__appGridState;
     localStorage.removeItem('appShortcutsEnabled');
   });

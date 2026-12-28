@@ -23,7 +23,7 @@ A personalized new tab extension for Chromium-based browsers. It replaces the de
 ## ✨ Highlights
 - Clock, date, and daily motto on a clean dashboard
 - Optional search box that uses your browser's default search provider
-- App grid with built-in actions, custom shortcuts, and drag-and-drop ordering
+- App grid with built-in actions, custom shortcuts, and drag-and-drop ordering; tiles can be moved and resized on a 12-column grid, and Alt+1…9 opens the first nine app or folder tiles in reading order (left to right, top to bottom)
 - Static and live backgrounds, including uploaded images and videos
 - Todo list with due dates, overdue state, filters, and progress tracking
 - Simple mode plus settings for themes, colors, fonts, icon size, and icon shape
