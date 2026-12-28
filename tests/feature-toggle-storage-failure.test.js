@@ -94,7 +94,9 @@ beforeAll(() => {
   injectScript('src/features/focus-mode.js');
   injectScript('src/features/shortcuts.js');
   // The todo-enabled checkbox handler and window.applyTodoEnabled moved from
-  // settings.js into the Todo app module (#1066).
+  // settings.js into the Todo app module (#1066). todo-app.js reads the stats
+  // loader from todo-stats.js, so that module must load first (bootstrap order).
+  injectScript('src/features/todo-stats.js');
   injectScript('src/features/todo-app.js');
 });
 
