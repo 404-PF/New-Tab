@@ -885,6 +885,43 @@ describe('readStoredJson', () => {
   });
 });
 
+describe('readOptInFlag', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns true only when the stored value is exactly "true"', () => {
+    localStorage.setItem('opt-in', 'true');
+    expect(window.readOptInFlag('opt-in')).toBe(true);
+
+    localStorage.setItem('opt-in', 'false');
+    expect(window.readOptInFlag('opt-in')).toBe(false);
+
+    localStorage.removeItem('opt-in');
+    expect(window.readOptInFlag('opt-in')).toBe(false);
+  });
+
+  it('returns false and warns with the supplied label when the read fails', () => {
+    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(window.readOptInFlag('opt-in', 'Failed to read opt-in:')).toBe(false);
+    expect(warn).toHaveBeenCalledWith('Failed to read opt-in:', expect.any(Error));
+  });
+
+  it('returns false silently when the read fails without a label', () => {
+    vi.spyOn(localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    expect(window.readOptInFlag('opt-in')).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
 describe('copyTextToClipboard', () => {
   afterEach(() => {
     vi.restoreAllMocks();
