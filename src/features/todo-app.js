@@ -26,7 +26,7 @@
   }
 
   function loadTodoStatsEnabled() {
-    return localStorage.getItem('todoStatsEnabled') === 'true';
+    return window.readOptInFlag('todoStatsEnabled');
   }
 
   // ===================== Apply helpers =====================

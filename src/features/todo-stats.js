@@ -246,7 +246,7 @@
   }
 
   function isStatsEnabled() {
-    return localStorage.getItem('todoStatsEnabled') === 'true';
+    return window.readOptInFlag('todoStatsEnabled');
   }
 
   function applyStatsVisibility() {
@@ -337,9 +337,7 @@
   window.clearTodoStats = clearStats;
   window.applyTodoStatsVisibility = applyStatsVisibility;
   window.renderTodoStats = renderStats;
-  window.loadTodoStatsEnabled = function () {
-    return localStorage.getItem('todoStatsEnabled') === 'true';
-  };
+  window.loadTodoStatsEnabled = isStatsEnabled;
   window.getCompletedToday = getCompletedToday;
   window.getCompletedThisWeek = getCompletedThisWeek;
   window.getTodoStatsTotal = getTodoStatsTotal;

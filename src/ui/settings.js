@@ -1670,7 +1670,7 @@ document.addEventListener('change', function (e) {
 
 // Pomodoro stats
 function loadPomodoroStatsEnabled() {
-  return localStorage.getItem('pomodoroStatsEnabled') === 'true';
+  return window.readOptInFlag('pomodoroStatsEnabled');
 }
 function applyPomodoroStatsEnabled(enabledOverride) {
   const enabled = typeof enabledOverride === 'boolean' ? enabledOverride : loadPomodoroStatsEnabled();
@@ -3171,11 +3171,7 @@ if (gamesKeymapSetting) {
 // checkbox only persists the preference; the overlay appears (or disappears)
 // the next time a game starts.
 function loadGamesFps() {
-  try {
-    return localStorage.getItem('games_fps_enabled') === 'true';
-  } catch (_e) {
-    return false;
-  }
+  return window.readOptInFlag('games_fps_enabled');
 }
 function applyGamesFps(enabledOverride) {
   const enabled = typeof enabledOverride === 'boolean' ? enabledOverride : loadGamesFps();

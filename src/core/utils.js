@@ -776,6 +776,17 @@
     return localStorage.getItem(key) !== 'false';
   }
 
+  // Reads an opt-in boolean setting that is off unless stored as 'true'.
+  // Read errors return false and log warnLabel when one is given.
+  function readOptInFlag(key, warnLabel) {
+    try {
+      return localStorage.getItem(key) === 'true';
+    } catch (err) {
+      if (warnLabel) console.warn(warnLabel, err);
+      return false;
+    }
+  }
+
   // fallback is a factory so each call gets a fresh value. Missing, failing,
   // and isValid-rejected values all return fallback() without warning; only a
   // read or parse error logs warnLabel.
@@ -1195,6 +1206,7 @@
   window.getClosestSizeOption = getClosestSizeOption;
   window.syncSizeChoiceButtons = syncSizeChoiceButtons;
   window.readDefaultOnFlag = readDefaultOnFlag;
+  window.readOptInFlag = readOptInFlag;
   window.readStoredJson = readStoredJson;
   function translate(key, fallback, args) {
     return window.i18n ? window.i18n.t(key, args) : fallback;

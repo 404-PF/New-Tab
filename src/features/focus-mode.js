@@ -3,12 +3,7 @@
 let focusModeInitialized = false;
 
 function loadFocusMode() {
-  try {
-    return localStorage.getItem('focusMode') === 'true';
-  } catch (e) {
-    console.warn('Failed to read focusMode:', e);
-    return false;
-  }
+  return window.readOptInFlag('focusMode', 'Failed to read focusMode:');
 }
 
 function syncFocusModeLabel(indicator, enabled) {

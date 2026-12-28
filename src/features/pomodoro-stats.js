@@ -153,8 +153,7 @@
     }
   }
   function enabled() {
-    try { return localStorage.getItem('pomodoroStatsEnabled') === 'true'; }
-    catch (err) { console.warn('Failed to read pomodoro stats enabled:', err); return false; }
+    return window.readOptInFlag('pomodoroStatsEnabled', 'Failed to read pomodoro stats enabled:');
   }
   function showStatsSaveError() {
     const raw = window.i18n && typeof window.i18n.t === 'function'
@@ -463,7 +462,7 @@
   window.getPomodoroSessionsThisWeek = sessionsWeek;
   window.getPomodoroMinutesThisWeek = minutesWeek;
   window.getPomodoroHeatLevel = level;
-  window.loadPomodoroStatsEnabled = function () { return localStorage.getItem('pomodoroStatsEnabled') === 'true'; };
+  window.loadPomodoroStatsEnabled = enabled;
   /**
    * Average minutes per completed session across the 30-day window.
    * Unique to pomodoro stats — todo-stats tracks plain counts without durations.

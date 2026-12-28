@@ -1,7 +1,7 @@
 // simple-mode.js - Simple mode toggle functionality
 
 function loadSimpleMode() {
-  return localStorage.getItem('simpleMode') === 'true';
+  return window.readOptInFlag('simpleMode');
 }
 
 function applySimpleMode() {
