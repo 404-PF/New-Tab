@@ -1546,18 +1546,10 @@
     }
   }
 
-  function openTagPicker(noteId) {
-    closeTagPicker();
-    const note = notes.find(n => n.id === noteId);
-    if (!note) return;
-
-    const tagBtn = document.querySelector(`.note-tag-btn[data-id="${noteId}"]`);
-    if (!tagBtn) return;
-
+  function buildTagPicker(note, existingTags) {
     const picker = document.createElement('div');
     picker.className = 'note-tag-picker';
 
-    const existingTags = getUniqueTags();
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'note-tag-input';
@@ -1590,8 +1582,21 @@
     }
     picker.appendChild(actions);
 
+    return { picker, input };
+  }
+
+  function openTagPicker(noteId) {
+    closeTagPicker();
+    const note = notes.find(n => n.id === noteId);
+    if (!note) return;
+
+    const tagBtn = document.querySelector(`.note-tag-btn[data-id="${noteId}"]`);
+    if (!tagBtn) return;
+
     const tagWrapper = tagBtn.closest('.note-tag-wrapper');
     if (!tagWrapper) return;
+
+    const { picker, input } = buildTagPicker(note, getUniqueTags());
     const card = tagBtn.closest('.note-item');
     if (card) card.classList.add('tag-picker-open');
     tagWrapper.appendChild(picker);
