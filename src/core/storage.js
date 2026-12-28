@@ -415,6 +415,12 @@
     }
   }
 
+  function releasePendingWriteGeneration(key, generation) {
+    if (pendingWriteGenerations.get(key) === generation) {
+      pendingWriteGenerations.delete(key);
+    }
+  }
+
   function cleanupMutationGeneration(key, generation) {
     if (latestMutationGenerations.get(key) !== generation) {
       return;
@@ -659,9 +665,7 @@
       reconcileMutationGeneration(key, generation, previousGeneration);
     }
 
-    if (pendingWriteGenerations.get(key) === generation) {
-      pendingWriteGenerations.delete(key);
-    }
+    releasePendingWriteGeneration(key, generation);
     cleanupMutationGeneration(key, generation);
     finalizeClearOperations();
     flushWriteSettlementWaiters(key);
@@ -687,9 +691,7 @@
           return;
         }
 
-        if (pendingWriteGenerations.get(key) === generation) {
-          pendingWriteGenerations.delete(key);
-        }
+        releasePendingWriteGeneration(key, generation);
         cleanupMutationGeneration(key, generation);
         finalizeClearOperations();
         flushWriteSettlementWaiters(key);
@@ -739,9 +741,7 @@
       } catch (handlerError) {
         failureError = handlerError;
       } finally {
-        if (pendingWriteGenerations.get(key) === generation) {
-          pendingWriteGenerations.delete(key);
-        }
+        releasePendingWriteGeneration(key, generation);
         cleanupMutationGeneration(key, generation);
         finalizeClearOperations();
       }
@@ -753,9 +753,7 @@
       reconcileMutationGeneration(key, generation, previousGeneration);
       return false;
     }).finally(() => {
-      if (pendingWriteGenerations.get(key) === generation) {
-        pendingWriteGenerations.delete(key);
-      }
+      releasePendingWriteGeneration(key, generation);
       cleanupMutationGeneration(key, generation);
       finalizeClearOperations();
     });
@@ -908,9 +906,7 @@
         }
       }
 
-      if (pendingWriteGenerations.get(key) === generation) {
-        pendingWriteGenerations.delete(key);
-      }
+      releasePendingWriteGeneration(key, generation);
       finalizeClearOperations();
     };
 
