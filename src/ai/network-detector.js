@@ -16,9 +16,6 @@ const NetworkDetector = (function() {
     }
     initialized = true;
 
-    // Set initial state
-    isOnline = navigator.onLine;
-    
     // Listen for browser online/offline events
     window.addEventListener('online', () => handleOnlineStatusChange(true));
     window.addEventListener('offline', () => handleOnlineStatusChange(false));
@@ -38,14 +35,11 @@ const NetworkDetector = (function() {
 
   /**
    * Get current network status
-   * @returns {Object} Status object with isOnline and apiAvailable
+   * @returns {Object} Status object with isOnline and isOffline
    */
   function getStatus() {
-    // Always return online - actual API availability is determined by request responses
-    // We don't pre-check API health to avoid blocking or false negatives
     return {
       isOnline: isOnline,
-      apiAvailable: true,
       isOffline: !isOnline
     };
   }
