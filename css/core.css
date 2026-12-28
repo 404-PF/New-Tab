@@ -2769,9 +2769,14 @@ body.light-theme .preview-icon.light {
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
   opacity: 0.8;
+}
+
+body.light-theme .app-icon.folder-icon .folder-subgrid .folder-sub-more {
+  color: #333;
 }
 
 .app-icon.folder-icon .icon {

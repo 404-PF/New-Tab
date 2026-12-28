@@ -65,7 +65,8 @@
     const shown = overflow ? apps.slice(0, FOLDER_SUBGRID_SLOTS - 1) : apps;
     const icons = shown.map(app => {
       const safeIconUrl = window.getAppIconSrc(app);
-      return `<img src="${escapeHtml(safeIconUrl || '')}" alt="" class="folder-sub-icon" data-app-icon>`;
+      const builtInClass = isBuiltInApp(app) ? ' default-app-icon' : '';
+      return `<img src="${escapeHtml(safeIconUrl || '')}" alt="" class="folder-sub-icon${builtInClass}" loading="lazy" data-app-icon>`;
     }).join('');
     const more = overflow ? `<span class="folder-sub-more">+${apps.length - shown.length}</span>` : '';
     return `<div class="folder-subgrid">${icons}${more}</div>`;
