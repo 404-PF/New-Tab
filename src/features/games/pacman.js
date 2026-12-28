@@ -194,9 +194,7 @@
     return { x: Math.round(ent.x), y: Math.round(ent.y) };
   }
 
-  function isFiniteNumber(value) {
-    return typeof value === 'number' && Number.isFinite(value);
-  }
+  const { isFiniteNumber } = window.gamesHelpers;
 
   function isValidDirection(dir) {
     return DIRS.indexOf(dir) !== -1;

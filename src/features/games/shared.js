@@ -60,6 +60,10 @@
     return perf && typeof perf.now === 'function' ? perf.now() : Date.now();
   };
 
+  window.gamesHelpers.isFiniteNumber = function (value) {
+    return typeof value === 'number' && Number.isFinite(value);
+  };
+
   // True when a key event targets a text field, so games ignore the key.
   window.gamesHelpers.isEditableTarget = function (target) {
     if (!target) return false;
