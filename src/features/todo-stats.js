@@ -245,8 +245,12 @@
     paintStatsPanel(stats);
   }
 
-  function isStatsEnabled() {
+  function loadTodoStatsEnabled() {
     return window.readOptInFlag('todoStatsEnabled');
+  }
+
+  function isStatsEnabled() {
+    return loadTodoStatsEnabled();
   }
 
   function applyStatsVisibility() {
@@ -337,7 +341,7 @@
   window.clearTodoStats = clearStats;
   window.applyTodoStatsVisibility = applyStatsVisibility;
   window.renderTodoStats = renderStats;
-  window.loadTodoStatsEnabled = isStatsEnabled;
+  window.loadTodoStatsEnabled = loadTodoStatsEnabled;
   window.getCompletedToday = getCompletedToday;
   window.getCompletedThisWeek = getCompletedThisWeek;
   window.getTodoStatsTotal = getTodoStatsTotal;

@@ -25,10 +25,6 @@
     return Number.isNaN(num) ? 30 : num;
   }
 
-  function loadTodoStatsEnabled() {
-    return window.readOptInFlag('todoStatsEnabled');
-  }
-
   // ===================== Apply helpers =====================
 
   function applyTodoEnabled() {
@@ -61,7 +57,7 @@
   }
 
   function applyTodoStatsEnabled() {
-    const enabled = loadTodoStatsEnabled();
+    const enabled = window.loadTodoStatsEnabled();
     const setting = document.getElementById('todo-stats-enabled-setting');
     if (setting) setting.checked = enabled;
     if (window.applyTodoStatsVisibility) window.applyTodoStatsVisibility();
@@ -217,7 +213,7 @@
     }
     if (key === 'todoStatsEnabled') {
       const checkbox = document.getElementById('todo-stats-enabled-setting');
-      return Boolean(checkbox) && checkbox.checked !== loadTodoStatsEnabled();
+      return Boolean(checkbox) && checkbox.checked !== window.loadTodoStatsEnabled();
     }
     return false;
   }
