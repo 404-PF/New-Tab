@@ -602,12 +602,7 @@
       return;
     }
 
-    let current = false;
-    try {
-      current = localStorage.getItem('focusMode') === 'true';
-    } catch (e) {
-      console.warn('Failed to read focusMode:', e);
-    }
+    const current = window.readOptInFlag('focusMode', 'Failed to read focusMode:');
     const persisted = persistToggleOrFallback('focusMode', current ? 'false' : 'true');
 
     if (typeof window.applyFocusMode === 'function') {
