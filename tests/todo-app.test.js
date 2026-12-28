@@ -40,6 +40,7 @@ beforeAll(() => {
   document.body.appendChild(pageParent);
 
   injectScript('src/core/utils.js');
+  injectScript('src/features/todo-stats.js');
   injectScript('src/features/todo-app.js');
 });
 
