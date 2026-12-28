@@ -574,6 +574,36 @@ function applyTodoCompletionToStats(rawStats, todoId, now) {
   return stats;
 }
 
+// Applies the completion mutation to one todo for markTodoDoneFromNotification.
+// `state` persists across retry attempts: seededAnchorDay is the monthly anchor
+// derived from the still-unclamped due date, advancedDueDate/hasAdvanced track
+// whether the recurrence advance already ran. Returns true when the todo changed.
+function applyNotificationCompletion(todo, state) {
+  if (RECURRENCE_VALUES.includes(todo.recurrence)) {
+    if (todo.recurrence === 'monthly' && !isValidRecurrenceAnchorDay(todo.recurrenceAnchorDay)) {
+      if (state.seededAnchorDay === null) {
+        const parsedDue = parseDueDate(todo.dueDate);
+        state.seededAnchorDay = parsedDue ? parsedDue.getDate() : new Date().getDate();
+      }
+      todo.recurrenceAnchorDay = state.seededAnchorDay;
+    }
+    if (!state.hasAdvanced || todo.dueDate !== state.advancedDueDate) {
+      state.advancedDueDate = advanceDueDate(todo.dueDate, todo.recurrence, todo.recurrenceAnchorDay);
+      state.hasAdvanced = true;
+      todo.dueDate = state.advancedDueDate;
+    }
+    todo.completed = false;
+    todo.completedAt = null;
+    if (Array.isArray(todo.subtasks)) {
+      todo.subtasks = todo.subtasks.map((sub) => ({ ...sub, checked: false }));
+    }
+  } else {
+    todo.completed = true;
+    todo.completedAt = new Date().toISOString();
+  }
+  return true;
+}
+
 // Mark a todo done from its reminder notification (button 0, #1233).
 // Non-recurring todos are completed outright (same shape as toggleTodo in the
 // page); recurring todos advance dueDate instead so they recur rather than
@@ -598,13 +628,11 @@ async function markTodoDoneFromNotification(todoId) {
   // Track "we already advanced" separately from the cached value: a recurring
   // todo may legitimately have a null dueDate, which must not be mistaken for
   // the uninitialized sentinel and skip its first advance.
-  let advancedDueDate = null;
-  let hasAdvanced = false;
+  // hasAdvanced is tracked separately from advancedDueDate: a recurring todo may
+  // legitimately have a null dueDate, which must not be mistaken for the
+  // uninitialized sentinel and skip its first advance.
+  const completionState = { seededAnchorDay: null, advancedDueDate: null, hasAdvanced: false };
   let completedNow = false;
-  // Monthly anchor derived from the still-unclamped due date. Reused on retries
-  // so a page snapshot that already holds the advanced (clamped) date is never
-  // re-anchored from it (mirror of ensureMonthlyRecurrenceAnchor in todo.js).
-  let seededAnchorDay = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     // Read the list and stats right before mutating so the write is built from
     // the freshest state, not the snapshot taken before the earlier awaits.
@@ -614,29 +642,7 @@ async function markTodoDoneFromNotification(todoId) {
     let warnedChanged = false;
     if (Array.isArray(todos)) {
       const todo = todos.find((t) => t && t.id === todoId && !t.completed);
-      if (todo) {
-        if (RECURRENCE_VALUES.includes(todo.recurrence)) {
-          if (todo.recurrence === 'monthly' && !isValidRecurrenceAnchorDay(todo.recurrenceAnchorDay)) {
-            if (seededAnchorDay === null) {
-              const parsedDue = parseDueDate(todo.dueDate);
-              seededAnchorDay = parsedDue ? parsedDue.getDate() : new Date().getDate();
-            }
-            todo.recurrenceAnchorDay = seededAnchorDay;
-          }
-          if (!hasAdvanced || todo.dueDate !== advancedDueDate) {
-            advancedDueDate = advanceDueDate(todo.dueDate, todo.recurrence, todo.recurrenceAnchorDay);
-            hasAdvanced = true;
-            todo.dueDate = advancedDueDate;
-          }
-          todo.completed = false;
-          todo.completedAt = null;
-          if (Array.isArray(todo.subtasks)) {
-            todo.subtasks = todo.subtasks.map((sub) => ({ ...sub, checked: false }));
-          }
-        } else {
-          todo.completed = true;
-          todo.completedAt = new Date().toISOString();
-        }
+      if (todo && applyNotificationCompletion(todo, completionState)) {
         completedNow = true;
         todosChanged = true;
       }
