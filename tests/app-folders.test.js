@@ -286,6 +286,40 @@ describe('AppFolders UI', () => {
   });
 
   describe('buildStackedPreviewHtml', () => {
+    const withDefaultApps = (count, run) => {
+      const original = window.defaultApps;
+      window.defaultApps = Array.from({ length: count }, (_, i) => ({
+        id: `app-${i}`, name: `App ${i}`, url: '#', icon: 'settings.svg', className: 'default-app'
+      }));
+      try {
+        run();
+      } finally {
+        window.defaultApps = original;
+      }
+    };
+
+    it('renders a sub-grid of up to nine child icons with a +N overflow cell (#1857)', () => {
+      withDefaultApps(11, () => {
+        const folder = { id: 'f3', name: 'Big', apps: Array.from({ length: 11 }, (_, i) => `app-${i}`) };
+        const wrap = document.createElement('div');
+        wrap.innerHTML = window.AppFolders.buildStackedPreviewHtml(folder);
+
+        expect(wrap.querySelectorAll('.folder-subgrid .folder-sub-icon').length).toBe(8);
+        expect(wrap.querySelector('.folder-sub-more').textContent).toBe('+3');
+      });
+    });
+
+    it('omits the overflow cell when all children fit the sub-grid (#1857)', () => {
+      withDefaultApps(2, () => {
+        const folder = { id: 'f4', name: 'Small', apps: ['app-0', 'app-1'] };
+        const wrap = document.createElement('div');
+        wrap.innerHTML = window.AppFolders.buildStackedPreviewHtml(folder);
+
+        expect(wrap.querySelectorAll('.folder-sub-icon').length).toBe(2);
+        expect(wrap.querySelector('.folder-sub-more')).toBeNull();
+      });
+    });
+
     it('returns empty folder icon when no apps', () => {
       const folder = { id: 'f1', name: 'Empty', apps: [] };
       const html = window.AppFolders.buildStackedPreviewHtml(folder);

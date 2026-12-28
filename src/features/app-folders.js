@@ -4,6 +4,7 @@
   let currentFolderId = null;
   let moveToFolderAppId = null;
   const escapeHtml = window.escapeHtml;
+  const FOLDER_SUBGRID_SLOTS = 9;
 
   function getFolders() {
     return window.AppGridState.getFolders();
@@ -53,7 +54,22 @@
 
     const badge = count > 3 ? `<span class="folder-count-badge">+${count - 3}</span>` : '';
 
-    return `<div class="icon folder-icon-preview" style="position:relative;overflow:hidden">${previews}${badge}</div>`;
+    return `<div class="icon folder-icon-preview" style="position:relative;overflow:hidden">${previews}${badge}${buildSubGridHtml(apps)}</div>`;
+  }
+
+  // Shown instead of the stacked preview when the folder tile spans more than
+  // one cell (see .app-icon.folder-icon.is-sized). The last slot becomes a
+  // "+N" cell when apps overflow, and clicking the tile opens the popup.
+  function buildSubGridHtml(apps) {
+    const overflow = apps.length > FOLDER_SUBGRID_SLOTS;
+    const shown = overflow ? apps.slice(0, FOLDER_SUBGRID_SLOTS - 1) : apps;
+    const icons = shown.map(app => {
+      const safeIconUrl = window.getAppIconSrc(app);
+      const builtInClass = isBuiltInApp(app) ? ' default-app-icon' : '';
+      return `<img src="${escapeHtml(safeIconUrl || '')}" alt="" class="folder-sub-icon${builtInClass}" loading="lazy" data-app-icon>`;
+    }).join('');
+    const more = overflow ? `<span class="folder-sub-more">+${apps.length - shown.length}</span>` : '';
+    return `<div class="folder-subgrid">${icons}${more}</div>`;
   }
 
   function createFolderIconElement(folder) {

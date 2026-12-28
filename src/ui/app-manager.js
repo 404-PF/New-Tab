@@ -159,6 +159,9 @@ function applyGridPlacement() {
       child.style.display = tile && hasContent ? '' : 'none';
       if (tile) compactObserver?.observe(child);
     }
+    if (child.classList.contains('folder-icon')) {
+      child.classList.toggle('is-sized', Boolean(tile && (tile.w > 1 || tile.h > 1)));
+    }
     if (tile && !child.querySelector('.app-resize-handle')) {
       const handle = document.createElement('span');
       handle.className = 'app-resize-handle';
