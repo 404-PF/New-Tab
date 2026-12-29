@@ -304,12 +304,15 @@
         // aggregate `progress_total` event already accounts for every file,
         // so prefer it outright and only average per-file progress while no
         // aggregate value has arrived yet.
-        if (info && info.status === 'progress_total' && typeof info.progress === 'number') {
-          aggregateProgress = Math.min(1, Math.max(0, info.progress / 100));
-        } else if (info && typeof info.file === 'string' && typeof info.progress === 'number') {
-          fileProgress.set(info.file, Math.min(1, Math.max(0, info.progress / 100)));
-        } else if (info && typeof info.progress === 'number') {
-          aggregateProgress = Math.min(1, Math.max(0, info.progress / 100));
+        if (info && typeof info.progress === 'number') {
+          const pct = Math.min(1, Math.max(0, info.progress / 100));
+          if (info.status === 'progress_total') {
+            aggregateProgress = pct;
+          } else if (typeof info.file === 'string') {
+            fileProgress.set(info.file, pct);
+          } else {
+            aggregateProgress = pct;
+          }
         }
         let overall;
         if (aggregateProgress !== null) {
