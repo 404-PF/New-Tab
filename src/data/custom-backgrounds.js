@@ -794,16 +794,6 @@
 
   // --- Custom confirm dialog ---
 
-  // Resolves the key through window.i18n.t, falling back to the English
-  // literal when the translation is missing or echoes the key.
-  function translate(key, fallback) {
-    if (window.i18n && typeof window.i18n.t === 'function') {
-      const translated = window.i18n.t(key);
-      if (translated && translated !== key) return translated;
-    }
-    return fallback;
-  }
-
   // Escape hook for MODAL_DEFINITIONS (accessibility.js) and MODAL_SELECTORS
   // (shortcuts.js). resolve() lives inside showConfirmDialog's Promise, so
   // those registries route their close through here instead of calling
@@ -867,12 +857,12 @@
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
       cancelBtn.className = 'bg-confirm-cancel';
-      cancelBtn.textContent = translate('cancel', 'Cancel');
+      cancelBtn.textContent = window.translateOrFallback('cancel', 'Cancel');
 
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'bg-confirm-delete';
-      deleteBtn.textContent = translate('delete', 'Delete');
+      deleteBtn.textContent = window.translateOrFallback('delete', 'Delete');
 
       actions.appendChild(cancelBtn);
       actions.appendChild(deleteBtn);
@@ -916,8 +906,8 @@
     if (!bgId) return;
 
     showConfirmDialog(
-      translate('customBackgroundDeleteConfirmTitle', 'Delete Background'),
-      translate('customBackgroundDeleteConfirmMessage', 'This custom background will be permanently removed.')
+      window.translateOrFallback('customBackgroundDeleteConfirmTitle', 'Delete Background'),
+      window.translateOrFallback('customBackgroundDeleteConfirmMessage', 'This custom background will be permanently removed.')
     ).then(function (confirmed) {
       if (!confirmed) return;
 

@@ -310,9 +310,18 @@ if (!globalThis.window) {
   });
 }
 
-// Same contract as translate() in src/core/utils.js, for specs that load feature scripts alone.
+// Same contract as translate() and translateOrFallback() in src/core/utils.js, for specs that load feature scripts alone.
 if (!globalThis.window.translate) {
   globalThis.window.translate = (key, fallback, args) => (globalThis.window.i18n ? globalThis.window.i18n.t(key, args) : fallback);
+}
+if (!globalThis.window.translateOrFallback) {
+  globalThis.window.translateOrFallback = (key, fallback, replacements) => {
+    if (globalThis.window.i18n && typeof globalThis.window.i18n.t === 'function') {
+      const translated = globalThis.window.i18n.t(key, replacements);
+      if (translated && translated !== key) return translated;
+    }
+    return fallback || key;
+  };
 }
 
 const mockLanguages = [
