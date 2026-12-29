@@ -516,6 +516,27 @@ describe('2048 touch restart on game over (#1902)', () => {
     game.destroy();
     container.remove();
   });
+
+  it('does not restart when a second finger joins a tap before release', async () => {
+    const { container, game, board } = await finishRun();
+    const fingers = [
+      { identifier: 1, clientX: 100, clientY: 100 },
+      { identifier: 2, clientX: 200, clientY: 200 }
+    ];
+    const event = (type, touches, changed) => {
+      const ev = new Event(type, { bubbles: true });
+      Object.defineProperty(ev, 'touches', { value: touches });
+      Object.defineProperty(ev, 'changedTouches', { value: changed });
+      return ev;
+    };
+    board.dispatchEvent(event('touchstart', [fingers[0]], [fingers[0]]));
+    board.dispatchEvent(event('touchstart', fingers, [fingers[1]]));
+    board.dispatchEvent(event('touchend', [fingers[1]], [fingers[0]]));
+    board.dispatchEvent(event('touchend', [], [fingers[1]]));
+    expect(container.querySelector('.games-2048-overlay')).not.toBeNull();
+    game.destroy();
+    container.remove();
+  });
 });
 
 describe('2048 responsive input (#876)', () => {

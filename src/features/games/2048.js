@@ -163,7 +163,7 @@
       window.gamesHelpers?.renderDOMOverlay?.(boardEl, {
         className: 'games-2048-overlay',
         text: won ? (t('gamesYouWin') || 'You Win!') : (t('gamesGameOver') || 'Game Over'),
-        sub: (t('gamesPressSpace') || 'Press Space to restart')
+        sub: window.translateOrFallback('gamesPressSpaceOrTap', 'Press Space or tap to restart')
       });
     } else if (boardEl) {
       const prev = boardEl.querySelector('.games-2048-overlay');
@@ -359,18 +359,31 @@
 
   let touchStartX = 0;
   let touchStartY = 0;
+  // Identifier of the single touch that began the gesture; null when the gesture
+  // started with several fingers or another finger joined it.
+  let gestureTouchId = null;
 
   function handleTouchStart(e) {
-    if (e.touches.length === 1) {
-      touchStartX = e.touches[0].clientX;
-      touchStartY = e.touches[0].clientY;
+    if (e.touches.length !== 1) {
+      gestureTouchId = null;
+      return;
     }
+    const touch = e.touches[0];
+    gestureTouchId = touch.identifier;
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
   }
 
   function handleTouchEnd(e) {
-    if (!e.changedTouches || e.changedTouches.length !== 1) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
+    const id = gestureTouchId;
+    gestureTouchId = null;
+    if (id === null) return;
+    // Another finger is still down, so this is not a finished single-finger gesture.
+    if (e.touches && e.touches.length > 0) return;
+    const ended = e.changedTouches && Array.from(e.changedTouches).find(t => t.identifier === id);
+    if (!ended) return;
+    const dx = ended.clientX - touchStartX;
+    const dy = ended.clientY - touchStartY;
     const absDx = Math.abs(dx);
     const absDy = Math.abs(dy);
     const isTap = Math.max(absDx, absDy) < 30;
