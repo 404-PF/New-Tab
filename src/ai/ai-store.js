@@ -143,9 +143,12 @@ const AIStore = (function() {
 
   /** Delegates persisted conversation validation to the shared validator. */
   function isValidConversation(conversation) {
-    const validator = window.isValidConversation;
-    if (typeof validator !== 'function') return false;
-    return validator(conversation);
+    if (!isConversationValidatorAvailable()) return false;
+    return window.isValidConversation(conversation);
+  }
+
+  function isConversationValidatorAvailable() {
+    return typeof window.isValidConversation === 'function';
   }
 
   /** Applies the fresh in-memory conversation immediately so the UI can render,
@@ -325,7 +328,7 @@ const AIStore = (function() {
       stored = window.readRawStoredItem(STORAGE_KEYS.conversations);
       const conversations = stored ? JSON.parse(stored) : [];
 
-      if (typeof window.isValidConversation !== 'function') {
+      if (!isConversationValidatorAvailable()) {
         console.warn('AI conversation validator is unavailable; preserving stored conversations');
         return;
       }
@@ -334,7 +337,7 @@ const AIStore = (function() {
         return recoverConversations(stored);
       }
 
-      const valid = conversations.filter((conversation) => window.isValidConversation(conversation));
+      const valid = conversations.filter(isValidConversation);
       const rejectedCount = conversations.length - valid.length;
 
       if (rejectedCount > 0 && valid.length === 0) {
@@ -412,7 +415,7 @@ const AIStore = (function() {
       return false;
     }
 
-    if (typeof window.isValidConversation !== 'function') {
+    if (!isConversationValidatorAvailable()) {
       console.warn('AI conversation validator is unavailable; ignoring external conversations');
       return false;
     }
@@ -638,7 +641,7 @@ const AIStore = (function() {
    *  when the value is absent/invalid and the local snapshot must be written
    *  as-is (#948). */
   function parsePersistedConversations(persistedValue) {
-    if (!persistedValue || typeof window.isValidConversation !== 'function') {
+    if (!persistedValue || !isConversationValidatorAvailable()) {
       return null;
     }
 
