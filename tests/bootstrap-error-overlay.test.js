@@ -1,19 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { injectScript } from './helpers/inject-script.js';
+import { waitFor } from './helpers/wait-for.js';
 
 // bootstrap.js is an IIFE that must run in an isolated JSDOM with controlled
 // script loading. This is the same pattern used by bootstrap-timeout.test.js.
-
-async function waitFor(predicate, timeout = 2000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    const result = predicate();
-    if (result) return result;
-    await new Promise(r => setTimeout(r, 10));
-  }
-  return predicate();
-}
 
 describe('bootstrap error overlay', () => {
   function createTestDom(scriptOverrides, includeI18n = false) {
