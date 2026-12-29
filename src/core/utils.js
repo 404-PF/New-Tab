@@ -1213,6 +1213,15 @@
     return window.i18n ? window.i18n.t(key, args) : fallback;
   }
 
+  // Returns the translation only when it exists and differs from the key.
+  function translateOrFallback(key, fallback, replacements) {
+    if (window.i18n && typeof window.i18n.t === 'function') {
+      const translated = window.i18n.t(key, replacements);
+      if (translated && translated !== key) return translated;
+    }
+    return fallback || key;
+  }
+
   // toast.js may fail to load, so the reporter is resolved through window.
   // Returns false when it is unavailable so callers can fall back to a log.
   function reportFeatureToggleSaveError() {
@@ -1275,6 +1284,7 @@
   window.reportFeatureToggleSaveError = reportFeatureToggleSaveError;
   window.translateValidationMessage = translateValidationMessage;
   window.translate = translate;
+  window.translateOrFallback = translateOrFallback;
   window.persistSetting = persistSetting;
   window.panelTextDesynced = panelTextDesynced;
   window.themeDesynced = themeDesynced;

@@ -94,12 +94,6 @@
     return next;
   }
 
-  function t(key, fallback) {
-    if (!window.i18n || typeof window.i18n.t !== 'function') return fallback;
-    const translated = window.i18n.t(key);
-    return translated && translated !== key ? translated : fallback;
-  }
-
   function getActiveElapsedMs(state, now) {
     return state.activeElapsedVisibleMs + (
       !document.hidden && typeof state.activeLastVisibleAt === 'number'
@@ -158,7 +152,7 @@
     const title = document.createElement('h3');
     title.className = 'eye-care-reminder-title';
     title.setAttribute('data-i18n', 'eyeCareReminderTitle');
-    title.textContent = t('eyeCareReminderTitle', 'Eye-care break');
+    title.textContent = window.translateOrFallback('eyeCareReminderTitle', 'Eye-care break');
 
     statusEl = document.createElement('p');
     statusEl.className = 'eye-care-reminder-text';
@@ -170,14 +164,14 @@
     skipButtonEl.type = 'button';
     skipButtonEl.className = 'eye-care-reminder-btn eye-care-reminder-btn-secondary';
     skipButtonEl.setAttribute('data-i18n', 'eyeCareReminderSkip');
-    skipButtonEl.textContent = t('eyeCareReminderSkip', 'Skip');
+    skipButtonEl.textContent = window.translateOrFallback('eyeCareReminderSkip', 'Skip');
     skipButtonEl.addEventListener('click', dismissReminder);
 
     doneButtonEl = document.createElement('button');
     doneButtonEl.type = 'button';
     doneButtonEl.className = 'eye-care-reminder-btn eye-care-reminder-btn-primary';
     doneButtonEl.setAttribute('data-i18n', 'eyeCareReminderDone');
-    doneButtonEl.textContent = t('eyeCareReminderDone', 'Done');
+    doneButtonEl.textContent = window.translateOrFallback('eyeCareReminderDone', 'Done');
     doneButtonEl.hidden = true;
     doneButtonEl.addEventListener('click', dismissReminder);
 
@@ -198,12 +192,12 @@
     if (!statusEl || !progressEl || !skipButtonEl || !doneButtonEl) return;
 
     if (remainingSeconds > 0) {
-      statusEl.textContent = t('eyeCareReminderCountdown', 'Look at something 20 feet away for 20 seconds')
+      statusEl.textContent = window.translateOrFallback('eyeCareReminderCountdown', 'Look at something 20 feet away for 20 seconds')
         + ' (' + remainingSeconds + 's)';
       skipButtonEl.hidden = false;
       doneButtonEl.hidden = true;
     } else {
-      statusEl.textContent = t('eyeCareReminderFinished', 'Break complete. Ready when you are.');
+      statusEl.textContent = window.translateOrFallback('eyeCareReminderFinished', 'Break complete. Ready when you are.');
       skipButtonEl.hidden = true;
       doneButtonEl.hidden = false;
     }
@@ -284,8 +278,8 @@
     Promise.resolve(chrome.notifications.create('eye-care-reminder', {
       type: 'basic',
       iconUrl: 'icons/icon128.png',
-      title: t('eyeCareReminderTitle', 'Eye-care break'),
-      message: t('eyeCareReminderNotificationBody', 'Look at something 20 feet away for 20 seconds.')
+      title: window.translateOrFallback('eyeCareReminderTitle', 'Eye-care break'),
+      message: window.translateOrFallback('eyeCareReminderNotificationBody', 'Look at something 20 feet away for 20 seconds.')
     })).catch(function (error) {
       console.warn('Failed to create eye-care reminder notification:', error);
     });

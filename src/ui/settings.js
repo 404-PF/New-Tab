@@ -2761,14 +2761,6 @@ function initCustomSearchProvidersSettings() {
 
   if (!nameInput || !urlInput || !addBtn || !listEl) return;
 
-  function t(key, fallback, replacements) {
-    if (window.i18n && typeof window.i18n.t === 'function') {
-        const val = window.i18n.t(key, replacements);
-      if (val && val !== key) return val;
-    }
-    return fallback || key;
-  }
-
   function showFeedback(message, type) {
     if (!feedbackEl) return;
     feedbackEl.textContent = message || '';
@@ -2803,8 +2795,8 @@ function initCustomSearchProvidersSettings() {
     removeBtn.type = 'button';
     removeBtn.className = 'custom-search-provider-remove';
     removeBtn.dataset.providerId = provider.id;
-    removeBtn.setAttribute('aria-label', t('searchProviderRemoveLabel', 'Remove ' + provider.name, { name: provider.name }));
-    removeBtn.title = t('searchProviderRemove', 'Remove');
+    removeBtn.setAttribute('aria-label', window.translateOrFallback('searchProviderRemoveLabel', 'Remove ' + provider.name, { name: provider.name }));
+    removeBtn.title = window.translateOrFallback('searchProviderRemove', 'Remove');
     removeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
 
     item.appendChild(info);
@@ -2879,7 +2871,7 @@ function initCustomSearchProvidersSettings() {
   }
 
   function reportSaveError() {
-    showFeedback(t('searchProviderSaveError', SEARCH_PROVIDER_SAVE_ERROR_FALLBACK), 'error');
+    showFeedback(window.translateOrFallback('searchProviderSaveError', SEARCH_PROVIDER_SAVE_ERROR_FALLBACK), 'error');
     renderCustomProvidersList();
   }
 
@@ -2887,10 +2879,10 @@ function initCustomSearchProvidersSettings() {
   // selects the suggestions URL instead of the main URL.
   function reportInvalidUrls(blameSuggestions) {
     if (blameSuggestions) {
-      showFeedback(t('searchProviderInvalidSuggestionsUrl', 'Enter a valid suggestions URL with {query} and http(s).'), 'error');
+      showFeedback(window.translateOrFallback('searchProviderInvalidSuggestionsUrl', 'Enter a valid suggestions URL with {query} and http(s).'), 'error');
       if (suggestionsUrlInput) suggestionsUrlInput.focus();
     } else {
-      showFeedback(t('searchProviderInvalidUrl', 'Enter a valid URL with {query} and http(s).'), 'error');
+      showFeedback(window.translateOrFallback('searchProviderInvalidUrl', 'Enter a valid URL with {query} and http(s).'), 'error');
       urlInput.focus();
     }
   }
@@ -2903,7 +2895,7 @@ function initCustomSearchProvidersSettings() {
     const suggestionsUrl = suggestionsUrlInput ? suggestionsUrlInput.value.trim() : '';
 
     if (!name) {
-      showFeedback(t('searchProviderInvalidName', 'Enter a name for the search provider.'), 'error');
+      showFeedback(window.translateOrFallback('searchProviderInvalidName', 'Enter a name for the search provider.'), 'error');
       nameInput.focus();
       return;
     }
@@ -2919,7 +2911,7 @@ function initCustomSearchProvidersSettings() {
     }
 
     if (typeof window.addCustomProvider !== 'function') {
-      showFeedback(t('searchProviderUnavailable', 'Provider API unavailable.'), 'error');
+      showFeedback(window.translateOrFallback('searchProviderUnavailable', 'Provider API unavailable.'), 'error');
       return;
     }
 
