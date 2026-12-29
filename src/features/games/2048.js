@@ -368,17 +368,20 @@
   }
 
   function handleTouchEnd(e) {
-    if (gameOver) {
-      if (e.changedTouches && e.changedTouches.length > 0) resetGame();
-      return;
-    }
-    if (!started) return;
-    if (e.changedTouches.length !== 1) return;
+    if (!e.changedTouches || e.changedTouches.length !== 1) return;
     const dx = e.changedTouches[0].clientX - touchStartX;
     const dy = e.changedTouches[0].clientY - touchStartY;
     const absDx = Math.abs(dx);
     const absDy = Math.abs(dy);
-    if (Math.max(absDx, absDy) < 30) return;
+    const isTap = Math.max(absDx, absDy) < 30;
+
+    if (gameOver) {
+      // Only a deliberate tap restarts; swipes and stray touches keep the final board.
+      if (isTap) resetGame();
+      return;
+    }
+    if (!started) return;
+    if (isTap) return;
 
     if (absDx > absDy) {
       queueMove(dx > 0 ? 'right' : 'left');
