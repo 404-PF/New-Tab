@@ -61,6 +61,8 @@
     'thunderstorm': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="currentColor" opacity="0.2"/><path d="M13 16l-4 4h3l-1 4 5-5h-3l2-3"/></svg>'
   };
 
+  const UNKNOWN_WEATHER_INFO = { type: 'clear', labelEn: 'Unknown', labelZh: '未知', labelJa: '不明', labelKo: '알 수 없음', labelEs: 'Desconocido', labelFr: 'Inconnu', labelDe: 'Unbekannt', labelPt: 'Desconhecido', labelRu: 'Неизвестно' };
+
   function celsiusToFahrenheit(c) {
     return Math.round((c * 9 / 5) + 32);
   }
@@ -96,17 +98,15 @@
   // when the temperature unit preference is Fahrenheit so the unit follows
   // the same toggle as the temperatures (issue #1094).
   function getWindSpeed(kmh, unit) {
-    if (unit === 'fahrenheit') {
-      return Math.round(kmh / 1.609344) + ' ' + getWindUnit(unit);
-    }
-    return Math.round(kmh) + ' ' + getWindUnit(unit);
+    const speed = unit === 'fahrenheit' ? kmh / 1.609344 : kmh;
+    return Math.round(speed) + ' ' + getWindUnit(unit);
   }
 
   // Map a WMO weather code to its condition info (icon type + localized labels)
   function getWeatherInfo(code) {
     const info = WEATHER_CODES[code];
     if (!info) {
-      return { type: 'clear', labelEn: 'Unknown', labelZh: '未知', labelJa: '不明', labelKo: '알 수 없음', labelEs: 'Desconocido', labelFr: 'Inconnu', labelDe: 'Unbekannt', labelPt: 'Desconhecido', labelRu: 'Неизвестно' };
+      return { ...UNKNOWN_WEATHER_INFO };
     }
     return info;
   }
