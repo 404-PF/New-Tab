@@ -16,6 +16,21 @@ if (typeof globalThis.cancelAnimationFrame === 'undefined') {
 }
 
 // ------------------------------------------------------------------
+// Native localStorage stand-in
+// Node 22+ defines a built-in globalThis.localStorage getter that returns
+// undefined without --localstorage-file. storage.js captures the native store
+// when it loads, so without this its mirror writes fail and clear() silently
+// restores old data between tests.
+// ------------------------------------------------------------------
+if (globalThis.localStorage === undefined && globalThis.jsdom?.window?.localStorage) {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    writable: true,
+    value: globalThis.jsdom.window.localStorage
+  });
+}
+
+// ------------------------------------------------------------------
 // chrome API mock
 // ------------------------------------------------------------------
 const createEvent = () => {
