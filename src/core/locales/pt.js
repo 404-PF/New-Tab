@@ -719,7 +719,7 @@ window.i18n.__registerLocale('pt', {
   aiSearchingWeb: 'Pesquisando na web…',
   aiGroundingFallback: 'A pesquisa na web está indisponível. Respondendo sem dados da web em tempo real.',
   // Games
-  ...createGamesTranslations(['Jogos', 'Ativar jogos', 'Jogar', 'Continuar', 'Guardado', 'Voltar', 'Pontuação', 'Recorde', 'Melhor número de jogadas', 'Jogadas', 'Tempo', 'Fim de jogo', 'Vitória!', 'Pausado', 'Pressione espaço para reiniciar', 'Nenhum jogo disponível', 'Jogos desativados. Ative nas configurações.', 'Cobra', 'A clássica cobrinha. Coma para crescer!', 'Setas ou WASD para mover, espaço para pausar', '2048', 'Junte blocos para chegar a 2048!', 'Setas ou WASD para juntar blocos', 'Jogo da Memória', 'Encontre os pares de cartas!', 'Vire as cartas para encontrar os pares']),
+  ...createGamesTranslations(['Jogos', 'Ativar jogos', 'Jogar', 'Continuar', 'Guardado', 'Voltar', 'Pontuação', 'Recorde', 'Melhor número de jogadas', 'Jogadas', 'Tempo', 'Fim de jogo', 'Vitória!', 'Pausado', 'Pressione espaço para reiniciar', 'Pressione espaço ou toque para reiniciar', 'Nenhum jogo disponível', 'Jogos desativados. Ative nas configurações.', 'Cobra', 'A clássica cobrinha. Coma para crescer!', 'Setas ou WASD para mover, espaço para pausar', '2048', 'Junte blocos para chegar a 2048!', 'Setas ou WASD para juntar blocos', 'Jogo da Memória', 'Encontre os pares de cartas!', 'Vire as cartas para encontrar os pares']),
   customBackgroundsLoadError: 'Não foi possível carregar os planos de fundo personalizados. Tente novamente.',
   customBackgroundLoadError: 'Não foi possível carregar o plano de fundo personalizado. Tente novamente.',
   customBackgroundDeleteError: 'Não foi possível excluir o plano de fundo personalizado. Tente novamente.',

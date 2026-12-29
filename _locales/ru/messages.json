@@ -618,6 +618,10 @@
     "message": "Нажмите пробел для перезапуска",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "Нажмите пробел или коснитесь для перезапуска",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "Готовы?",
     "description": "Ready-screen label"

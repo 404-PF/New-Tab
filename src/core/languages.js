@@ -16,6 +16,7 @@ const GAMES_TRANSLATION_KEYS = [
   'gamesYouWin',
   'gamesPaused',
   'gamesPressSpace',
+  'gamesPressSpaceOrTap',
   'gamesNoGames',
   'gamesDisabled',
   'gamesSnake',
@@ -872,7 +873,7 @@ const translations = {
     aiSearchingWeb: 'Searching the web…',
     aiGroundingFallback: 'Web search is unavailable. Answering without live web data.',
     // Games
-    ...createGamesTranslations(['Games', 'Enable games', 'Play', 'Continue', 'Saved', 'Back', 'Score', 'High Score', 'Best Moves', 'Moves', 'Time', 'Game Over', 'You Win!', 'Paused', 'Press Space to restart', 'No games available', 'Games are disabled. Enable them in Settings.', 'Snake', 'Classic snake game. Eat food to grow!', 'Arrow keys or WASD to move, Space to pause', '2048', 'Merge tiles to reach 2048!', 'Arrow keys or WASD to merge tiles', 'Memory Match', 'Find matching pairs of cards!', 'Flip cards to find matching pairs'])
+    ...createGamesTranslations(['Games', 'Enable games', 'Play', 'Continue', 'Saved', 'Back', 'Score', 'High Score', 'Best Moves', 'Moves', 'Time', 'Game Over', 'You Win!', 'Paused', 'Press Space to restart', 'Press Space or tap to restart', 'No games available', 'Games are disabled. Enable them in Settings.', 'Snake', 'Classic snake game. Eat food to grow!', 'Arrow keys or WASD to move, Space to pause', '2048', 'Merge tiles to reach 2048!', 'Arrow keys or WASD to merge tiles', 'Memory Match', 'Find matching pairs of cards!', 'Flip cards to find matching pairs'])
   }
 };
 

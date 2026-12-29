@@ -818,6 +818,10 @@
     "message": "Press Space to restart",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "Press Space or tap to restart",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "Ready?",
     "description": "Ready-screen label"

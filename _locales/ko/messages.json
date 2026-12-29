@@ -618,6 +618,10 @@
     "message": "스페이스바로 다시 시작",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "스페이스바를 누르거나 탭하여 다시 시작",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "준비됐나요?",
     "description": "Ready-screen label"
