@@ -7,6 +7,10 @@
 (function () {
   'use strict';
 
+  function clamp01(value) {
+    return Math.min(1, Math.max(0, value));
+  }
+
   const SEMANTIC_ENABLED_KEY = 'notesSemanticEnabled';
   const VENDOR_LOADER_SRC = 'vendor/embedding-loader.mjs';
   // Local files load in ms; the model download (minutes) reports through
@@ -93,7 +97,7 @@
   function setState(next, nextProgress, nextError) {
     status = next;
     if (typeof nextProgress === 'number') {
-      progress = Math.min(1, Math.max(0, nextProgress));
+      progress = clamp01(nextProgress);
     }
     errorMessage = typeof nextError === 'string' ? nextError : '';
     dispatchStatus();
@@ -305,7 +309,7 @@
         // so prefer it outright and only average per-file progress while no
         // aggregate value has arrived yet.
         if (info && typeof info.progress === 'number') {
-          const pct = Math.min(1, Math.max(0, info.progress / 100));
+          const pct = clamp01(info.progress / 100);
           if (info.status === 'progress_total') {
             aggregateProgress = pct;
           } else if (typeof info.file === 'string') {
