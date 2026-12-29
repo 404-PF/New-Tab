@@ -1,12 +1,6 @@
 import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
-
-const stubElement = (id, tag = 'div') => {
-  const el = document.createElement(tag);
-  el.id = id;
-  document.body.appendChild(el);
-  return el;
-};
+import { stubElement } from './helpers/ai-dom-stubs.js';
 
 beforeAll(() => {
   // DOM stubs required by AIRenderer / AIService initialization
