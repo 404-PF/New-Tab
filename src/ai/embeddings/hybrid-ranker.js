@@ -23,6 +23,10 @@
 (function () {
   'use strict';
 
+  function clamp01(value) {
+    return Math.min(1, Math.max(0, value));
+  }
+
   const DEFAULT_ALPHA = 0.35;
   // Scores map cosine [-1,1] to [0,1] before blending, so an item with zero
   // signal (keyword 0, cosine 0) still scores 0.325. Instruction-tuned
@@ -89,7 +93,7 @@
   }
 
   function hybridScore(keyword, cosine, alpha) {
-    const weight = Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : DEFAULT_ALPHA;
+    const weight = Number.isFinite(alpha) ? clamp01(alpha) : DEFAULT_ALPHA;
     const k = Number.isFinite(keyword) ? keyword : 0;
     const c = Number.isFinite(cosine) ? Math.min(1, Math.max(-1, cosine)) : 0;
     // Cosine maps [-1,1] -> [0,1] so unrelated items score ~0.5, not 0.
