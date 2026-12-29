@@ -1,30 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
-
-const stubElement = (id, tag = 'div') => {
-  const el = document.createElement(tag);
-  el.id = id;
-  document.body.appendChild(el);
-  return el;
-};
-
-const stubElements = () => {
-  stubElement('ai-chat-modal');
-  const container = stubElement('ai-chat-container');
-  container.scrollTo = () => {};
-  stubElement('ai-chat-input', 'textarea');
-  stubElement('ai-chat-send', 'button');
-  stubElement('ai-chat-stop', 'button');
-  stubElement('ai-chat-loading');
-  stubElement('ai-chat-error');
-  stubElement('ai-chat-title');
-  stubElement('ai-new-chat-btn', 'button');
-  stubElement('ai-topics-list');
-  stubElement('ai-topics-search-input', 'input');
-  stubElement('ai-topics-count');
-  stubElement('ai-confirm-dialog');
-  stubElement('ai-scroll-to-bottom', 'button');
-};
+import { stubElements } from './helpers/ai-dom-stubs.js';
 
 beforeAll(() => {
   stubElements();
