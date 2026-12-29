@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 import { makeMockIndexedDB } from './helpers/mock-indexeddb.js';
+import { createFlush } from './helpers/flush.js';
 
 // Issue #1386 review: app pruning must not run on every ranking pass, and
 // renames/folder moves must not leave stale vectors behind.
@@ -20,9 +21,7 @@ function makeService() {
   return service;
 }
 
-function flush() {
-  return new Promise((resolve) => setTimeout(resolve, 30));
-}
+const flush = createFlush({ delayMs: 30 });
 
 beforeAll(() => {
   injectScript('src/ai/embeddings/notes-vector-cache.js');

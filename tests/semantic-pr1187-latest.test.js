@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { flushMacrotasks as flush } from './helpers/flush.js';
 
 // PR #1187 latest human-review resolutions (Nov 13 batches):
 // - toggle-off preserves ready marker + Delete visible when disabled
@@ -66,13 +67,6 @@ beforeEach(() => {
   window.initNotes();
   window.initNotesSemanticSetting();
 });
-
-async function flush(n) {
-  await Promise.resolve();
-  for (let i = 0; i < n; i += 1) {
-    await new Promise(function (resolve) { setTimeout(resolve, 0); });
-  }
-}
 
 describe('PR #1187 latest review resolutions', () => {
   it('preserves the ready marker on toggle-off so Delete stays available', async () => {
