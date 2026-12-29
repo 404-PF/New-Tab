@@ -247,10 +247,10 @@
       const tzNow = formatNowWithTimezone(timezone);
       if (tzNow) return tzNow;
     }
-    const offsetNow = formatNowWithOffset(utcOffsetSeconds);
-    if (offsetNow) return offsetNow;
-    return null;
-  }  function parseHourlyTimeFallback(timeStr) {
+    return formatNowWithOffset(utcOffsetSeconds);
+  }
+
+  function parseHourlyTimeFallback(timeStr) {
     const sep = timeStr.indexOf('T');
     if (sep === -1) return new Date(Number.NaN);
     const datePart = timeStr.slice(0, sep);
