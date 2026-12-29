@@ -618,6 +618,10 @@
     "message": "Leertaste zum Neustarten",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "Zum Neustarten Leertaste drücken oder tippen",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "Bereit?",
     "description": "Ready-screen label"

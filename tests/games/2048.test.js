@@ -462,6 +462,83 @@ describe('2048 save validation round 2 (review #654)', () => {
   });
 });
 
+describe('2048 touch restart on game over (#1902)', () => {
+  // Full board whose only move is a left slide that ends the run: row 0 has a
+  // single gap at the right edge, and no adjacent tiles are equal.
+  function nearlyDeadBoard() {
+    const exp = (r, c) => 2 ** (((r * 4 + c) % 10) + 1);
+    const board = [];
+    for (let r = 0; r < 4; r++) {
+      const row = [];
+      for (let c = 0; c < 4; c++) row.push(exp(r, c));
+      board.push(row);
+    }
+    board[0] = [0, exp(0, 1), exp(0, 2), exp(0, 3)];
+    return board;
+  }
+
+  function touch(type, x, y) {
+    const ev = new Event(type, { bubbles: true });
+    const list = [{ clientX: x, clientY: y }];
+    Object.defineProperty(ev, 'touches', { value: type === 'touchend' ? [] : list });
+    Object.defineProperty(ev, 'changedTouches', { value: list });
+    return ev;
+  }
+
+  async function finishRun() {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const game = window.GameRegistry.get('2048');
+    game.init(container, { board: nearlyDeadBoard(), score: 40, won: false });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    await flushFrame();
+    const board = container.querySelector('.games-2048-board');
+    expect(board.querySelector('.games-2048-overlay')).not.toBeNull();
+    return { container, game, board };
+  }
+
+  it('ignores swipes on a finished board', async () => {
+    const { container, game, board } = await finishRun();
+    board.dispatchEvent(touch('touchstart', 100, 100));
+    board.dispatchEvent(touch('touchend', 300, 100));
+    expect(board.querySelector('.games-2048-overlay')).not.toBeNull();
+    expect(container.querySelector('.games-score-display').textContent).toMatch(/:\s*40$/);
+    game.destroy();
+    container.remove();
+  });
+
+  it('restarts only on a deliberate tap on a finished board', async () => {
+    const { container, game, board } = await finishRun();
+    board.dispatchEvent(touch('touchstart', 100, 100));
+    board.dispatchEvent(touch('touchend', 102, 101));
+    expect(container.querySelector('.games-2048-overlay')).toBeNull();
+    expect(container.querySelector('.games-score-display').textContent).toMatch(/:\s*0$/);
+    game.destroy();
+    container.remove();
+  });
+
+  it('does not restart when a second finger joins a tap before release', async () => {
+    const { container, game, board } = await finishRun();
+    const fingers = [
+      { identifier: 1, clientX: 100, clientY: 100 },
+      { identifier: 2, clientX: 200, clientY: 200 }
+    ];
+    const event = (type, touches, changed) => {
+      const ev = new Event(type, { bubbles: true });
+      Object.defineProperty(ev, 'touches', { value: touches });
+      Object.defineProperty(ev, 'changedTouches', { value: changed });
+      return ev;
+    };
+    board.dispatchEvent(event('touchstart', [fingers[0]], [fingers[0]]));
+    board.dispatchEvent(event('touchstart', fingers, [fingers[1]]));
+    board.dispatchEvent(event('touchend', [fingers[1]], [fingers[0]]));
+    board.dispatchEvent(event('touchend', [], [fingers[1]]));
+    expect(container.querySelector('.games-2048-overlay')).not.toBeNull();
+    game.destroy();
+    container.remove();
+  });
+});
+
 describe('2048 responsive input (#876)', () => {
   // Shared launch: one container plus a restored run, which skips the ready
   // screen (its own Space handling would swallow events before the game's).

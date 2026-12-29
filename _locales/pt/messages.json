@@ -618,6 +618,10 @@
     "message": "Pressione espaço para reiniciar",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "Pressione espaço ou toque para reiniciar",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "Pronto?",
     "description": "Ready-screen label"

@@ -618,6 +618,10 @@
     "message": "按空格键重新开始",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "按空格键或点击重新开始",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "准备好了吗？",
     "description": "Ready-screen label"

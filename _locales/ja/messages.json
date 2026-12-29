@@ -618,6 +618,10 @@
     "message": "スペースキーで再スタート",
     "description": "Restart instruction"
   },
+  "gamesPressSpaceOrTap": {
+    "message": "スペースキーまたはタップで再スタート",
+    "description": "Restart instruction including touch input"
+  },
   "gamesReady": {
     "message": "準備はいいですか？",
     "description": "Ready-screen label"
