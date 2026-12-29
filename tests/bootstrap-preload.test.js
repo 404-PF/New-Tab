@@ -1,16 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { injectScript } from './helpers/inject-script.js';
-
-async function waitFor(predicate, timeout = 2000) {
-  const start = Date.now();
-  while (Date.now() - start < timeout) {
-    const result = predicate();
-    if (result) return result;
-    await new Promise(r => setTimeout(r, 10));
-  }
-  return predicate();
-}
+import { waitFor } from './helpers/wait-for.js';
 
 describe('bootstrap script preloading', () => {
   it('preloads every script while the storage bridge is pending and executes them only after it resolves', async () => {
