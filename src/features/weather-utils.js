@@ -106,7 +106,7 @@
   function getWeatherInfo(code) {
     const info = WEATHER_CODES[code];
     if (!info) {
-      return UNKNOWN_WEATHER_INFO;
+      return { ...UNKNOWN_WEATHER_INFO };
     }
     return info;
   }
