@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { createFlush } from './helpers/flush.js';
 
 // Issue #1211: a standalone Pomodoro control starts a todo-less focus session
 // without needing a todo row's focus button.
@@ -40,10 +41,7 @@ afterEach(() => {
   document.querySelectorAll('.todo-focus-btn').forEach((btn) => btn.remove());
 });
 
-async function flush() {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
+const flush = createFlush({ microtasks: 10, macrotasks: 1 });
 
 function getStandaloneControl() {
   return document.getElementById('pomodoro-standalone-start');

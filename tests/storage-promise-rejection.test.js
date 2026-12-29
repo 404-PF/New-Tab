@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { injectScript } from './helpers/inject-script.js';
+import { createFlush } from './helpers/flush.js';
 
 // A promise-returning chrome.storage implementation can reject without ever
 // invoking the callback. The bridge must treat that as a failed write rather than
@@ -69,9 +70,7 @@ function collectWriteErrors(dom) {
   return events;
 }
 
-async function flush() {
-  for (let i = 0; i < 5; i++) await Promise.resolve();
-}
+const flush = createFlush({ microtasks: 5 });
 
 describe('storage bridge promise rejections', () => {
   it('rolls back and reports a set whose promise rejects without a callback', async () => {

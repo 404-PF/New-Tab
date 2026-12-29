@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { createFlush } from './helpers/flush.js';
 
 // Regression for the SonarCloud S9383 findings in pomodoro.js. The click handlers
 // fired async timer actions without observing the returned promise, so a failed
@@ -37,10 +38,7 @@ afterEach(() => {
   document.getElementById('pomodoro-widget')?.remove();
 });
 
-async function flush() {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-}
+const flush = createFlush({ microtasks: 10, macrotasks: 1 });
 
 function createFocusButton(todoId) {
   const btn = document.createElement('button');

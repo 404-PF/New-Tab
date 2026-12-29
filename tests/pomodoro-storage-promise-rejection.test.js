@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { injectScript } from './helpers/inject-script.js';
+import { createFlush } from './helpers/flush.js';
 
 // The SonarCloud quality gate on main fails on S4822 in pomodoro.js: the
 // thenables returned by chrome.storage's promise-style get/set were consumed
@@ -85,9 +86,7 @@ function createHarness({ mode }) {
   return { dom, warnings };
 }
 
-async function flush() {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
-}
+const flush = createFlush({ microtasks: 10 });
 
 async function expectNoUnhandledRejection(action) {
   const unhandled = vi.fn();
