@@ -1096,19 +1096,6 @@ const AIRenderer = (function() {
     }
   }
 
-  function clearMarkdownCache() {
-    if (window.MarkdownParser && window.MarkdownParser.clearCache) {
-      window.MarkdownParser.clearCache();
-    }
-  }
-
-  function getMarkdownCacheStats() {
-    if (window.MarkdownParser && window.MarkdownParser.getCacheStats) {
-      return window.MarkdownParser.getCacheStats();
-    }
-    return { size: 0, maxSize: 0 };
-  }
-
   // Registered at module scope: the topic rows outlive any single render call,
   // so the list keeps its localized action labels after a language switch.
   window.addEventListener('languageChanged', refreshTopicActionLabels);
@@ -1138,8 +1125,6 @@ const AIRenderer = (function() {
     updateConnectionStatus,
     createConnectionStatusIndicator,
     updateStreamingContent,
-    clearMarkdownCache,
-    getMarkdownCacheStats,
     formatTopicTime
   };
 })();
