@@ -57,6 +57,28 @@ describe('release script bundle', () => {
     expect(context.undeclaredVar).toBeUndefined();
   });
 
+  it('keeps top-level this as globalThis for a strict IIFE part', () => {
+    writeFileSync(
+      path.join(dir, 'src/features/second.js'),
+      '\'use strict\';\n(() => { let t = typeof this; window.thisType = t; })();\n'
+    );
+    execFileSync(process.execPath, [TOOL, dir], { stdio: 'pipe' });
+
+    const bundle = readFileSync(path.join(dir, 'dist/new-tab.bundle.js'), 'utf8');
+    const context = {};
+    context.window = context;
+    vm.runInNewContext(bundle, context);
+    expect(context.thisType).toBe('object');
+  });
+
+  it('rejects a strict part that is not exactly one IIFE', () => {
+    writeFileSync(
+      path.join(dir, 'src/features/second.js'),
+      '\'use strict\';\n(function(){ window.a = 1; })();\nvar shared = 1;\n(function(){ window.b = 2; })();\n'
+    );
+    expect(() => execFileSync(process.execPath, [TOOL, dir], { stdio: 'pipe' })).toThrow(/wrap the file in a single IIFE/);
+  });
+
   it('accepts the working directory itself as the build directory', () => {
     execFileSync(process.execPath, [TOOL, '.'], { cwd: dir, stdio: 'pipe' });
     expect(readFileSync(path.join(dir, 'dist/new-tab.bundle.js'), 'utf8')).toContain('first');
