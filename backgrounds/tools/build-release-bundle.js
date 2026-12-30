@@ -11,6 +11,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const acorn = require('acorn');
 const esbuild = require('esbuild');
 
 const BUNDLE_REL = 'dist/new-tab.bundle.js';
@@ -40,6 +41,36 @@ function minifyScript(source) {
     loader: 'js',
   });
   return code;
+}
+
+// A leading 'use strict' only applies at the start of a classic script, so once parts
+// are joined it would be a no-op for every part after the first. Re-scope such a part
+// inside its own strict function; only safe when the part is a single IIFE (no top-level
+// declarations that must stay global).
+function isSingleIife(code) {
+  let program;
+  try {
+    program = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' });
+  } catch {
+    return false;
+  }
+  if (program.body.length !== 1) return false;
+  const [statement] = program.body;
+  if (statement.type !== 'ExpressionStatement') return false;
+  const { expression } = statement;
+  return expression.type === 'CallExpression'
+    && (expression.callee.type === 'FunctionExpression' || expression.callee.type === 'ArrowFunctionExpression');
+}
+
+// The wrapper is called with globalThis so top-level `this` matches a classic script.
+function preserveStrictDirective(code, rel) {
+  const prefix = '"use strict";';
+  if (!code.startsWith(prefix)) return code;
+  const body = code.slice(prefix.length);
+  if (!isSingleIife(body)) {
+    throw new Error('Cannot keep \'use strict\' for ' + rel + ': wrap the file in a single IIFE');
+  }
+  return '(function(){' + prefix + body + '\n}).call(globalThis);';
 }
 
 // True when target equals root or lies beneath it (both must be absolute).
@@ -120,7 +151,7 @@ function main() {
 
   const parts = sources.map(({ rel, abs }) => {
     if (!fs.existsSync(abs)) throw new Error('Missing bootstrap script: ' + rel);
-    return minifyScript(fs.readFileSync(abs, 'utf8')) + ';\n';
+    return preserveStrictDirective(minifyScript(fs.readFileSync(abs, 'utf8')), rel) + ';\n';
   });
   const bundle = parts.join('');
   // Parts are checked individually, so also parse the joined bundle: top-level
