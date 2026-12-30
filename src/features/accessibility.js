@@ -780,8 +780,8 @@
     if (!container || !container.matches('#calendar-days, .inline-calendar-days')) return;
 
     const days = Array.from(container.querySelectorAll('.calendar-day'));
-    const enabled = days.filter(item => !item.classList.contains('other-month'));
-    if (!enabled.length) return;
+    const isEnabled = item => !item.classList.contains('other-month');
+    if (!days.some(isEnabled)) return;
 
     if (event.key === 'Enter' || event.key === ' ') {
       if (day.classList.contains('other-month')) return;
@@ -797,12 +797,8 @@
     else if (event.key === 'ArrowRight') targetIndex = index + 1;
     else if (event.key === 'ArrowUp') targetIndex = index - 7;
     else if (event.key === 'ArrowDown') targetIndex = index + 7;
-    else if (event.key === 'Home') targetIndex = days.findIndex(item => !item.classList.contains('other-month'));
-    else if (event.key === 'End') {
-      targetIndex = days.reduce((lastIndex, item, itemIndex) =>
-        item.classList.contains('other-month') ? lastIndex : itemIndex
-      , -1);
-    }
+    else if (event.key === 'Home') targetIndex = days.findIndex(isEnabled);
+    else if (event.key === 'End') targetIndex = days.findLastIndex(isEnabled);
     else return;
 
     event.preventDefault();
@@ -878,20 +874,15 @@
 
     const index = items.indexOf(event.target.closest('[role="menuitem"]'));
 
-    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+    let targetIndex;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') targetIndex = (index + 1 + items.length) % items.length;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') targetIndex = (index - 1 + items.length) % items.length;
+    else if (event.key === 'Home') targetIndex = 0;
+    else if (event.key === 'End') targetIndex = items.length - 1;
+
+    if (targetIndex !== undefined) {
       event.preventDefault();
-      const next = items[(index + 1 + items.length) % items.length];
-      next.focus();
-    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
-      event.preventDefault();
-      const prev = items[(index - 1 + items.length) % items.length];
-      prev.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      items[0].focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      items[items.length - 1].focus();
+      items[targetIndex].focus();
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       event.target.click();
