@@ -798,7 +798,10 @@
     else if (event.key === 'ArrowUp') targetIndex = index - 7;
     else if (event.key === 'ArrowDown') targetIndex = index + 7;
     else if (event.key === 'Home') targetIndex = days.findIndex(isEnabled);
-    else if (event.key === 'End') targetIndex = days.findLastIndex(isEnabled);
+    else if (event.key === 'End') {
+      targetIndex = days.reduce((lastIndex, item, itemIndex) =>
+        isEnabled(item) ? itemIndex : lastIndex, -1);
+    }
     else return;
 
     event.preventDefault();
