@@ -94,25 +94,23 @@ class UpdateChecker {
 
   // Fetch latest release from GitHub API
   async fetchLatestRelease() {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), this.fetchTimeoutMs);
     try {
-      const response = await fetch(this.apiUrl, { signal: controller.signal });
-      if (!response.ok) {
-        throw new Error(`GitHub API error: ${response.status}`);
-      }
-      const data = await response.json();
-      return {
-        version: data.tag_name.replace(/^v/, ''), // Remove 'v' prefix if present
-        url: data.html_url,
-        publishedAt: data.published_at,
-        body: data.body
-      };
+      return await window.runWithAbortTimeout(this.fetchTimeoutMs, async (signal) => {
+        const response = await fetch(this.apiUrl, { signal });
+        if (!response.ok) {
+          throw new Error(`GitHub API error: ${response.status}`);
+        }
+        const data = await response.json();
+        return {
+          version: data.tag_name.replace(/^v/, ''), // Remove 'v' prefix if present
+          url: data.html_url,
+          publishedAt: data.published_at,
+          body: data.body
+        };
+      });
     } catch (error) {
       console.error('Failed to fetch latest release:', error);
       return null;
-    } finally {
-      clearTimeout(timeoutId);
     }
   }
 
