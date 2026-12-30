@@ -1017,6 +1017,8 @@ describe('bindOverlayDismiss', () => {
   });
 
   it('does nothing when the modal is missing', () => {
-    expect(() => window.bindOverlayDismiss(null, vi.fn())).not.toThrow();
+    const onDismiss = vi.fn();
+    expect(() => window.bindOverlayDismiss(null, onDismiss)).not.toThrow();
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });

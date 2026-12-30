@@ -381,22 +381,3 @@ describe('Weather app', () => {
     expect(body.innerHTML).toBe('');
   });
 });
-
-describe('Weather overlay dismissal', () => {
-  it('closes when the overlay is clicked but not when a child is clicked', () => {
-    window.WeatherApp.init();
-    const modal = document.getElementById('weather-app-modal');
-    const child = document.createElement('div');
-    modal.appendChild(child);
-    try {
-      modal.classList.add('modal-open');
-      child.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(modal.classList.contains('modal-open')).toBe(true);
-
-      modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      expect(modal.classList.contains('modal-open')).toBe(false);
-    } finally {
-      child.remove();
-    }
-  });
-});
