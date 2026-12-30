@@ -1162,6 +1162,18 @@
       previewDiv.style.display = 'none';
     }
 
+    card.appendChild(grip);
+    card.appendChild(textarea);
+    card.appendChild(previewDiv);
+    card.appendChild(buildTagWrapper(note));
+    const [previewBtn, deleteBtn] = buildCardActions(note, isPreview);
+    card.appendChild(previewBtn);
+    card.appendChild(deleteBtn);
+    scheduleResize(textarea);
+    return card;
+  }
+
+  function buildTagWrapper(note) {
     const tagBtn = document.createElement('button');
     tagBtn.className = 'note-tag-btn';
     tagBtn.dataset.id = note.id;
@@ -1178,7 +1190,10 @@
     const tagWrapper = document.createElement('div');
     tagWrapper.className = 'note-tag-wrapper';
     tagWrapper.appendChild(tagBtn);
+    return tagWrapper;
+  }
 
+  function buildCardActions(note, isPreview) {
     const previewBtn = document.createElement('button');
     previewBtn.className = 'note-preview-btn';
     previewBtn.dataset.id = note.id;
@@ -1191,14 +1206,7 @@
     deleteBtn.title = translateOr('notesDeleteTooltip', 'Delete Note');
     deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,6 5,6 21,6"></polyline><path d="M19,6v14a2,2 0 0,1-2,2H7a2,2 0 0,1-2-2V6m3,0V4a2,2 0 0,1,2-2h4a2,2 0 0,1,2,2v2"></path></svg>';
 
-    card.appendChild(grip);
-    card.appendChild(textarea);
-    card.appendChild(previewDiv);
-    card.appendChild(tagWrapper);
-    card.appendChild(previewBtn);
-    card.appendChild(deleteBtn);
-    scheduleResize(textarea);
-    return card;
+    return [previewBtn, deleteBtn];
   }
 
   function flushResizeBatch() {
