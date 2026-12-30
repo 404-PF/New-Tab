@@ -879,25 +879,15 @@
         if (cur === prev && i > 0) return false;
         prev = cur;
       }
-      // When both nextDirection and queue are present, they must agree.
-      if (savedState.directionQueue.length > 0 && isValidDirection(savedState.nextDirection)) {
-        if (savedState.directionQueue[0] !== savedState.nextDirection) return false;
-      }
-      if (savedState.directionQueue.length === 0 && isValidDirection(savedState.nextDirection)) {
-        if (savedState.nextDirection !== savedState.direction) return false;
-      }
+      // When nextDirection is present, it must agree with the queue head (or direction if the queue is empty).
+      const expected = savedState.directionQueue.length > 0 ? savedState.directionQueue[0] : savedState.direction;
+      if (isValidDirection(savedState.nextDirection) && savedState.nextDirection !== expected) return false;
     } else {
       const nextDir = isValidDirection(savedState.nextDirection) ? savedState.nextDirection : savedState.direction;
       if (OPPOSITES[nextDir] === savedState.direction) return false;
     }
     if (!isValidFoodValue(savedState.food)) return false;
 
-    const head = savedState.snake[0];
-    const body = savedState.snake.slice(1);
-    if (body.some(function (seg) { return seg.x === head.x && seg.y === head.y; })) {
-      // A snake overlapping itself cannot occur in play.
-      return false;
-    }
     const food = savedState.food;
     if (food && savedState.snake.some(function (seg) { return seg.x === food.x && seg.y === food.y; })) {
       // Food never spawns under the body.
