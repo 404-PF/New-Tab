@@ -308,6 +308,17 @@
     }
   }
 
+  // Runs task(signal) with an abort timer that stays active until task settles.
+  const runWithAbortTimeout = async (timeoutMs, task) => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await task(controller.signal);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
   // Shared quota-exceeded recovery: warn, then free space so later caches succeed.
   const recoverFromIconCacheQuota = (cache) => {
     console.warn('localStorage quota exceeded, cannot cache icon');
@@ -324,29 +335,27 @@
       if (!iconUrl || typeof iconUrl !== 'string' || (!iconUrl.startsWith('http') && !iconUrl.startsWith('data:'))) {
         return null;
       }
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), ICON_FETCH_TIMEOUT_MS);
       try {
-        const response = await fetch(iconUrl, { signal: controller.signal });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const blob = await response.blob();
-        const resampled = await resampleIconBlob(blob);
-        if (resampled) return resampled;
-        // A static raster that failed to resample would otherwise be cached as
-        // unsmoothed raw bytes under the current version; skip caching so the
-        // next load retries the resample.
-        if (await isStaticRasterIconBlob(blob)) return null;
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
+        return await runWithAbortTimeout(ICON_FETCH_TIMEOUT_MS, async (signal) => {
+          const response = await fetch(iconUrl, { signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          const resampled = await resampleIconBlob(blob);
+          if (resampled) return resampled;
+          // A static raster that failed to resample would otherwise be cached as
+          // unsmoothed raw bytes under the current version; skip caching so the
+          // next load retries the resample.
+          if (await isStaticRasterIconBlob(blob)) return null;
+          return await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
         });
       } catch (error) {
         console.warn('Failed to fetch icon:', iconUrl, error);
         return null;
-      } finally {
-        clearTimeout(timeoutId);
       }
     },
 
@@ -1202,6 +1211,7 @@
   window.iconCache = iconCache;
   window.validateIconUrl = validateIconUrl;
   window.escapeHtml = escapeHtml;
+  window.runWithAbortTimeout = runWithAbortTimeout;
   window.clamp = clamp;
   window.parseClampedIntSetting = parseClampedIntSetting;
   window.getClosestSizeOption = getClosestSizeOption;
