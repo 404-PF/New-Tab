@@ -191,47 +191,28 @@ class ModernFontPicker {
       this.createPickerPopup();
     }
 
-    // Attach the shared document listeners only while a popup is open.
-    if (!this.isOpen) {
-      fontPickerListeners.retain();
-    }
+    window.openPickerPopup(this, fontPickerListeners, () => {
+      // Position the popup near the swatch
+      const swatchRect = this.swatch.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const popupHeight = 280; // approximate height
 
-    const activePicker = fontPickerListeners.getActive();
-    if (activePicker && activePicker !== this) {
-      activePicker.hide();
-    }
+      // Calculate position - prefer below the swatch if there's more space
+      let top = swatchRect.bottom + 10;
+      if (top + popupHeight > viewportHeight - 20 && swatchRect.top > popupHeight) {
+        top = swatchRect.top - popupHeight - 10;
+      }
 
-    // Position the popup near the swatch
-    const swatchRect = this.swatch.getBoundingClientRect();
-    const viewportHeight = window.innerHeight;
-    const popupHeight = 280; // approximate height
+      // Ensure it stays within viewport
+      top = Math.max(10, Math.min(top, viewportHeight - popupHeight - 20));
 
-    // Calculate position - prefer below the swatch if there's more space
-    let top = swatchRect.bottom + 10;
-    if (top + popupHeight > viewportHeight - 20 && swatchRect.top > popupHeight) {
-      top = swatchRect.top - popupHeight - 10;
-    }
-
-    // Ensure it stays within viewport
-    top = Math.max(10, Math.min(top, viewportHeight - popupHeight - 20));
-
-    this.pickerElement.style.left = `${Math.max(10, Math.min(swatchRect.left, window.innerWidth - 290))}px`;
-    this.pickerElement.style.top = `${top}px`;
-
-    this.pickerElement.classList.add('visible');
-    this.isOpen = true;
-    fontPickerListeners.setActive(this);
+      this.pickerElement.style.left = `${Math.max(10, Math.min(swatchRect.left, window.innerWidth - 290))}px`;
+      this.pickerElement.style.top = `${top}px`;
+    });
   }
 
   hide() {
-    if (fontPickerListeners.getActive() === this) fontPickerListeners.setActive(null);
-    if (this.isOpen) {
-      this.isOpen = false;
-      fontPickerListeners.release();
-    }
-    if (this.pickerElement) {
-      this.pickerElement.classList.remove('visible');
-    }
+    window.closePickerPopup(this, fontPickerListeners);
   }
 
   selectFont(font) {
@@ -293,14 +274,7 @@ class ModernFontPicker {
     if (this.destroyed) return;
     this.destroyed = true;
 
-    if (fontPickerListeners.getActive() === this) fontPickerListeners.setActive(null);
-    // Only a popup that actually opened retained the shared listeners, so
-    // only it may release them - otherwise a live picker would lose them.
-    if (this.isOpen) {
-      this.isOpen = false;
-      fontPickerListeners.release();
-    }
-
+    window.closePickerPopup(this, fontPickerListeners);
     window.removePickerDom(this);
   }
 }

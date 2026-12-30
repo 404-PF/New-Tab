@@ -1033,6 +1033,33 @@
     };
   }
 
+  // Shared open/close lifecycle for picker popups. `position` computes the
+  // popup's placement. The previously active picker must hide before this
+  // one is marked active, and listeners must be retained before setActive.
+  function openPickerPopup(picker, manager, position) {
+    if (!picker.isOpen) manager.retain();
+
+    const activePicker = manager.getActive();
+    if (activePicker && activePicker !== picker) activePicker.hide();
+
+    position();
+
+    picker.pickerElement.classList.add('visible');
+    picker.isOpen = true;
+    manager.setActive(picker);
+  }
+
+  function closePickerPopup(picker, manager) {
+    if (manager.getActive() === picker) manager.setActive(null);
+    if (picker.isOpen) {
+      picker.isOpen = false;
+      manager.release();
+    }
+    if (picker.pickerElement) {
+      picker.pickerElement.classList.remove('visible');
+    }
+  }
+
   // Detaches a picker's popup and swatch from the DOM and restores the
   // original input that the swatch replaced.
   function removePickerDom(picker) {
@@ -1206,6 +1233,8 @@
   window.resetBackgroundVideoEl = resetBackgroundVideoEl;
   window.handleBackgroundVideoPause = handleBackgroundVideoPause;
   window.createPickerListenerManager = createPickerListenerManager;
+  window.openPickerPopup = openPickerPopup;
+  window.closePickerPopup = closePickerPopup;
   window.removePickerDom = removePickerDom;
   window.visibilityManager = visibilityManager;
   window.VisibilityInterval = VisibilityInterval;

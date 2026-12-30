@@ -110,44 +110,25 @@ class ModernColorPicker {
       this.createPickerPopup();
     }
 
-    // Attach the shared document listeners only while a popup is open.
-    if (!this.isOpen) {
-      colorPickerListeners.retain();
-    }
+    window.openPickerPopup(this, colorPickerListeners, () => {
+      // Position the popup near the swatch
+      const swatchRect = this.swatch.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+      const popupHeight = 240;
 
-    const activePicker = colorPickerListeners.getActive();
-    if (activePicker && activePicker !== this) {
-      activePicker.hide();
-    }
+      // Calculate position - prefer above the swatch if there's more space
+      let top = swatchRect.top - popupHeight - 10;
+      if (top < 10 || (viewportHeight - swatchRect.bottom) > (swatchRect.top - popupHeight)) {
+        top = swatchRect.bottom + 10;
+      }
 
-    // Position the popup near the swatch
-    const swatchRect = this.swatch.getBoundingClientRect();
-    const viewportHeight = window.innerHeight;
-    const popupHeight = 240;
-
-    // Calculate position - prefer above the swatch if there's more space
-    let top = swatchRect.top - popupHeight - 10;
-    if (top < 10 || (viewportHeight - swatchRect.bottom) > (swatchRect.top - popupHeight)) {
-      top = swatchRect.bottom + 10;
-    }
-
-    this.pickerElement.style.left = `${Math.max(10, Math.min(swatchRect.left, window.innerWidth - 350))}px`;
-    this.pickerElement.style.top = `${top}px`;
-
-    this.pickerElement.classList.add('visible');
-    this.isOpen = true;
-    colorPickerListeners.setActive(this);
+      this.pickerElement.style.left = `${Math.max(10, Math.min(swatchRect.left, window.innerWidth - 350))}px`;
+      this.pickerElement.style.top = `${top}px`;
+    });
   }
 
   hide() {
-    if (colorPickerListeners.getActive() === this) colorPickerListeners.setActive(null);
-    if (this.isOpen) {
-      this.isOpen = false;
-      colorPickerListeners.release();
-    }
-    if (this.pickerElement) {
-      this.pickerElement.classList.remove('visible');
-    }
+    window.closePickerPopup(this, colorPickerListeners);
   }
 
   selectColor(color) {
@@ -198,14 +179,7 @@ class ModernColorPicker {
     if (this.destroyed) return;
     this.destroyed = true;
 
-    if (colorPickerListeners.getActive() === this) colorPickerListeners.setActive(null);
-    // Only a popup that actually opened retained the shared listeners, so
-    // only it may release them - otherwise a live picker would lose them.
-    if (this.isOpen) {
-      this.isOpen = false;
-      colorPickerListeners.release();
-    }
-
+    window.closePickerPopup(this, colorPickerListeners);
     window.removePickerDom(this);
   }
 }
