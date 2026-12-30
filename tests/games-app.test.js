@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 
 beforeAll(() => {
@@ -196,5 +196,33 @@ describe('GameRegistry', () => {
     expect(container.querySelector('.games-ready-overlay')).toBeNull();
 
     container.remove();
+  });
+});
+
+describe('Games overlay dismissal', () => {
+  it('closes when the overlay is clicked but not when a child is clicked', () => {
+    injectScript('src/features/games/games-app.js');
+    window.GamesApp.init();
+    const modal = document.getElementById('games-app-modal');
+    const child = document.createElement('div');
+    modal.appendChild(child);
+    const closeSpy = vi.fn(() => modal.removeAttribute('open'));
+    modal.close = closeSpy;
+    try {
+      modal.setAttribute('open', '');
+      modal.classList.add('modal-open');
+      child.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(closeSpy).not.toHaveBeenCalled();
+      expect(modal.classList.contains('modal-open')).toBe(true);
+
+      modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(closeSpy).toHaveBeenCalledTimes(1);
+      expect(modal.open).toBe(false);
+      expect(modal.classList.contains('modal-open')).toBe(false);
+    } finally {
+      child.remove();
+      delete modal.close;
+      modal.removeAttribute('open');
+    }
   });
 });

@@ -1192,7 +1192,17 @@
     }
   }
 
+  function bindOverlayDismiss(modal, onDismiss) {
+    if (!modal) return;
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) {
+        onDismiss();
+      }
+    });
+  }
+
   // Make utilities available globally
+  window.bindOverlayDismiss = bindOverlayDismiss;
   window.resetBackgroundVideoEl = resetBackgroundVideoEl;
   window.handleBackgroundVideoPause = handleBackgroundVideoPause;
   window.createPickerListenerManager = createPickerListenerManager;

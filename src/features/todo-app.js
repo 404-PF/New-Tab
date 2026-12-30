@@ -234,13 +234,7 @@
 
   function setupModalListeners() {
     const modal = getModalElement();
-    if (modal) {
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) {
-          close();
-        }
-      });
-    }
+    window.bindOverlayDismiss(modal, close);
 
     // Escape key (shortcuts.js closeModal covers the shared shortcut path too)
     document.addEventListener('keydown', function (e) {
