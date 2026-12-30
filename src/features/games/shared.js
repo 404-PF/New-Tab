@@ -74,11 +74,9 @@
   // on the physical key position and therefore layout-independent (the same
   // physical block steers the same on QWERTY, AZERTY, Dvorak, ...). Arrow
   // keys are merged into every keymap so they always steer — a player can
-  // never be locked out by picking an unfamiliar layout (#1023).
-  const ARROW_CODE_TO_DIRECTION = {
-    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'
-  };
-  const ARROW_KEY_TO_DIRECTION = {
+  // never be locked out by picking an unfamiliar layout (#1023). The same
+  // mapping serves both `e.code` and `e.key` lookups.
+  const ARROW_DIRECTIONS = {
     ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'
   };
   // Selectable layouts, each combined with the arrow-key entries above.
@@ -109,8 +107,8 @@
 
   function applyKeymap(id) {
     activeKeymapId = normalizeKeymapId(id);
-    codeToDirection = Object.assign({}, ARROW_CODE_TO_DIRECTION, KEYMAP_CODE_SUFFIXES[activeKeymapId]);
-    keyToDirection = Object.assign({}, ARROW_KEY_TO_DIRECTION, KEYMAP_KEY_SUFFIXES[activeKeymapId]);
+    codeToDirection = { ...ARROW_DIRECTIONS, ...KEYMAP_CODE_SUFFIXES[activeKeymapId] };
+    keyToDirection = { ...ARROW_DIRECTIONS, ...KEYMAP_KEY_SUFFIXES[activeKeymapId] };
   }
 
   // Resolve a steering direction ('up' | 'down' | 'left' | 'right') from a
