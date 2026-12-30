@@ -358,6 +358,53 @@ const AIService = (function() {
     return removed;
   }
 
+  function findStreamingMessage(messages) {
+    return (messages || []).find(message => message.isStreaming);
+  }
+
+  function isRequestInProgress() {
+    return AIStore.state.isStreaming || AIStore.state.isLoading;
+  }
+
+  // Must run before loadConversations(), which drops in-memory streaming content.
+  function captureStreamingSnapshot() {
+    if (!isRequestInProgress()) return null;
+    const cur = AIStore.getCurrentConversation();
+    const msg = findStreamingMessage(cur?.messages);
+    return msg ? { conversationId: cur.id, messageId: msg.id, content: msg.content, isStreaming: msg.isStreaming } : null;
+  }
+
+  // Must run after loadConversations() to re-apply the captured streaming content.
+  function restoreStreamingSnapshot(snapshot) {
+    if (!snapshot) return;
+    const restoredConversation = AIStore.state.conversations.find(conversation => conversation.id === snapshot.conversationId);
+    const restoredMsg = restoredConversation?.messages.find(message => message.id === snapshot.messageId);
+    if (restoredMsg) {
+      restoredMsg.content = snapshot.content;
+      restoredMsg.isStreaming = snapshot.isStreaming;
+    }
+  }
+
+  function syncLiveStreamingUI() {
+    if (!isRequestInProgress()) return;
+
+    console.log('[AI Debug] openModal - Request in progress, updating UI');
+    if (elements.loadingIndicator) {
+      elements.loadingIndicator.style.display = 'flex';
+    }
+    setRequestControlsBusy(true);
+
+    const streamingMsg = findStreamingMessage(AIStore.getCurrentMessages());
+    if (streamingMsg && streamingMsg.content) {
+      const liveEl = document.getElementById('ai-chat-container')
+        ?.querySelector('[data-message-id="' + streamingMsg.id + '"] .ai-message-text');
+      if (liveEl) {
+        AIRenderer.updateStreamingContent(liveEl, streamingMsg.content);
+        liveEl.classList.add('ai-message-streaming');
+      }
+    }
+  }
+
   function openModal() {
     if (!AIRenderer.hasModal()) return;
 
@@ -367,27 +414,9 @@ const AIService = (function() {
     elements.modal.classList.add('ai-modal-open');
     AIRenderer.applyThemeToAI();
 
-    const streamingSnapshot = (AIStore.state.isStreaming || AIStore.state.isLoading)
-      ? (() => {
-        const cur = AIStore.getCurrentConversation();
-        const msg = cur?.messages?.find(message => message.isStreaming);
-        return msg ? { conversationId: cur.id, messageId: msg.id, content: msg.content, isStreaming: msg.isStreaming } : null;
-      })()
-      : null;
-
+    const streamingSnapshot = captureStreamingSnapshot();
     AIStore.loadConversations();
-
-    if (streamingSnapshot) {
-      const restoredConversation = AIStore.state.conversations.find(conversation => conversation.id === streamingSnapshot.conversationId);
-      if (restoredConversation) {
-        const restoredMsg = restoredConversation.messages.find(message => message.id === streamingSnapshot.messageId);
-        if (restoredMsg) {
-          restoredMsg.content = streamingSnapshot.content;
-          restoredMsg.isStreaming = streamingSnapshot.isStreaming;
-        }
-      }
-    }
-
+    restoreStreamingSnapshot(streamingSnapshot);
     renderConversationUI();
 
     console.log('[AI Debug] openModal called - State:', {
@@ -396,23 +425,7 @@ const AIService = (function() {
       hasAbortController: AIStore.state.abortController !== null
     });
 
-    if (AIStore.state.isLoading || AIStore.state.isStreaming) {
-      console.log('[AI Debug] openModal - Request in progress, updating UI');
-      if (elements.loadingIndicator) {
-        elements.loadingIndicator.style.display = 'flex';
-      }
-      setRequestControlsBusy(true);
-
-      const streamingMsg = AIStore.getCurrentMessages().find(message => message.isStreaming);
-      if (streamingMsg && streamingMsg.content) {
-        const liveEl = document.getElementById('ai-chat-container')
-          ?.querySelector('[data-message-id="' + streamingMsg.id + '"] .ai-message-text');
-        if (liveEl) {
-          AIRenderer.updateStreamingContent(liveEl, streamingMsg.content);
-          liveEl.classList.add('ai-message-streaming');
-        }
-      }
-    }
+    syncLiveStreamingUI();
 
     setTimeout(() => {
       if (elements.input && !AIStore.state.isLoading) {
