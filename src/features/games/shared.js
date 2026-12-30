@@ -107,8 +107,8 @@
 
   function applyKeymap(id) {
     activeKeymapId = normalizeKeymapId(id);
-    codeToDirection = Object.assign({}, ARROW_DIRECTIONS, KEYMAP_CODE_SUFFIXES[activeKeymapId]);
-    keyToDirection = Object.assign({}, ARROW_DIRECTIONS, KEYMAP_KEY_SUFFIXES[activeKeymapId]);
+    codeToDirection = { ...ARROW_DIRECTIONS, ...KEYMAP_CODE_SUFFIXES[activeKeymapId] };
+    keyToDirection = { ...ARROW_DIRECTIONS, ...KEYMAP_KEY_SUFFIXES[activeKeymapId] };
   }
 
   // Resolve a steering direction ('up' | 'down' | 'left' | 'right') from a
