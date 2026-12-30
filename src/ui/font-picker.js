@@ -274,14 +274,7 @@ class ModernFontPicker {
     if (this.destroyed) return;
     this.destroyed = true;
 
-    if (fontPickerListeners.getActive() === this) fontPickerListeners.setActive(null);
-    // Only a popup that actually opened retained the shared listeners, so
-    // only it may release them - otherwise a live picker would lose them.
-    if (this.isOpen) {
-      this.isOpen = false;
-      fontPickerListeners.release();
-    }
-
+    window.closePickerPopup(this, fontPickerListeners);
     window.removePickerDom(this);
   }
 }

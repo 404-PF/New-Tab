@@ -179,14 +179,7 @@ class ModernColorPicker {
     if (this.destroyed) return;
     this.destroyed = true;
 
-    if (colorPickerListeners.getActive() === this) colorPickerListeners.setActive(null);
-    // Only a popup that actually opened retained the shared listeners, so
-    // only it may release them - otherwise a live picker would lose them.
-    if (this.isOpen) {
-      this.isOpen = false;
-      colorPickerListeners.release();
-    }
-
+    window.closePickerPopup(this, colorPickerListeners);
     window.removePickerDom(this);
   }
 }
