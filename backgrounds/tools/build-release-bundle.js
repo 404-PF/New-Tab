@@ -42,6 +42,20 @@ function minifyScript(source) {
   return code;
 }
 
+// A leading 'use strict' only applies at the start of a classic script, so once parts
+// are joined it would be a no-op for every part after the first. Re-scope such a part
+// inside its own strict function; only safe when the part is a single IIFE (no top-level
+// declarations that must stay global).
+function preserveStrictDirective(code, rel) {
+  const prefix = '"use strict";';
+  if (!code.startsWith(prefix)) return code;
+  const body = code.slice(prefix.length);
+  if (!/^\((?:function\(\)\{|\(\)=>\{)/.test(body) || !/\}\)\(\);\n?$/.test(body)) {
+    throw new Error('Cannot keep \'use strict\' for ' + rel + ': wrap the file in a single IIFE');
+  }
+  return '(function(){' + prefix + body + '})();';
+}
+
 // True when target equals root or lies beneath it (both must be absolute).
 function isInsideOrSame(root, target) {
   const relative = path.relative(root, target);
@@ -120,7 +134,7 @@ function main() {
 
   const parts = sources.map(({ rel, abs }) => {
     if (!fs.existsSync(abs)) throw new Error('Missing bootstrap script: ' + rel);
-    return minifyScript(fs.readFileSync(abs, 'utf8')) + ';\n';
+    return preserveStrictDirective(minifyScript(fs.readFileSync(abs, 'utf8')), rel) + ';\n';
   });
   const bundle = parts.join('');
   // Parts are checked individually, so also parse the joined bundle: top-level

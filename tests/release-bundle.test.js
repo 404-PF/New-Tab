@@ -42,6 +42,21 @@ describe('release script bundle', () => {
     expect(bootstrap).not.toContain('src/features/second.js');
   });
 
+  it('keeps strict mode for a file-level directive that is not the first bundled part', () => {
+    writeFileSync(
+      path.join(dir, 'src/features/second.js'),
+      '\'use strict\';\n(function () { window.strictCheck = function () { undeclaredVar = 5; }; })();\n'
+    );
+    execFileSync(process.execPath, [TOOL, dir], { stdio: 'pipe' });
+
+    const bundle = readFileSync(path.join(dir, 'dist/new-tab.bundle.js'), 'utf8');
+    const context = {};
+    context.window = context;
+    vm.runInNewContext(bundle, context);
+    expect(() => context.strictCheck()).toThrow(/undeclaredVar is not defined/);
+    expect(context.undeclaredVar).toBeUndefined();
+  });
+
   it('accepts the working directory itself as the build directory', () => {
     execFileSync(process.execPath, [TOOL, '.'], { cwd: dir, stdio: 'pipe' });
     expect(readFileSync(path.join(dir, 'dist/new-tab.bundle.js'), 'utf8')).toContain('first');
