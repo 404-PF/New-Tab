@@ -876,13 +876,18 @@ const AIRenderer = (function() {
     if (textEl) textEl.textContent = label;
   }
 
+  function replaceWithFreshClone(el) {
+    const clone = el.cloneNode(true);
+    el.parentNode.replaceChild(clone, el);
+    return clone;
+  }
+
   function initCopyButtons() {
     const copyButtons = elements.container?.querySelectorAll('.ai-message-copy');
     if (!copyButtons) return;
 
     copyButtons.forEach(button => {
-      const newButton = button.cloneNode(true);
-      button.parentNode.replaceChild(newButton, button);
+      const newButton = replaceWithFreshClone(button);
 
       newButton.addEventListener('click', event => {
         event.stopPropagation();
@@ -1114,6 +1119,7 @@ const AIRenderer = (function() {
     renderMessages,
     updateRegenerateButton,
     initCopyButtons,
+    replaceWithFreshClone,
     isAtBottom,
     scrollToBottom,
     updateScrollToBottomButton,

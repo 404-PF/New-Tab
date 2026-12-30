@@ -158,14 +158,9 @@ const AIService = (function() {
     // reached by Tab; opening it makes them available again.
     elements.confirmDialog.removeAttribute('inert');
 
-    const newCancelBtn = cancelBtn.cloneNode(true);
-    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
-
-    const newDeleteBtn = deleteBtn.cloneNode(true);
-    deleteBtn.parentNode.replaceChild(newDeleteBtn, deleteBtn);
-
-    const newOverlay = overlay.cloneNode(true);
-    overlay.parentNode.replaceChild(newOverlay, overlay);
+    const newCancelBtn = AIRenderer.replaceWithFreshClone(cancelBtn);
+    const newDeleteBtn = AIRenderer.replaceWithFreshClone(deleteBtn);
+    const newOverlay = AIRenderer.replaceWithFreshClone(overlay);
 
     newCancelBtn.addEventListener('click', closeDeleteConfirm);
     newDeleteBtn.addEventListener('click', () => {
