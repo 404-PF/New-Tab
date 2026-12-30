@@ -996,3 +996,27 @@ describe('findCorruptBackupSlot', () => {
     expect(window.findCorruptBackupSlot('y_corrupt_backup', 'c', { separator: '_', maxSlots: 2 })).toBeNull();
   });
 });
+
+describe('bindOverlayDismiss', () => {
+  it('calls onDismiss when the overlay itself is clicked', () => {
+    const modal = document.createElement('div');
+    const onDismiss = vi.fn();
+    window.bindOverlayDismiss(modal, onDismiss);
+    modal.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores clicks on child elements of the overlay', () => {
+    const modal = document.createElement('div');
+    const child = document.createElement('button');
+    modal.appendChild(child);
+    const onDismiss = vi.fn();
+    window.bindOverlayDismiss(modal, onDismiss);
+    child.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when the modal is missing', () => {
+    expect(() => window.bindOverlayDismiss(null, vi.fn())).not.toThrow();
+  });
+});
