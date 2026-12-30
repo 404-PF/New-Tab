@@ -83,17 +83,7 @@ Pre-commit hook (`.husky/pre-commit`) runs `eslint .` automatically.
 ## Skills
 
 Local skills under `.agents/skills/` (loaded via the `skill` tool):
-- `checkout-branch` - create and switch to a new branch (from a name or issue number)
-- `commit` - stage changes and write clear, conventional commit messages
-- `create-issue` - draft well-scoped issues
-- `create-pr` - branch prep and PR description
-- `patch-findings` - generate fix patches from pre-identified findings
 - `prepare-release` - bump display version and update bundled What's New notes
-- `resolve-issue` - narrow evidence-first bug fix loop
-- `review-changes` - review staged and unstaged changes before committing
-- `review-pr` - prioritize review findings
-- `scan-features` - scan the codebase for feature gaps and open issues
-- `scan-issues` - scan the codebase for bugs, smells, and potential issues
 
 ## Reference Docs
 
