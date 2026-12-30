@@ -285,12 +285,7 @@
     if (!modal || modal._gamesListenersAttached) return;
     modal._gamesListenersAttached = true;
 
-    // Click overlay to close
-    modal.addEventListener('click', function (ev) {
-      if (ev.target === modal) {
-        close();
-      }
-    });
+    window.bindOverlayDismiss(modal, close);
 
     // Escape key to close
     modal.addEventListener('cancel', function (ev) {

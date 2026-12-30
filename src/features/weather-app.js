@@ -480,13 +480,7 @@
   function setupListeners() {
     // Overlay click
     const modal = getModalElement();
-    if (modal) {
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal) {
-          close();
-        }
-      });
-    }
+    window.bindOverlayDismiss(modal, close);
 
     // Escape key
     document.addEventListener('keydown', function (e) {
