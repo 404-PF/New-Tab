@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
-import { injectScript } from './helpers/inject-script.js';
 import { flushMacrotasks as flush } from './helpers/flush.js';
+import { grantModelHosts, installCountingService, loadEmbeddingScripts } from './helpers/embedding-fixtures.js';
 
 // PR #1187 latest human-review resolutions (Nov 13 batches):
 // - toggle-off preserves ready marker + Delete visible when disabled
@@ -11,46 +11,17 @@ import { flushMacrotasks as flush } from './helpers/flush.js';
 // - service applies single-thread guard to both ORT instances
 // - vector cache drops stale connections instead of failing until reload
 
-function grantModelHosts() {
-  try {
-    (window.MODEL_ORIGINS || []).forEach(function (origin) {
-      chrome.permissions._granted[origin] = true;
-    });
-  } catch { /* ignore */ }
-}
-
-function installCountingService() {
-  const state = { calls: 0 };
-  window.EmbeddingService = {
-    getStatus: function () { return { status: 'idle', progress: 0, error: '', modelId: 'test-model' }; },
-    isReady: function () { return false; },
-    ensureModel: function () {
-      state.calls += 1;
-      return Promise.resolve({ id: 'harrier-int8' });
-    },
-    cancelLoad: function () {}
-  };
-  return state;
-}
-
 beforeAll(() => {
-  injectScript('src/core/motion.js');
-  injectScript('src/core/dom-ready.js');
-  injectScript('src/core/utils.js');
-  injectScript('src/core/toast.js');
-  injectScript('src/ai/embeddings/embedding-scripts.js');
-  injectScript('src/ai/embeddings/embedding-registry.js');
-  injectScript('src/ai/embeddings/harrier-provider.js');
-  injectScript('src/ai/embeddings/notes-vector-cache.js');
-  injectScript('src/ai/embeddings/embedding-service.js');
-  injectScript('src/ai/embeddings/hybrid-ranker.js');
-  injectScript('src/ai/embeddings/notes-semantic-search.js');
-  injectScript('src/ai/embeddings/app-semantic-search.js');
-  injectScript('src/ui/color-picker.js');
-  injectScript('src/ui/font-picker.js');
-  injectScript('src/ui/settings.js');
-  injectScript('src/core/app-grid-storage.js');
-  injectScript('src/features/notes.js');
+  loadEmbeddingScripts({
+    before: ['src/core/motion.js', 'src/core/dom-ready.js', 'src/core/utils.js', 'src/core/toast.js'],
+    after: [
+      'src/ui/color-picker.js',
+      'src/ui/font-picker.js',
+      'src/ui/settings.js',
+      'src/core/app-grid-storage.js',
+      'src/features/notes.js'
+    ]
+  });
 });
 
 beforeEach(() => {

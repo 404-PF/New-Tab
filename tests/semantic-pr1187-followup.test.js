@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { injectScript } from './helpers/inject-script.js';
+import { loadEmbeddingScripts } from './helpers/embedding-fixtures.js';
 import { flushMacrotasks as flush } from './helpers/flush.js';
 
 // PR #1187 follow-up (Nov 16 human review, 4 unresolved threads):
@@ -9,22 +9,17 @@ import { flushMacrotasks as flush } from './helpers/flush.js';
 // - vendor/README names the pinned nightly ORT (docs-only, no test)
 
 beforeAll(() => {
-  injectScript('src/core/motion.js');
-  injectScript('src/core/dom-ready.js');
-  injectScript('src/core/utils.js');
-  injectScript('src/core/toast.js');
-  injectScript('src/ai/embeddings/embedding-scripts.js');
-  injectScript('src/ai/embeddings/embedding-registry.js');
-  injectScript('src/ai/embeddings/harrier-provider.js');
-  injectScript('src/ai/embeddings/notes-vector-cache.js');
-  injectScript('src/ai/embeddings/embedding-service.js');
-  injectScript('src/ai/embeddings/hybrid-ranker.js');
-  injectScript('src/ai/embeddings/notes-semantic-search.js');
-  injectScript('src/ui/color-picker.js');
-  injectScript('src/ui/font-picker.js');
-  injectScript('src/ui/settings.js');
-  injectScript('src/core/app-grid-storage.js');
-  injectScript('src/features/notes.js');
+  loadEmbeddingScripts({
+    before: ['src/core/motion.js', 'src/core/dom-ready.js', 'src/core/utils.js', 'src/core/toast.js'],
+    after: [
+      'src/ui/color-picker.js',
+      'src/ui/font-picker.js',
+      'src/ui/settings.js',
+      'src/core/app-grid-storage.js',
+      'src/features/notes.js'
+    ],
+    withAppSearch: false
+  });
 });
 
 beforeEach(() => {

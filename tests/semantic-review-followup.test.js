@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { loadEmbeddingScripts } from './helpers/embedding-fixtures.js';
 import { injectScript } from './helpers/inject-script.js';
 
 // PR #1187 human-review follow-ups: MODEL_ORIGINS coverage, page-load double
@@ -38,21 +39,16 @@ function patternCovers(pattern, host) {
 }
 
 beforeAll(() => {
-  injectScript('src/core/motion.js');
-  injectScript('src/core/utils.js');
-  injectScript('src/ai/embeddings/embedding-scripts.js');
-  injectScript('src/ai/embeddings/embedding-registry.js');
-  injectScript('src/ai/embeddings/harrier-provider.js');
-  injectScript('src/ai/embeddings/notes-vector-cache.js');
-  injectScript('src/ai/embeddings/embedding-service.js');
-  injectScript('src/ai/embeddings/hybrid-ranker.js');
-  injectScript('src/ai/embeddings/notes-semantic-search.js');
-  injectScript('src/ai/embeddings/app-semantic-search.js');
-  injectScript('src/ui/color-picker.js');
-  injectScript('src/ui/font-picker.js');
-  injectScript('src/ui/settings.js');
-  injectScript('src/core/dom-ready.js');
-  injectScript('src/core/toast.js');
+  loadEmbeddingScripts({
+    before: ['src/core/motion.js', 'src/core/utils.js'],
+    after: [
+      'src/ui/color-picker.js',
+      'src/ui/font-picker.js',
+      'src/ui/settings.js',
+      'src/core/dom-ready.js',
+      'src/core/toast.js'
+    ]
+  });
 });
 
 beforeEach(() => {
