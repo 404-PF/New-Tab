@@ -602,92 +602,92 @@
     sourceEl.type = bg.data.type || 'video/mp4';
     videoEl.load();
 
-    function triggerCrossfade() {
-      if (videoEl.dataset.crossfadeTriggered === 'true' || isStale() || videoEl.dataset.currentBg !== id) {
-        return;
-      }
-
-      videoEl.dataset.crossfadeTriggered = 'true';
-      videoEl.classList.remove('loading');
-
-      // When autoplay is disabled, keep thumbnail visible and video hidden
-      if (!loadVideoAutoplay()) {
-        hideOverlay();
-        return;
-      }
-
-      // When reduced motion is preferred, treat the looping video as
-      // non-essential motion: keep the static thumbnail visible and
-      // skip autoplay. The end state (a full-bleed background) is
-      // unchanged, only the path there is.
-      if (window.prefersReducedMotion && window.prefersReducedMotion()) {
-        videoEl.dataset.reducedMotionPaused = 'true';
-        hideOverlay();
-        return;
-      }
-
-      videoEl.play().catch(function () {});
-      videoEl.classList.add('active', 'ready');
-      hideOverlay();
-      thumbnailEl.classList.add('clearing');
-
-      customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
-        thumbnailEl,
-        crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
-        function () {
-          return isStale() || videoEl.dataset.currentBg !== id;
-        }
-      );
-    }
-
-    videoEl.oncanplaythrough = triggerCrossfade;
-    videoEl.onloadeddata = function () {
-      videoEl.onloadeddata = null;
-      if (!videoEl.classList.contains('active')) triggerCrossfade();
-    };
-    videoEl.onplaying = function () {
-      // Reset resume attempt counter when video is actively playing
-      if (videoEl.dataset.currentBg === id) {
-        videoEl.dataset.resumeAttempts = '0';
-      }
-      if (!videoEl.classList.contains('active')) triggerCrossfade();
-    };
-    videoEl.onloadedmetadata = function () {
-      videoEl.onloadedmetadata = null;
-
-      if (isStale() || videoEl.dataset.currentBg !== id) {
-        return;
-      }
-
-      videoEl.style.width = '100%';
-      videoEl.style.height = '100%';
-    };
-    videoEl.onerror = function () {
-      if (isStale() || videoEl.dataset.currentBg !== id) {
-        return;
-      }
-
-      containerEl && containerEl.classList.add('video-error');
-      resetCustomBackgroundVideo(videoEl, true);
-      thumbnailEl.classList.remove('hidden');
-      thumbnailEl.classList.remove('clearing');
-      fullEl.src = bg.thumb;
-
-      requestAnimationFrame(function () {
-        if (isStale()) {
+    const triggerCrossfade = window.createVideoCrossfadeTrigger(videoEl, {
+      isStale: function () {
+        return isStale() || videoEl.dataset.currentBg !== id;
+      },
+      onReady: function () {
+        // When autoplay is disabled, keep thumbnail visible and video hidden
+        if (!loadVideoAutoplay()) {
+          hideOverlay();
           return;
         }
 
-        fullEl.classList.add('loaded');
+        // When reduced motion is preferred, treat the looping video as
+        // non-essential motion: keep the static thumbnail visible and
+        // skip autoplay. The end state (a full-bleed background) is
+        // unchanged, only the path there is.
+        if (window.prefersReducedMotion && window.prefersReducedMotion()) {
+          videoEl.dataset.reducedMotionPaused = 'true';
+          hideOverlay();
+          return;
+        }
+
+        videoEl.play().catch(function () {});
+        videoEl.classList.add('active', 'ready');
         hideOverlay();
-      });
-    };
-    videoEl.onpause = function () {
-      window.handleBackgroundVideoPause(videoEl, {
-        isCurrent: () => !isStale() && videoEl.dataset.currentBg === id,
-        autoplayEnabled: loadVideoAutoplay()
-      });
-    };
+        thumbnailEl.classList.add('clearing');
+
+        customBackgroundTransitionTimeout = window.scheduleThumbnailHide(
+          thumbnailEl,
+          crossfadeDelayMs(VIDEO_THUMBNAIL_HIDE_DELAY_MS),
+          function () {
+            return isStale() || videoEl.dataset.currentBg !== id;
+          }
+        );
+      }
+    });
+
+    window.bindVideoHandlers(videoEl, {
+      canPlayThrough: triggerCrossfade,
+      loadedData: function () {
+        videoEl.onloadeddata = null;
+        if (!videoEl.classList.contains('active')) triggerCrossfade();
+      },
+      playing: function () {
+        // Reset resume attempt counter when video is actively playing
+        if (videoEl.dataset.currentBg === id) {
+          videoEl.dataset.resumeAttempts = '0';
+        }
+        if (!videoEl.classList.contains('active')) triggerCrossfade();
+      },
+      loadedMetadata: function () {
+        videoEl.onloadedmetadata = null;
+
+        if (isStale() || videoEl.dataset.currentBg !== id) {
+          return;
+        }
+
+        videoEl.style.width = '100%';
+        videoEl.style.height = '100%';
+      },
+      error: function () {
+        if (isStale() || videoEl.dataset.currentBg !== id) {
+          return;
+        }
+
+        containerEl && containerEl.classList.add('video-error');
+        resetCustomBackgroundVideo(videoEl, true);
+        thumbnailEl.classList.remove('hidden');
+        thumbnailEl.classList.remove('clearing');
+        fullEl.src = bg.thumb;
+
+        requestAnimationFrame(function () {
+          if (isStale()) {
+            return;
+          }
+
+          fullEl.classList.add('loaded');
+          hideOverlay();
+        });
+      },
+      pause: function () {
+        window.handleBackgroundVideoPause(videoEl, {
+          isCurrent: () => !isStale() && videoEl.dataset.currentBg === id,
+          autoplayEnabled: loadVideoAutoplay()
+        });
+      }
+    });
 
     return true;
   }

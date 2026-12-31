@@ -634,15 +634,6 @@ function showThumbnailFallback(bgData, loadVersion, thumbnailEl, fullEl, { hideT
   fullImg.src = bgData.thumb;
 }
 
-function bindVideoHandlers(videoEl, handlers) {
-  videoEl.oncanplaythrough = handlers.canPlayThrough;
-  videoEl.onloadeddata = handlers.loadedData;
-  videoEl.onplaying = handlers.playing;
-  videoEl.onloadedmetadata = handlers.loadedMetadata;
-  videoEl.onerror = handlers.error;
-  videoEl.onpause = handlers.pause;
-}
-
 function applyVideoBackground(bgData, loadVersion, thumbnailEl, fullEl, videoEl, containerEl) {
   // Reset image states
   fullEl.classList.remove('loaded');
@@ -714,53 +705,46 @@ function applyVideoBackground(bgData, loadVersion, thumbnailEl, fullEl, videoEl,
       }
     };
 
-    // Helper to trigger crossfade between thumbnail and video
-    const triggerCrossfade = function() {
-      if (videoEl.dataset.crossfadeTriggered === 'true' || isStaleVideo()) {
-        return;
+    const triggerCrossfade = window.createVideoCrossfadeTrigger(videoEl, {
+      isStale: isStaleVideo,
+      onReady: function() {
+        // When autoplay is disabled, keep thumbnail visible and video hidden
+        if (!loadVideoAutoplay()) {
+          hideBackgroundOverlay();
+          return;
+        }
+
+        // When reduced motion is preferred, treat the looping video as
+        // non-essential motion: keep the static thumbnail visible and skip
+        // the crossfade + autoplay. The user still gets the same end state
+        // (a full-bleed background) without any movement.
+        if (window.prefersReducedMotion && window.prefersReducedMotion()) {
+          videoEl.dataset.reducedMotionPaused = 'true';
+          videoEl.classList.add('active', 'ready');
+          hideBackgroundOverlay();
+          return;
+        }
+
+        // Start video playback immediately
+        startVideoPlayback();
+
+        // Add active class to trigger video fade-in (2s ease-in-out)
+        // Fades the still-blurred thumbnail out as the video fades in.
+        // The 3000ms hide delay is a buffer past the 2.5s .background-thumbnail.clearing
+        // fade; the video's own .background-video opacity fade is 2s.
+        // The blur stays static: filter is not compositor-animatable, so
+        // animating it re-blurs the viewport every frame (#978).
+        revealBackgroundLayer({
+          thumbnailEl,
+          layerEl: videoEl,
+          layerClasses: ['active', 'ready'],
+          hideDelayMs: VIDEO_THUMBNAIL_HIDE_DELAY_MS,
+          isStale: isStaleVideo
+        });
       }
+    });
 
-      videoEl.dataset.crossfadeTriggered = 'true';
-
-      // Remove loading class - video is now ready to show
-      videoEl.classList.remove('loading');
-
-      // When autoplay is disabled, keep thumbnail visible and video hidden
-      if (!loadVideoAutoplay()) {
-        hideBackgroundOverlay();
-        return;
-      }
-
-      // When reduced motion is preferred, treat the looping video as
-      // non-essential motion: keep the static thumbnail visible and skip
-      // the crossfade + autoplay. The user still gets the same end state
-      // (a full-bleed background) without any movement.
-      if (window.prefersReducedMotion && window.prefersReducedMotion()) {
-        videoEl.dataset.reducedMotionPaused = 'true';
-        videoEl.classList.add('active', 'ready');
-        hideBackgroundOverlay();
-        return;
-      }
-
-      // Start video playback immediately
-      startVideoPlayback();
-
-      // Add active class to trigger video fade-in (2s ease-in-out)
-      // Fades the still-blurred thumbnail out as the video fades in.
-      // The 3000ms hide delay is a buffer past the 2.5s .background-thumbnail.clearing
-      // fade; the video's own .background-video opacity fade is 2s.
-      // The blur stays static: filter is not compositor-animatable, so
-      // animating it re-blurs the viewport every frame (#978).
-      revealBackgroundLayer({
-        thumbnailEl,
-        layerEl: videoEl,
-        layerClasses: ['active', 'ready'],
-        hideDelayMs: VIDEO_THUMBNAIL_HIDE_DELAY_MS,
-        isStale: isStaleVideo
-      });
-    };
-
-    bindVideoHandlers(videoEl, {
+    window.bindVideoHandlers(videoEl, {
       // Video can play through - trigger crossfade
       canPlayThrough: triggerCrossfade,
 
