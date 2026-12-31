@@ -62,6 +62,9 @@ describe('custom app URL security', () => {
     expect(window.normalizeCustomAppUrl('/\n/evil.example')).toBeNull();
     expect(window.normalizeCustomAppUrl('/\r\\evil.example')).toBeNull();
     expect(window.normalizeCustomAppUrl('/\tpath')).toBe('/path');
+    expect(window.normalizeCustomAppUrl('intranet:8080')).toBe('https://intranet:8080');
+    expect(window.normalizeCustomAppUrl('nas:8080')).toBe('https://nas:8080');
+    expect(window.normalizeCustomAppUrl('tel:5551234')).toBe('tel:5551234');
     expect(window.normalizeCustomAppUrl('javascript:1')).toBeNull();
     expect(window.normalizeCustomAppUrl('vbscript:1')).toBeNull();
     expect(window.normalizeCustomAppUrl('JavaScript:0')).toBeNull();
