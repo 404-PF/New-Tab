@@ -83,12 +83,6 @@
     }
   }
 
-  // Shared failure feedback: toast.js may fail to load, so resolve the
-  // reporter through window instead of assuming the helper exists.
-  function reportSaveError() {
-    window.reportFeatureToggleSaveError();
-  }
-
   function getZoneInfo(zoneId) {
     for (let i = 0; i < POPULAR_ZONES.length; i++) {
       if (POPULAR_ZONES[i].id === zoneId) {
@@ -342,7 +336,7 @@
             return;
           }
           if (removeTimeZone(zoneId) === false) {
-            reportSaveError();
+            window.reportFeatureToggleSaveError();
           }
         }
       }
@@ -393,7 +387,7 @@
     setTimeout(function () {
       refreshTimeZoneViews({ preservePicker: true });
       if (!reportedByCaller) {
-        reportSaveError();
+        window.reportFeatureToggleSaveError();
       }
     });
   });

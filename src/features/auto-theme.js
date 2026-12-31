@@ -24,10 +24,6 @@
     }
   }
 
-  function reportSaveError() {
-    window.reportFeatureToggleSaveError();
-  }
-
   // Snap the toggle, time inputs, radios, and times visibility back to the
   // persisted state after a rejected write so the UI never claims a schedule
   // storage did not accept (#1081).
@@ -133,7 +129,7 @@
       const persisted = setTheme(theme);
       lastScheduledTheme = persisted ? theme : null;
       syncRadioButtons();
-      if (!persisted) reportSaveError();
+      if (!persisted) window.reportFeatureToggleSaveError();
     }
   }
 
@@ -168,7 +164,7 @@
   function enableAutoTheme() {
     if (!saveEnabled(true)) {
       resyncControls();
-      reportSaveError();
+      window.reportFeatureToggleSaveError();
       return;
     }
     lastScheduledTheme = null;
@@ -181,7 +177,7 @@
   function disableAutoTheme() {
     if (!saveEnabled(false)) {
       resyncControls();
-      reportSaveError();
+      window.reportFeatureToggleSaveError();
       return;
     }
     stopInterval();
@@ -270,7 +266,7 @@
       lightInput.addEventListener('change', function () {
         if (!saveLightTime(lightInput.value)) {
           lightInput.value = loadLightTime();
-          reportSaveError();
+          window.reportFeatureToggleSaveError();
           return;
         }
         if (loadEnabled()) {
@@ -284,7 +280,7 @@
       darkInput.addEventListener('change', function () {
         if (!saveDarkTime(darkInput.value)) {
           darkInput.value = loadDarkTime();
-          reportSaveError();
+          window.reportFeatureToggleSaveError();
           return;
         }
         if (loadEnabled()) {
@@ -377,7 +373,7 @@
           detail: { theme: window.resolveTheme(window.loadTheme()) }
         }));
       }
-      reportSaveError();
+      window.reportFeatureToggleSaveError();
     });
   });
 
@@ -392,7 +388,7 @@
       keys: [STORAGE_KEY_ENABLED, STORAGE_KEY_LIGHT_TIME, STORAGE_KEY_DARK_TIME],
       isDesynced: controlDesynced,
       repair: refresh,
-      report: reportSaveError
+      report: () => window.reportFeatureToggleSaveError()
     });
   }
 
