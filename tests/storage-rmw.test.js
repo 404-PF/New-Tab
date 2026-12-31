@@ -1,6 +1,7 @@
 import vm from 'vm';
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { createFakeStorage, loadStorageRmw } from './helpers/storage-rmw-fakes.js';
 
 describe('cross-tab storage read-modify-write merging', () => {
   let nativeGetItem;
@@ -231,19 +232,10 @@ describe('cross-tab storage read-modify-write merging', () => {
 
 describe('null merge base for keys absent at session start', () => {
   function createStorageContext(initialValues = {}) {
-    const persisted = new Map(Object.entries(initialValues));
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        persisted.set(key, String(value));
-        return true;
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-    injectScript('src/core/storage-rmw.js', context);
-    return { context, persisted };
+    const { storage, control } = createFakeStorage({
+      persisted: new Map(Object.entries(initialValues))
+    });
+    return { context: loadStorageRmw(storage), persisted: control.persisted };
   }
 
   it('preserves a concurrent todo written by another tab when the local base was null', () => {
@@ -311,23 +303,9 @@ describe('null merge base for keys absent at session start', () => {
   });
 
   it('merges concurrent items after a rejected first write kept the base null', () => {
-    const persisted = new Map();
-    let rejectNextWrite = true;
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        if (rejectNextWrite) {
-          rejectNextWrite = false;
-          return false;
-        }
-        persisted.set(key, String(value));
-        return true;
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-    injectScript('src/core/storage-rmw.js', context);
+    const { storage, control } = createFakeStorage({ rejectNextWrite: true });
+    const { persisted } = control;
+    const context = loadStorageRmw(storage);
     expect(context.observeStorageItem('todos')).toBe(null);
 
     const externalTodo = { id: 'todo-external', text: 'From tab B', completed: false, order: 0 };
@@ -518,26 +496,12 @@ describe('rejected storage bridge writes', () => {
       tag: 'external-edit'
     }];
 
-    const persisted = new Map([
-      ['notes', JSON.stringify(base)]
-    ]);
-    let rejectNextWrite = true;
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        if (rejectNextWrite) {
-          rejectNextWrite = false;
-          return false;
-        }
-        persisted.set(key, String(value));
-        return true;
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-
-    injectScript('src/core/storage-rmw.js', context);
+    const { storage, control } = createFakeStorage({
+      persisted: new Map([['notes', JSON.stringify(base)]]),
+      rejectNextWrite: true
+    });
+    const { persisted } = control;
+    const context = loadStorageRmw(storage);
     context.observeStorageItem('notes');
 
     // This local write is rejected, so the stored value remains the original base.
@@ -557,29 +521,20 @@ describe('rejected storage bridge writes', () => {
   });
 
   it('returns the bridge result for target keys so callers see rejected writes', () => {
-    const persisted = new Map([
-      ['todos', '[]'],
-      ['notes', '[]'],
-      ['ai_conversations', '[]']
-    ]);
-    let rejectWrites = false;
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        if (rejectWrites) return false;
-        persisted.set(key, String(value));
-        return true;
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-    injectScript('src/core/storage-rmw.js', context);
+    const { storage, control } = createFakeStorage({
+      persisted: new Map([
+        ['todos', '[]'],
+        ['notes', '[]'],
+        ['ai_conversations', '[]']
+      ])
+    });
+    const { persisted } = control;
+    const context = loadStorageRmw(storage);
     context.observeStorageItem('todos');
     context.observeStorageItem('notes');
     context.observeStorageItem('ai_conversations');
 
-    rejectWrites = true;
+    control.rejectWrites = true;
     expect(context.localStorage.setItem('todos', JSON.stringify([{ id: 'todo-1' }]))).toBe(false);
     expect(context.localStorage.setItem('notes', JSON.stringify([{ id: 'note-1' }]))).toBe(false);
     expect(persisted.get('todos')).toBe('[]');
@@ -587,7 +542,7 @@ describe('rejected storage bridge writes', () => {
     expect(persisted.get('notes')).toBe('[]');
     expect(persisted.get('ai_conversations')).toBe('[]');
 
-    rejectWrites = false;
+    control.rejectWrites = false;
     expect(context.localStorage.setItem('todos', JSON.stringify([{ id: 'todo-1' }]))).toBe(true);
     expect(persisted.get('todos')).toBe(JSON.stringify([{ id: 'todo-1' }]));
     expect(context.localStorage.setItem('ai_conversations', JSON.stringify([{ id: 'conv-1' }]))).toBe(true);
@@ -597,18 +552,7 @@ describe('rejected storage bridge writes', () => {
 
 describe('cross-window merges of id-less legacy entries', () => {
   function openWindow(persisted) {
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        persisted.set(key, String(value));
-        return true;
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-    injectScript('src/core/storage-rmw.js', context);
-    return context;
+    return loadStorageRmw(createFakeStorage({ persisted }).storage);
   }
 
   it('does not duplicate an id-less todo edited in one window and renamed in another', () => {

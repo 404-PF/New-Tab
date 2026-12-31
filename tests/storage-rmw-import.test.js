@@ -1,6 +1,6 @@
-import vm from 'vm';
 import { describe, expect, it, beforeAll, beforeEach, afterAll } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { createFakeStorage, loadStorageRmw } from './helpers/storage-rmw-fakes.js';
 
 // Regression suite for issue #904: settings import persists todos/notes via
 // the storage bridge's setItemAsync/removeItemAsync, which never passed
@@ -144,31 +144,9 @@ describe('settings import merge-base reseeding (issue #904)', () => {
     const importedTodo = { id: 'todo-imported', text: 'Imported', completed: false, order: 1 };
     const todoB = { id: 'todo-b', text: 'B', completed: false, order: 1 };
 
-    let resolveAsyncWrite;
-    const persisted = new Map();
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        persisted.set(key, String(value));
-        return true;
-      },
-      setItemAsync(key, value) {
-        // Mirror the bridge: the visible value updates immediately while the
-        // persistence settles later.
-        persisted.set(key, String(value));
-        return new Promise(resolve => {
-          resolveAsyncWrite = () => resolve(true);
-        });
-      },
-      removeItemAsync(key) {
-        persisted.delete(key);
-        return Promise.resolve(true);
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-    injectScript('src/core/storage-rmw.js', context);
+    const { storage: fakeStorage, control } = createFakeStorage({ asyncWrites: 'pending' });
+    const { persisted } = control;
+    const context = loadStorageRmw(fakeStorage);
     const storage = context.localStorage;
 
     // Session base established through a wrapped sync write.
@@ -184,7 +162,7 @@ describe('settings import merge-base reseeding (issue #904)', () => {
     expect(JSON.parse(persisted.get('todos'))).toEqual([todoA, importedTodo]);
 
     // The pending async settlement must not overwrite that newer base.
-    resolveAsyncWrite();
+    control.resolveAsyncWrite();
     await pendingWrite;
 
     // The next write from the same pre-import snapshot must still preserve
@@ -196,28 +174,14 @@ describe('settings import merge-base reseeding (issue #904)', () => {
   });
 
   it('propagates rejected async bridge writes and keeps storage unchanged', async () => {
-    const persisted = new Map([
-      ['todos', JSON.stringify([{ id: 'todo-1', text: 'Still here', completed: false, order: 0 }])]
-    ]);
-    const fakeStorage = {
-      getItem(key) {
-        return persisted.has(key) ? persisted.get(key) : null;
-      },
-      setItem(key, value) {
-        persisted.set(key, String(value));
-        return true;
-      },
-      setItemAsync() {
-        return Promise.reject(new Error('bridge write failed'));
-      },
-      removeItemAsync(key) {
-        persisted.delete(key);
-        return Promise.resolve(true);
-      }
-    };
-    const context = vm.createContext({ localStorage: fakeStorage, console });
-
-    injectScript('src/core/storage-rmw.js', context);
+    const { storage: fakeStorage, control } = createFakeStorage({
+      persisted: new Map([
+        ['todos', JSON.stringify([{ id: 'todo-1', text: 'Still here', completed: false, order: 0 }])]
+      ]),
+      asyncWrites: 'reject'
+    });
+    const { persisted } = control;
+    const context = loadStorageRmw(fakeStorage);
 
     await expect(context.localStorage.setItemAsync('todos', '[]')).rejects.toThrow('bridge write failed');
     expect(persisted.get('todos')).toBe(JSON.stringify([{ id: 'todo-1', text: 'Still here', completed: false, order: 0 }]));
