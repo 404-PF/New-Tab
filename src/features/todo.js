@@ -3131,7 +3131,7 @@ function updateTodoDueDate(todoId, newDate, dueDateElement, newDueTime) {
 
   // Flash the chip that is live in the DOM now; fall back to the passed
   // element so the toast still fires when the todo is filtered out of view.
-  const freshDueDateElement = document.querySelector(`.todo-due-date[data-todo-id="${todoId}"]`);
+  const freshDueDateElement = Array.from(document.querySelectorAll('.todo-due-date')).find(el => el.dataset.todoId === todoId);
   showDateUpdateFeedback(freshDueDateElement || dueDateElement, oldDate, todo.dueDate, oldTime, todo.dueTime);
 
   scheduleTodoReminderCheck(todoId);
