@@ -892,7 +892,7 @@
       hostPart.includes('.') ||
       LOCALHOST_RE.test(hostPart) ||
       IPV4_HOST_RE.test(hostPart) ||
-      (/^[a-zA-Z0-9-]+$/.test(hostPart) && !SAFE_CUSTOM_APP_SCHEMES.has(lowerHost))
+      (/^[a-zA-Z0-9-]+$/.test(hostPart) && !SAFE_CUSTOM_APP_SCHEMES.has(lowerHost) && lowerHost !== 'javascript' && lowerHost !== 'vbscript')
     );
   }
 
