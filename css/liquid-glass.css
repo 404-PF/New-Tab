@@ -34,8 +34,7 @@ body.glass-liquid .app-icon.drag-over .icon.glass--liquid {
 
 body.glass-liquid.glass-drag-active .app-icon.folder-icon .icon.glass--liquid,
 body.glass-liquid .app-icon.folder-icon.drag-over-folder .icon.glass--liquid,
-body.glass-liquid .app-icon.folder-icon.drag-drop-landed .icon.glass--liquid,
-body.glass-liquid .app-grid.dodging .app-icon.folder-icon .icon.glass--liquid {
+body.glass-liquid .app-icon.folder-icon.drag-drop-landed .icon.glass--liquid {
   -webkit-backdrop-filter: blur(var(--glass-overlay-blur));
   backdrop-filter: blur(var(--glass-overlay-blur));
 }
@@ -77,8 +76,7 @@ body.glass-liquid [data-liquid-glass]:hover > .glass__hover {
 body.glass-liquid.glass-drag-active .app-icon .glass__warp,
 body.glass-liquid .app-icon.drag-over .glass__warp,
 body.glass-liquid .app-icon.drag-over-folder .glass__warp,
-body.glass-liquid .app-icon.drag-drop-landed .glass__warp,
-body.glass-liquid .app-grid.dodging .app-icon .glass__warp {
+body.glass-liquid .app-icon.drag-drop-landed .glass__warp {
   display: none;
 }
 
