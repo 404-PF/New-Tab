@@ -1,32 +1,20 @@
-import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 import { createFlush } from './helpers/flush.js';
+import { setupPomodoroEnv } from './helpers/pomodoro-env.js';
 
 // Issue #1211: a standalone Pomodoro control starts a todo-less focus session
 // without needing a todo row's focus button.
 
+let restoreEnv;
+
 beforeAll(() => {
-  Object.defineProperty(navigator, 'locks', {
-    configurable: true,
-    value: {
-      request(name, callback) {
-        return Promise.resolve().then(() => callback({ name }));
-      }
-    }
-  });
-
-  const header = document.createElement('div');
-  header.className = 'todo-header';
-  document.body.appendChild(header);
-
-  injectScript('src/core/utils.js');
-
-  window.VisibilityInterval = class {
-    constructor() {}
-    destroy() {}
-  };
-
+  restoreEnv = setupPomodoroEnv();
   injectScript('src/features/pomodoro.js');
+});
+
+afterAll(() => {
+  restoreEnv?.();
 });
 
 beforeEach(() => {
