@@ -1,26 +1,15 @@
 import { injectScript } from './helpers/inject-script.js';
+import { captureDownloads } from './helpers/capture-downloads.js';
 
 async function exportDataForTest() {
-  const origCreateObjectURL = URL.createObjectURL;
-  const origRevokeObjectURL = URL.revokeObjectURL;
-  let capturedJson = null;
-  URL.createObjectURL = (blob) => {
-    const reader = new FileReader();
-    reader.onload = () => { capturedJson = reader.result; };
-    reader.readAsText(blob);
-    return 'blob:mock-url';
-  };
-  URL.revokeObjectURL = () => {};
-  const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const download = captureDownloads();
 
   try {
     window.DataManager.exportAllData();
-    await vi.waitFor(() => expect(capturedJson).not.toBeNull());
-    return JSON.parse(capturedJson);
+    await vi.waitFor(() => expect(download.payload).not.toBeNull());
+    return JSON.parse(download.payload);
   } finally {
-    clickSpy.mockRestore();
-    URL.createObjectURL = origCreateObjectURL;
-    URL.revokeObjectURL = origRevokeObjectURL;
+    download.restore();
     document.querySelectorAll('.toast-notification').forEach(el => el.remove());
   }
 }
@@ -732,26 +721,15 @@ describe('DataManager eye-care/games/search-history settings', () => {
     localStorage.setItem('games_keymap', 'ijkl');
     localStorage.setItem('searchHistoryEnabled', 'false');
 
-    const origCreateObjectURL = URL.createObjectURL;
-    const origRevokeObjectURL = URL.revokeObjectURL;
-    let capturedJson = null;
-    URL.createObjectURL = (blob) => {
-      const reader = new FileReader();
-      reader.onload = () => { capturedJson = reader.result; };
-      reader.readAsText(blob);
-      return 'blob:mock-url';
-    };
-    URL.revokeObjectURL = () => {};
-    // jsdom treats a clicked anchor with a blob: href as navigation; stub it out.
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const download = captureDownloads();
 
     let exported;
     try {
       window.DataManager.exportAllData();
-      await vi.waitFor(() => expect(capturedJson).not.toBeNull());
-      expect(clickSpy).toHaveBeenCalled();
+      await vi.waitFor(() => expect(download.payload).not.toBeNull());
+      expect(download.clickSpy).toHaveBeenCalled();
 
-      exported = JSON.parse(capturedJson);
+      exported = JSON.parse(download.payload);
       expect(exported.version).toBe(1);
       // Export carries only the persistent settings; timer bookkeeping stays local.
       expect(exported.data.eyeCareReminder).toEqual(EYE_CARE_SETTINGS);
@@ -760,9 +738,7 @@ describe('DataManager eye-care/games/search-history settings', () => {
       expect(exported.data.searchHistoryEnabled).toBe(false);
       expect(window.DataManager.validateImportData(exported)).toEqual({ valid: true });
     } finally {
-      clickSpy.mockRestore();
-      URL.createObjectURL = origCreateObjectURL;
-      URL.revokeObjectURL = origRevokeObjectURL;
+      download.restore();
       document.querySelectorAll('.toast-notification').forEach(el => el.remove());
     }
   });
