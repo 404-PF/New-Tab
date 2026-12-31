@@ -192,6 +192,12 @@
     directionQueue = [];
     score = 0;
     tickMs = BASE_TICK_MS;
+    resetRunState();
+    spawnFood();
+  }
+
+  // Shared run-level reset used by initSnake and applyRestoredState.
+  function resetRunState() {
     updateScoreHud();
     gameOver = false;
     getPause().reset();
@@ -199,7 +205,6 @@
     lastTickAt = nowMs();
     particles = [];
     shakeUntil = 0;
-    spawnFood();
   }
 
   function spawnFood() {
@@ -918,13 +923,7 @@
     }
     score = savedState.score;
     tickMs = tickMsForScore(score);
-    updateScoreHud();
-    gameOver = false;
-    getPause().reset();
-    prevSnake = null;
-    lastTickAt = nowMs();
-    particles = [];
-    shakeUntil = 0;
+    resetRunState();
     return true;
   }
 
