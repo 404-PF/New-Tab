@@ -62,6 +62,10 @@ describe('custom app URL security', () => {
     expect(window.normalizeCustomAppUrl('/\n/evil.example')).toBeNull();
     expect(window.normalizeCustomAppUrl('/\r\\evil.example')).toBeNull();
     expect(window.normalizeCustomAppUrl('/\tpath')).toBe('/path');
+    expect(window.normalizeCustomAppUrl('javascript:1')).toBeNull();
+    expect(window.normalizeCustomAppUrl('vbscript:1')).toBeNull();
+    expect(window.normalizeCustomAppUrl('JavaScript:0')).toBeNull();
+    expect(window.normalizeCustomAppUrl('javascript:0//x')).toBeNull();
 
     expect(JSON.parse(localStorage.getItem('customApps')).map(app => app.url)).toEqual(
       apps.map(app => app.url)
