@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
+import { captureDownloads } from './helpers/capture-downloads.js';
 
 function getNotes() {
   try {
@@ -37,26 +38,14 @@ afterEach(() => {
 });
 
 async function exportNotesForTest() {
-  const origCreateObjectURL = URL.createObjectURL;
-  const origRevokeObjectURL = URL.revokeObjectURL;
-  let capturedJson = null;
-  URL.createObjectURL = (blob) => {
-    const reader = new FileReader();
-    reader.onload = () => { capturedJson = reader.result; };
-    reader.readAsText(blob);
-    return 'blob:mock-url';
-  };
-  URL.revokeObjectURL = () => {};
-  const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const download = captureDownloads();
 
   try {
     exportNotes();
-    await vi.waitFor(() => expect(capturedJson).not.toBeNull());
-    return JSON.parse(capturedJson);
+    await vi.waitFor(() => expect(download.payload).not.toBeNull());
+    return JSON.parse(download.payload);
   } finally {
-    clickSpy.mockRestore();
-    URL.createObjectURL = origCreateObjectURL;
-    URL.revokeObjectURL = origRevokeObjectURL;
+    download.restore();
   }
 }
 
@@ -110,27 +99,15 @@ describe('Notes export', () => {
     setNotes([{ id: 'btn-note', text: 'From button', tag: '', order: 0 }]);
     initNotes();
 
-    const origCreateObjectURL = URL.createObjectURL;
-    const origRevokeObjectURL = URL.revokeObjectURL;
-    let capturedJson = null;
-    URL.createObjectURL = (blob) => {
-      const reader = new FileReader();
-      reader.onload = () => { capturedJson = reader.result; };
-      reader.readAsText(blob);
-      return 'blob:mock-url';
-    };
-    URL.revokeObjectURL = () => {};
-    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const download = captureDownloads();
 
     try {
       document.getElementById('export-notes').click();
-      await vi.waitFor(() => expect(capturedJson).not.toBeNull());
-      const data = JSON.parse(capturedJson);
+      await vi.waitFor(() => expect(download.payload).not.toBeNull());
+      const data = JSON.parse(download.payload);
       expect(data.notes.map(n => n.id)).toEqual(['btn-note']);
     } finally {
-      clickSpy.mockRestore();
-      URL.createObjectURL = origCreateObjectURL;
-      URL.revokeObjectURL = origRevokeObjectURL;
+      download.restore();
     }
   });
 });

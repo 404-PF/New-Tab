@@ -1,6 +1,7 @@
 import { beforeAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 import { stubElement } from './helpers/ai-dom-stubs.js';
+import { captureDownloads } from './helpers/capture-downloads.js';
 
 beforeAll(() => {
   // DOM stubs required by AIRenderer / AIService initialization
@@ -51,8 +52,7 @@ beforeAll(() => {
 
 // jsdom lacks Blob URL support for downloads; swap in recording fakes around
 // every test so AIService's download path can be exercised end to end.
-const originalCreateObjectURL = URL.createObjectURL;
-const originalRevokeObjectURL = URL.revokeObjectURL;
+let download;
 let objectUrls;
 
 beforeEach(() => {
@@ -63,17 +63,12 @@ beforeEach(() => {
   AIStore.state.keyboardSelectedIndex = -1;
   document.querySelectorAll('.toast-notification').forEach(el => el.remove());
 
-  objectUrls = [];
-  URL.createObjectURL = blob => {
-    objectUrls.push(blob);
-    return 'blob:mock-' + objectUrls.length;
-  };
-  URL.revokeObjectURL = () => {};
+  download = captureDownloads();
+  objectUrls = download.blobs;
 });
 
 afterEach(() => {
-  URL.createObjectURL = originalCreateObjectURL;
-  URL.revokeObjectURL = originalRevokeObjectURL;
+  download.restore();
   document.getElementById('ai-topics-list').replaceChildren();
   document.querySelectorAll('.ai-topic-tooltip').forEach(tooltip => tooltip.remove());
 });
