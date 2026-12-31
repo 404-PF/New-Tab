@@ -1199,6 +1199,28 @@
     load(videoEl);
   }
 
+  // Assigns the on* lifecycle handlers for a background video element
+  function bindVideoHandlers(videoEl, handlers) {
+    videoEl.oncanplaythrough = handlers.canPlayThrough;
+    videoEl.onloadeddata = handlers.loadedData;
+    videoEl.onplaying = handlers.playing;
+    videoEl.onloadedmetadata = handlers.loadedMetadata;
+    videoEl.onerror = handlers.error;
+    videoEl.onpause = handlers.pause;
+  }
+
+  // Returns a once-per-load crossfade trigger. `isStale` gates stale requests;
+  // `onReady` runs after the guard passes and owns autoplay, reduced-motion and reveal behavior.
+  function createVideoCrossfadeTrigger(videoEl, { isStale, onReady }) {
+    return function triggerCrossfade() {
+      if (videoEl.dataset.crossfadeTriggered === 'true' || isStale()) return;
+
+      videoEl.dataset.crossfadeTriggered = 'true';
+      videoEl.classList.remove('loading');
+      onReady();
+    };
+  }
+
   // Shared auto-resume handler for background videos; `isCurrent` gates stale requests
   function handleBackgroundVideoPause(videoEl, { isCurrent, autoplayEnabled }) {
     if (!isCurrent()) return;
@@ -1232,6 +1254,8 @@
   window.bindOverlayDismiss = bindOverlayDismiss;
   window.resetBackgroundVideoEl = resetBackgroundVideoEl;
   window.handleBackgroundVideoPause = handleBackgroundVideoPause;
+  window.bindVideoHandlers = bindVideoHandlers;
+  window.createVideoCrossfadeTrigger = createVideoCrossfadeTrigger;
   window.createPickerListenerManager = createPickerListenerManager;
   window.openPickerPopup = openPickerPopup;
   window.closePickerPopup = closePickerPopup;
