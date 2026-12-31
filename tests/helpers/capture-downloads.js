@@ -9,9 +9,11 @@ export function captureDownloads() {
   const capture = { blobs: [], payload: null, clickSpy: null };
 
   URL.createObjectURL = (blob) => {
-    capture.blobs.push(blob);
+    const readIndex = capture.blobs.push(blob);
     const reader = new FileReader();
-    reader.onload = () => { capture.payload = reader.result; };
+    reader.onload = () => {
+      if (readIndex === capture.blobs.length) capture.payload = reader.result;
+    };
     reader.readAsText(blob);
     return `blob:mock-${capture.blobs.length}`;
   };
