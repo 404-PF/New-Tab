@@ -1,7 +1,7 @@
 import vm from 'vm';
 import { injectScript } from './inject-script.js';
 
-// asyncWrites: 'pending' keeps setItemAsync unresolved until control.resolveAsyncWrite();
+// asyncWrites: 'pending' keeps setItemAsync unresolved until control.resolveAsyncWrite() settles the oldest one (FIFO);
 // 'reject' makes setItemAsync reject. Omit to leave setItemAsync undefined.
 export function createFakeStorage({
   persisted = new Map(),
@@ -35,10 +35,15 @@ export function createFakeStorage({
   };
 
   if (asyncWrites === 'pending') {
+    const pendingResolvers = [];
+    control.resolveAsyncWrite = () => {
+      const resolve = pendingResolvers.shift();
+      if (resolve) resolve(true);
+    };
     storage.setItemAsync = (key, value) => {
       persisted.set(key, String(value));
       return new Promise(resolve => {
-        control.resolveAsyncWrite = () => resolve(true);
+        pendingResolvers.push(resolve);
       });
     };
   } else if (asyncWrites === 'reject') {
