@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
-import { injectScript } from './helpers/inject-script.js';
+import { grantModelHosts, installCountingService, loadEmbeddingScripts } from './helpers/embedding-fixtures.js';
 
 // PR #1187 human-review follow-ups (5 unresolved threads from 404-Page-Found):
 // 1. in-flight rerank invalidated on disable/delete
@@ -18,14 +18,6 @@ function setNotes(data) {
   localStorage.setItem('notes', JSON.stringify(data));
 }
 
-function grantModelHosts() {
-  try {
-    (window.MODEL_ORIGINS || []).forEach(function (origin) {
-      chrome.permissions._granted[origin] = true;
-    });
-  } catch { /* ignore */ }
-}
-
 function installPendingRerankMock(isReadyImpl) {
   const holder = { resolveEmbed: null };
   window.EmbeddingService = {
@@ -39,20 +31,6 @@ function installPendingRerankMock(isReadyImpl) {
     deleteModel: function () { return Promise.resolve(true); }
   };
   return holder;
-}
-
-function installCountingEnsureMock() {
-  const state = { calls: 0 };
-  window.EmbeddingService = {
-    getStatus: function () { return { status: 'idle', progress: 0, error: '', modelId: 'test-model' }; },
-    isReady: function () { return false; },
-    ensureModel: function () {
-      state.calls += 1;
-      return Promise.resolve({ id: 'harrier-int8' });
-    },
-    cancelLoad: function () {}
-  };
-  return state;
 }
 
 async function flushSettings(rounds) {
@@ -70,23 +48,16 @@ function startNotesQuery(value) {
 }
 
 beforeAll(() => {
-  injectScript('src/core/motion.js');
-  injectScript('src/core/dom-ready.js');
-  injectScript('src/core/utils.js');
-  injectScript('src/core/toast.js');
-  injectScript('src/ai/embeddings/embedding-scripts.js');
-  injectScript('src/ai/embeddings/embedding-registry.js');
-  injectScript('src/ai/embeddings/harrier-provider.js');
-  injectScript('src/ai/embeddings/notes-vector-cache.js');
-  injectScript('src/ai/embeddings/embedding-service.js');
-  injectScript('src/ai/embeddings/hybrid-ranker.js');
-  injectScript('src/ai/embeddings/notes-semantic-search.js');
-  injectScript('src/ai/embeddings/app-semantic-search.js');
-  injectScript('src/ui/color-picker.js');
-  injectScript('src/ui/font-picker.js');
-  injectScript('src/ui/settings.js');
-  injectScript('src/core/app-grid-storage.js');
-  injectScript('src/features/notes.js');
+  loadEmbeddingScripts({
+    before: ['src/core/motion.js', 'src/core/dom-ready.js', 'src/core/utils.js', 'src/core/toast.js'],
+    after: [
+      'src/ui/color-picker.js',
+      'src/ui/font-picker.js',
+      'src/ui/settings.js',
+      'src/core/app-grid-storage.js',
+      'src/features/notes.js'
+    ]
+  });
 });
 
 beforeEach(() => {
@@ -212,7 +183,7 @@ describe('PR #1187 human-review resolutions', () => {
   });
 
   it('defers the model load until the first query (no eager resume)', async () => {
-    const tracker = installCountingEnsureMock();
+    const tracker = installCountingService();
     grantModelHosts();
     localStorage.setItem('notesSemanticEnabled', 'true');
     // Previously finished model: page load must NOT warm it.
@@ -233,7 +204,7 @@ describe('PR #1187 human-review resolutions', () => {
   });
 
   it('starts the deferred model on the first query after page load', async () => {
-    const tracker = installCountingEnsureMock();
+    const tracker = installCountingService();
     grantModelHosts();
     localStorage.setItem('notesSemanticEnabled', 'true');
     localStorage.setItem('notesSemanticDownload', 'ready');
@@ -253,7 +224,7 @@ describe('PR #1187 human-review resolutions', () => {
     localStorage.removeItem('notesSemanticDownload');
     window.primeNotesSemanticImport();
     expect(localStorage.getItem('notesSemanticDownload')).toBeNull();
-    const tracker = installCountingEnsureMock();
+    const tracker = installCountingService();
     grantModelHosts();
     window.initNotesSemanticSetting();
     await flushSettings(2);
