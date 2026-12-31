@@ -193,13 +193,39 @@
     return view.getUint32(0, littleEndian);
   }
 
+  function isGifHead(bytes) {
+    return readAscii(bytes, 0, 3) === 'GIF';
+  }
+
+  function isWebpHead(bytes) {
+    return readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP';
+  }
+
+  function isPngHead(bytes) {
+    return readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n';
+  }
+
+  // Returns the raw box size (0 means "to end of file", 1 means 64-bit size)
+  // and the offset of the major brand, or null when there is no ftyp box.
+  function readFtypBox(bytes) {
+    if (readAscii(bytes, 4, 4) !== 'ftyp') return null;
+    const size = readU32(bytes, 0, false);
+    if (size === 1) {
+      return {
+        boxSize: readU32(bytes, 8, false) * 0x100000000 + readU32(bytes, 12, false),
+        brandOffset: 16,
+      };
+    }
+    return { boxSize: size === 0 ? bytes.length : size, brandOffset: 8 };
+  }
+
   // createImageBitmap keeps only the first frame, so animated images must keep
   // their original bytes. Detection sniffs the container signature rather than
   // trusting the Content-Type header, since the decoder does the same.
   function isAnimatedImageHead(bytes) {
-    if (readAscii(bytes, 0, 3) === 'GIF') return true;
+    if (isGifHead(bytes)) return true;
 
-    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') {
+    if (isWebpHead(bytes)) {
       let offset = 12;
       while (offset + 8 <= bytes.length) {
         const type = readAscii(bytes, offset, 4);
@@ -212,7 +238,7 @@
       return false;
     }
 
-    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') {
+    if (isPngHead(bytes)) {
       let offset = 8;
       while (offset + 8 <= bytes.length) {
         const type = readAscii(bytes, offset + 4, 4);
@@ -223,18 +249,10 @@
       return false;
     }
 
-    if (readAscii(bytes, 4, 4) === 'ftyp') {
-      const size = readU32(bytes, 0, false);
-      let boxSize = size;
-      let brandOffset = 8;
-      if (size === 1) {
-        boxSize = readU32(bytes, 8, false) * 0x100000000 + readU32(bytes, 12, false);
-        brandOffset = 16;
-      } else if (size === 0) {
-        boxSize = bytes.length;
-      }
-      boxSize = Math.min(boxSize, bytes.length);
-      for (let offset = brandOffset; offset + 4 <= boxSize; offset += 4) {
+    const ftyp = readFtypBox(bytes);
+    if (ftyp) {
+      const boxSize = Math.min(ftyp.boxSize, bytes.length);
+      for (let offset = ftyp.brandOffset; offset + 4 <= boxSize; offset += 4) {
         if (readAscii(bytes, offset, 4) === 'avis') return true;
       }
     }
@@ -258,16 +276,14 @@
   const STILL_IMAGE_FTYP_BRANDS = ['avif', 'heic', 'heix', 'mif1'];
 
   function isRasterImageHead(bytes) {
-    if (readAscii(bytes, 0, 8) === '\x89PNG\r\n\x1a\n') return true;
+    if (isPngHead(bytes)) return true;
     if (readAscii(bytes, 0, 3) === '\xFF\xD8\xFF') return true;
-    if (readAscii(bytes, 0, 3) === 'GIF') return true;
-    if (readAscii(bytes, 0, 4) === 'RIFF' && readAscii(bytes, 8, 4) === 'WEBP') return true;
+    if (isGifHead(bytes)) return true;
+    if (isWebpHead(bytes)) return true;
     if (readAscii(bytes, 0, 2) === 'BM') return true;
     if (readAscii(bytes, 0, 4) === '\x00\x00\x01\x00') return true;
-    if (readAscii(bytes, 4, 4) === 'ftyp') {
-      const brand = readAscii(bytes, readU32(bytes, 0, false) === 1 ? 16 : 8, 4);
-      return STILL_IMAGE_FTYP_BRANDS.includes(brand);
-    }
+    const ftyp = readFtypBox(bytes);
+    if (ftyp) return STILL_IMAGE_FTYP_BRANDS.includes(readAscii(bytes, ftyp.brandOffset, 4));
     return false;
   }
 
