@@ -147,7 +147,6 @@ body.light-theme :is(
   .color-picker-popup,
   .font-picker-popup,
   .app-context-menu,
-  .engine-dropdown,
   .search-history-panel,
   .timezone-options,
   .bg-rotation-picker
@@ -221,7 +220,6 @@ body.light-theme :is(
   .ai-topics-search,
   .quick-action-btn,
   .search-provider-btn,
-  .selected-engine,
   .date-picker-trigger,
   .calendar-nav-btn,
   .calendar-btn.secondary,
@@ -236,8 +234,6 @@ body.light-theme :is(
   #add-app-modal input,
   .rename-app-input-wrapper input,
   .thumbnail-app-input-wrapper input,
-  .todo-edit-field input,
-  .todo-edit-field select,
   .weather-city-inline input
 ) {
   background: var(--glass-control);
@@ -291,7 +287,6 @@ body.light-theme :is(
 
 body.light-theme :is(
   .search-provider-btn,
-  .selected-engine,
   .settings-menu-item,
   .quick-action-btn,
   .todo-stats-clear,
@@ -352,8 +347,7 @@ body.light-theme select:focus-visible,
 body.light-theme textarea:not(.note-textarea):focus-visible,
 body.light-theme .notes-search-input:focus-visible,
 body.light-theme :is(
-  .settings-section select,
-  .todo-edit-field select
+  .settings-section select
 ):focus-within {
   outline: 2px solid rgba(33, 150, 243, 0.72);
   outline-offset: 2px;
@@ -434,9 +428,7 @@ body.light-theme :is(
 }
 
 body.light-theme :is(
-  .todo-meta,
   .todo-due-date,
-  .todo-date-btn,
   .todo-edit-body label,
   .todo-edit-subtasks-section label,
   .todo-subtask-progress,
@@ -488,8 +480,6 @@ body.light-theme :is(
   #todo-due-date,
   .settings-section input:not([type="checkbox"]):not([type="radio"]),
   .settings-section select,
-  .todo-edit-field input,
-  .todo-edit-field select,
   .todo-edit-body textarea,
   .todo-edit-subtask-input,
   .ai-topics-search input,
