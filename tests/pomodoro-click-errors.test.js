@@ -1,38 +1,26 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { injectScript } from './helpers/inject-script.js';
 import { createFlush } from './helpers/flush.js';
+import { setupPomodoroEnv } from './helpers/pomodoro-env.js';
 
 // Regression for the SonarCloud S9383 findings in pomodoro.js. The click handlers
 // fired async timer actions without observing the returned promise, so a failed
 // Web Locks request or storage write became an unhandled promise rejection.
 
-let rejectLocks = false;
+const lockOptions = { rejectLocks: false };
+let restoreEnv;
 
 beforeAll(() => {
-  Object.defineProperty(navigator, 'locks', {
-    configurable: true,
-    value: {
-      request(name, callback) {
-        if (rejectLocks) return Promise.reject(new Error('lock request failed'));
-        return Promise.resolve().then(() => callback({ name }));
-      }
-    }
-  });
-  const header = document.createElement('div');
-  header.className = 'todo-header';
-  document.body.appendChild(header);
-
-  injectScript('src/core/utils.js');
-
-  window.VisibilityInterval = class {
-    constructor() {}
-    destroy() {}
-  };
+  restoreEnv = setupPomodoroEnv(lockOptions);
   injectScript('src/features/pomodoro.js');
 });
 
+afterAll(() => {
+  restoreEnv?.();
+});
+
 afterEach(() => {
-  rejectLocks = false;
+  lockOptions.rejectLocks = false;
   vi.restoreAllMocks();
   window.stopPomodoro?.();
   document.getElementById('pomodoro-widget')?.remove();
@@ -60,7 +48,7 @@ async function expectClickLogsFailure(action, { startTodoId, getTarget }) {
   const unhandled = vi.fn();
   process.on('unhandledRejection', unhandled);
   try {
-    rejectLocks = true;
+    lockOptions.rejectLocks = true;
     target.click();
     await flush();
   } finally {

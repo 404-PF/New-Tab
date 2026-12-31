@@ -1,31 +1,19 @@
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { injectScript } from './helpers/inject-script.js';
+import { setupPomodoroEnv } from './helpers/pomodoro-env.js';
+
+let restoreEnv;
 
 beforeAll(() => {
-  Object.defineProperty(navigator, 'locks', {
-    configurable: true,
-    value: {
-      request(name, callback) {
-        return Promise.resolve().then(() => callback({ name }));
-      }
-    }
-  });
-
-  const header = document.createElement('div');
-  header.className = 'todo-header';
-  document.body.appendChild(header);
-
-  injectScript('src/core/utils.js');
-
-  window.VisibilityInterval = class {
-    constructor() {}
-    destroy() {}
-  };
-
+  restoreEnv = setupPomodoroEnv();
   injectScript('src/features/pomodoro.js');
+});
+
+afterAll(() => {
+  restoreEnv?.();
 });
 
 afterEach(() => {
