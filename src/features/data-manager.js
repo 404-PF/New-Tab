@@ -822,21 +822,27 @@
       const builtInIds = window.BUILT_IN_PROVIDERS ? Object.keys(window.BUILT_IN_PROVIDERS) : [];
       const builtInBangCodes = window.SEARCH_BANGS ? Object.keys(window.SEARCH_BANGS) : ['g', 'b', 'd', 'w', 'yt'];
       const getProviderCode = window.getCustomProviderCode;
+      const assignLegacyCode = window.assignLegacyCustomProviderCode;
       const isValidProviderUrl = window.isValidProviderUrlTemplate;
       const seenIds = new Set();
       const seenBangCodes = new Set();
-      return v.every(function (item) {
+      const legacyItems = [];
+      const structurallyValid = v.every(function (item) {
         if (typeof item !== 'object' || item === null) return false;
         if (typeof item.id !== 'string' || !item.id.trim()) return false;
         if (builtInIds.indexOf(item.id) !== -1) return false;
         if (seenIds.has(item.id)) return false;
         seenIds.add(item.id);
         if (typeof item.name !== 'string' || !item.name.trim()) return false;
-        if (Object.prototype.hasOwnProperty.call(item, 'code')) {
+        // Stored codes are claimed first; legacy items without one are
+        // allocated afterwards, exactly as loadCustomProviders does.
+        if (Object.hasOwn(item, 'code')) {
           if (typeof getProviderCode !== 'function') return false;
           const code = getProviderCode(item);
           if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes.has(code)) return false;
           seenBangCodes.add(code);
+        } else {
+          legacyItems.push(item);
         }
         if (typeof isValidProviderUrl !== 'function') return false;
         if (!isValidProviderUrl(item.url)) return false;
@@ -844,6 +850,11 @@
         // imported provider is not silently dropped on the next load.
         if (item.suggestionsUrl !== undefined && item.suggestionsUrl !== null && item.suggestionsUrl !== '' && !isValidProviderUrl(item.suggestionsUrl)) return false;
         return true;
+      });
+      if (!structurallyValid) return false;
+      return legacyItems.every(function (item) {
+        if (typeof assignLegacyCode !== 'function') return false;
+        return assignLegacyCode({ name: item.name }, seenBangCodes);
       });
     },
     focusMode: function (v) { return typeof v === 'boolean'; },

@@ -599,6 +599,36 @@ function isValidCustomProvider(provider, seenIds, seenBangCodes) {
   return true;
 }
 
+function getCustomProviderCodeCandidates(name) {
+  const candidates = [];
+  const addCandidate = function (candidate) {
+    if (/^[a-z0-9]$/i.test(candidate) && !candidates.includes(candidate)) {
+      candidates.push(candidate.toLowerCase());
+    }
+  };
+  for (const char of name.toLowerCase()) {
+    addCandidate(char);
+  }
+  for (const char of 'abcdefghijklmnopqrstuvwxyz0123456789') {
+    addCandidate(char);
+  }
+  return candidates;
+}
+
+// Legacy providers without a stored code get a free code here, so their
+// shown "!x" shortcut always reaches them. The code is kept on the loaded
+// object only; it is persisted the next time the list is saved.
+function assignLegacyCustomProviderCode(provider, takenCodes) {
+  if (Object.hasOwn(provider, 'code')) return true;
+  const code = getCustomProviderCodeCandidates(provider.name.trim()).find(function (candidate) {
+    return !takenCodes.has(candidate) && !Object.hasOwn(SEARCH_BANGS, candidate);
+  });
+  if (!code) return false;
+  takenCodes.add(code);
+  provider.code = code;
+  return true;
+}
+
 function loadCustomProviders() {
   try {
     const raw = localStorage.getItem(CUSTOM_PROVIDERS_STORAGE_KEY);
@@ -607,7 +637,9 @@ function loadCustomProviders() {
     if (!Array.isArray(parsed)) return [];
     const seenIds = new Set();
     const seenBangCodes = new Set();
-    return parsed.filter(function (p) { return isValidCustomProvider(p, seenIds, seenBangCodes); });
+    return parsed
+      .filter(function (p) { return isValidCustomProvider(p, seenIds, seenBangCodes); })
+      .filter(function (p) { return assignLegacyCustomProviderCode(p, seenBangCodes); });
   } catch (e) {
     console.warn('Failed to read custom providers:', e);
     return [];
@@ -697,18 +729,7 @@ function addCustomProvider(name, url, suggestionsUrl) {
     if (code) usedCodes.add(code);
   });
 
-  const codeCandidates = [];
-  const addCodeCandidate = function (candidate) {
-    if (/^[a-z0-9]$/i.test(candidate) && !codeCandidates.includes(candidate)) {
-      codeCandidates.push(candidate.toLowerCase());
-    }
-  };
-  for (const char of normalizedName.toLowerCase()) {
-    addCodeCandidate(char);
-  }
-  for (const char of 'abcdefghijklmnopqrstuvwxyz0123456789') {
-    addCodeCandidate(char);
-  }
+  const codeCandidates = getCustomProviderCodeCandidates(normalizedName);
 
   const code = codeCandidates.find(function (candidate) { return !usedCodes.has(candidate); });
   if (!code) return Promise.resolve(null);
@@ -1685,6 +1706,7 @@ window.loadCustomProviders = loadCustomProviders;
 window.saveCustomProviders = saveCustomProviders;
 window.SEARCH_BANGS = SEARCH_BANGS;
 window.getCustomProviderCode = getCustomProviderCode;
+window.assignLegacyCustomProviderCode = assignLegacyCustomProviderCode;
 window.isValidProviderUrlTemplate = isValidProviderUrl;
 window.addCustomProvider = addCustomProvider;
 window.removeCustomProvider = removeCustomProvider;
