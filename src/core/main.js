@@ -742,7 +742,8 @@ function removeCustomProvider(id) {
 }
 
 function getAllProviders() {
-  const all = {};
+  // Null prototype so a custom id such as `__proto__` becomes a real entry.
+  const all = Object.create(null);
   Object.keys(BUILT_IN_PROVIDERS).forEach(function (key) {
     all[key] = BUILT_IN_PROVIDERS[key];
   });
@@ -819,7 +820,7 @@ function parseRemoteSearchSuggestions(providerId, payload, query) {
   } else if (providerId === 'wikipedia' && Array.isArray(payload)) {
     const wikipediaSuggestions = Array.isArray(payload[1]) ? payload[1] : [];
     wikipediaSuggestions.forEach(add);
-  } else if (!BUILT_IN_PROVIDERS[providerId] && Array.isArray(payload)) {
+  } else if (!Object.prototype.hasOwnProperty.call(BUILT_IN_PROVIDERS, providerId) && Array.isArray(payload)) {
     // Custom providers (issue #1012): accept both a flat JSON string array
     // and the [query, [strings]] shape used by DuckDuckGo/Wikipedia.
     const customSuggestions = Array.isArray(payload[1]) ? payload[1] : payload;

@@ -1073,17 +1073,17 @@
     }
     // Generic array merge (concatenate unique)
     const existingArr = Array.isArray(current) ? current.slice() : [];
-    const seen = {};
+    const seen = new Set();
     existingArr.forEach(function (item) {
       const id = item && item.id ? item.id : JSON.stringify(item);
-      seen[id] = true;
+      seen.add(id);
     });
     const merged = existingArr.slice();
     incoming.forEach(function (item) {
       const id = item && item.id ? item.id : JSON.stringify(item);
-      if (!seen[id]) {
+      if (!seen.has(id)) {
         merged.push(item);
-        seen[id] = true;
+        seen.add(id);
       }
     });
     return merged;
