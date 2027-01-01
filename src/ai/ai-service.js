@@ -383,7 +383,6 @@ const AIService = (function() {
   function syncLiveStreamingUI() {
     if (!isRequestInProgress()) return;
 
-    console.log('[AI Debug] openModal - Request in progress, updating UI');
     if (elements.loadingIndicator) {
       elements.loadingIndicator.style.display = 'flex';
     }
@@ -414,12 +413,6 @@ const AIService = (function() {
     restoreStreamingSnapshot(streamingSnapshot);
     renderConversationUI();
 
-    console.log('[AI Debug] openModal called - State:', {
-      isLoading: AIStore.state.isLoading,
-      isStreaming: AIStore.state.isStreaming,
-      hasAbortController: AIStore.state.abortController !== null
-    });
-
     syncLiveStreamingUI();
 
     setTimeout(() => {
@@ -435,12 +428,6 @@ const AIService = (function() {
     if (elements.modal) {
       elements.modal.classList.remove('ai-modal-open');
     }
-
-    console.log('[AI Debug] closeModal called - State:', {
-      isLoading: AIStore.state.isLoading,
-      isStreaming: AIStore.state.isStreaming,
-      hasAbortController: AIStore.state.abortController !== null
-    });
   }
 
   function createNewChat() {
@@ -613,17 +600,9 @@ const AIService = (function() {
   async function sendMessage(userMessage, options = {}) {
     const reuseExistingUserMessage = options.reuseExistingUserMessage === true;
     const onFailure = typeof options.onFailure === 'function' ? options.onFailure : null;
-    console.log('[AI Debug] sendMessage called - State:', {
-      hasMessage: !!userMessage,
-      isLoading: AIStore.state.isLoading,
-      isStreaming: AIStore.state.isStreaming,
-      hasAbortController: AIStore.state.abortController !== null
-    });
-
     const normalizedUserMessage = typeof userMessage === 'string' ? userMessage.trim() : '';
 
     if (!normalizedUserMessage || AIStore.state.isLoading) {
-      console.log('[AI Debug] sendMessage returning early - isLoading:', AIStore.state.isLoading);
       if (AIStore.state.isLoading) {
         showError(getTranslation('aiRequestInProgress') || 'A request is already in progress. Please wait for it to complete.');
       }
