@@ -228,6 +228,17 @@
     return locks.request(LEADERSHIP_LOCK_NAME, callback);
   }
 
+  function isLeaseHeldByOtherTab(persisted) {
+    return Boolean(persisted.ownerId && persisted.ownerId !== TAB_ID &&
+      persisted.ownerLeaseExpiresAt > Date.now());
+  }
+
+  function rehydrateDeadline() {
+    if (!state.deadline && state.timeRemaining > 0 && !state.paused) {
+      state.deadline = Date.now() + state.timeRemaining * 1000;
+    }
+  }
+
   // Runs `mutate(persisted)` under the leadership lock only if the timer is still
   // the same epoch and active, and no other live tab owns the lease.
   async function runLeaderMutation(mutate) {
@@ -242,9 +253,7 @@
         return false;
       }
 
-      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
-        persisted.ownerLeaseExpiresAt > Date.now();
-      if (leaseIsActive) {
+      if (isLeaseHeldByOtherTab(persisted)) {
         applyTimerState(persisted);
         return false;
       }
@@ -474,9 +483,7 @@
       }
 
       state = persisted;
-      if (!state.deadline && state.timeRemaining > 0 && !state.paused) {
-        state.deadline = Date.now() + state.timeRemaining * 1000;
-      }
+      rehydrateDeadline();
 
       if (state.deadline) {
         state.timeRemaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
@@ -764,9 +771,7 @@
 
     const wasLeader = _isLeader;
     state = nextState;
-    if (!state.deadline && state.timeRemaining > 0 && !state.paused) {
-      state.deadline = Date.now() + state.timeRemaining * 1000;
-    }
+    rehydrateDeadline();
     startCoordinationInterval();
     if (state.ownerId === TAB_ID) {
       _isLeader = true;
@@ -790,17 +795,13 @@
       if (epoch !== _stateEpoch) return false;
       if (!persisted?.active || (persisted.paused && !allowPaused)) return false;
 
-      const leaseIsActive = persisted.ownerId && persisted.ownerId !== TAB_ID &&
-        persisted.ownerLeaseExpiresAt > Date.now();
-      if (leaseIsActive) {
+      if (isLeaseHeldByOtherTab(persisted)) {
         applyTimerState(persisted);
         return false;
       }
 
       state = persisted;
-      if (!state.deadline && state.timeRemaining > 0 && !state.paused) {
-        state.deadline = Date.now() + state.timeRemaining * 1000;
-      }
+      rehydrateDeadline();
       state.ownerId = TAB_ID;
       state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
       _isLeader = true;
@@ -826,9 +827,7 @@
       return;
     }
 
-    const ownsLease = persisted.ownerId === TAB_ID;
-    const leaseIsActive = persisted.ownerId && !ownsLease && persisted.ownerLeaseExpiresAt > Date.now();
-    if (leaseIsActive) {
+    if (isLeaseHeldByOtherTab(persisted)) {
       applyTimerState(persisted);
       return;
     }
