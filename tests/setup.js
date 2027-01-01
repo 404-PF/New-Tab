@@ -325,6 +325,11 @@ if (!globalThis.window) {
   });
 }
 
+// Same contract as getCustomBackgroundsApi() in src/data/custom-backgrounds.js, for specs that stub window._customBackgrounds directly.
+if (!globalThis.window.getCustomBackgroundsApi) {
+  globalThis.window.getCustomBackgroundsApi = () => globalThis.window._customBackgrounds || null;
+}
+
 // Same contract as translate() and translateOrFallback() in src/core/utils.js, for specs that load feature scripts alone.
 if (!globalThis.window.translate) {
   globalThis.window.translate = (key, fallback, args) => (globalThis.window.i18n ? globalThis.window.i18n.t(key, args) : fallback);

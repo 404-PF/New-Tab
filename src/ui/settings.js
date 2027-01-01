@@ -506,7 +506,8 @@ function applyBg() {
   const containerEl = document.getElementById('background-container');
 
   // Handle custom backgrounds (stored in IndexedDB)
-  if (window._customBackgrounds && window._customBackgrounds.isCustom(bg)) {
+  const customApi = window.getCustomBackgroundsApi?.();
+  if (customApi && customApi.isCustom(bg)) {
     applyCustomBackground(bg);
     return;
   }
@@ -3487,7 +3488,7 @@ window.initAboutSection = initAboutSection;
 function syncVideoToMotionPreference(reduced) {
   const videoEl = document.getElementById('bg-video');
   if (!videoEl || !videoEl.currentSrc || !videoEl.classList.contains('active')) return;
-  if (window._customBackgrounds && typeof window._customBackgrounds.isCustom === 'function' && window._customBackgrounds.isCustom(loadBg())) return;
+  if (window.getCustomBackgroundsApi?.()?.isCustom?.(loadBg())) return;
   if (reduced) {
     if (!videoEl.paused) safePause(videoEl);
     videoEl.dataset.reducedMotionPaused = 'true';
