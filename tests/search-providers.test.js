@@ -379,52 +379,44 @@ describe('Search providers - backup integration', () => {
     injectScript('src/features/data-manager.js');
   });
 
+  const buildImportPayload = (data) => ({
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    keyCount: Object.keys(data).length,
+    data
+  });
+
   it('includes search provider keys in the export allowlist', () => {
     expect(window.DataManager.EXPORT_KEYS).toContain('searchProvider');
     expect(window.DataManager.EXPORT_KEYS).toContain('customSearchProviders');
   });
 
   it('accepts valid provider settings during import', () => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      keyCount: 2,
-      data: {
-        searchProvider: 'bing',
-        customSearchProviders: [
-          { id: 'custom_1', name: 'Example', url: 'https://example.com/?q={query}' }
-        ]
-      }
-    };
+    const payload = buildImportPayload({
+      searchProvider: 'bing',
+      customSearchProviders: [
+        { id: 'custom_1', name: 'Example', url: 'https://example.com/?q={query}' }
+      ]
+    });
     expect(window.DataManager.validateImportData(payload).valid).toBe(true);
   });
 
   it('rejects imported providers without a code whose derived bang code is built-in', () => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      keyCount: 1,
-      data: {
-        customSearchProviders: [
-          { id: 'custom_1', name: 'Gmail', url: 'https://example.com/?q={query}' }
-        ]
-      }
-    };
+    const payload = buildImportPayload({
+      customSearchProviders: [
+        { id: 'custom_1', name: 'Gmail', url: 'https://example.com/?q={query}' }
+      ]
+    });
     expect(window.DataManager.validateImportData(payload).valid).toBe(false);
   });
 
   it('rejects duplicate or built-in custom bang codes during import', () => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      keyCount: 1,
-      data: {
-        customSearchProviders: [
-          { id: 'custom_1', name: 'Kagi', url: 'https://kagi.example/search?q={query}', code: 'k' },
-          { id: 'custom_2', name: 'Kagi Pro', url: 'https://kagi-pro.example/search?q={query}', code: 'k' }
-        ]
-      }
-    };
+    const payload = buildImportPayload({
+      customSearchProviders: [
+        { id: 'custom_1', name: 'Kagi', url: 'https://kagi.example/search?q={query}', code: 'k' },
+        { id: 'custom_2', name: 'Kagi Pro', url: 'https://kagi-pro.example/search?q={query}', code: 'k' }
+      ]
+    });
     expect(window.DataManager.validateImportData(payload).valid).toBe(false);
 
     payload.data.customSearchProviders[1].code = 'g';
@@ -432,30 +424,20 @@ describe('Search providers - backup integration', () => {
   });
 
   it('rejects malformed custom provider settings during import', () => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      keyCount: 1,
-      data: {
-        customSearchProviders: [
-          { id: 'custom_1', name: 'Bad', url: 'javascript:alert(1)' }
-        ]
-      }
-    };
+    const payload = buildImportPayload({
+      customSearchProviders: [
+        { id: 'custom_1', name: 'Bad', url: 'javascript:alert(1)' }
+      ]
+    });
     expect(window.DataManager.validateImportData(payload).valid).toBe(false);
   });
 
   it('rejects custom providers whose suggestionsUrl the runtime loader would drop', () => {
-    const payload = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      keyCount: 1,
-      data: {
-        customSearchProviders: [
-          { id: 'custom_1', name: 'Kagi', url: 'https://kagi.example/search?q={query}', suggestionsUrl: 'https://kagi.example/suggest' }
-        ]
-      }
-    };
+    const payload = buildImportPayload({
+      customSearchProviders: [
+        { id: 'custom_1', name: 'Kagi', url: 'https://kagi.example/search?q={query}', suggestionsUrl: 'https://kagi.example/suggest' }
+      ]
+    });
     expect(window.DataManager.validateImportData(payload).valid).toBe(false);
 
     payload.data.customSearchProviders[0].suggestionsUrl = 'https://kagi.example/suggest?q={query}';

@@ -619,9 +619,9 @@ function getCustomProviderCodeCandidates(name) {
 // shown "!x" shortcut always reaches them. The code is kept on the loaded
 // object only; it is persisted the next time the list is saved.
 function assignLegacyCustomProviderCode(provider, takenCodes) {
-  if (Object.prototype.hasOwnProperty.call(provider, 'code')) return true;
+  if (Object.hasOwn(provider, 'code')) return true;
   const code = getCustomProviderCodeCandidates(provider.name.trim()).find(function (candidate) {
-    return !takenCodes.has(candidate) && !Object.prototype.hasOwnProperty.call(SEARCH_BANGS, candidate);
+    return !takenCodes.has(candidate) && !Object.hasOwn(SEARCH_BANGS, candidate);
   });
   if (!code) return false;
   takenCodes.add(code);
