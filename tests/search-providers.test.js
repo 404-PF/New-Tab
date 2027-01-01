@@ -104,6 +104,13 @@ describe('Search providers - storage', () => {
     expect(loadActiveProvider()).toBe('custom_1');
   });
 
+  it('loadCustomProviders keeps providers whose id matches an Object.prototype key', () => {
+    const custom = [{ id: 'constructor', name: 'Ctor', url: 'https://test.com/search?q={query}' }];
+    localStorage.setItem('customSearchProviders', JSON.stringify(custom));
+
+    expect(loadCustomProviders()).toEqual(custom);
+  });
+
   it('loadCustomProviders returns empty array on invalid JSON', () => {
     localStorage.setItem('customSearchProviders', 'not-json');
     expect(loadCustomProviders()).toEqual([]);

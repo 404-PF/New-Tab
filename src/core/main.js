@@ -589,12 +589,12 @@ function isValidCustomProvider(provider, seenIds, seenBangCodes) {
   if (hasStoredCode && (!code || Object.prototype.hasOwnProperty.call(SEARCH_BANGS, code))) return false;
 
   if (seenIds) {
-    if (seenIds[provider.id]) return false;
-    seenIds[provider.id] = true;
+    if (seenIds.has(provider.id)) return false;
+    seenIds.add(provider.id);
   }
   if (seenBangCodes && hasStoredCode) {
-    if (seenBangCodes[code]) return false;
-    seenBangCodes[code] = true;
+    if (seenBangCodes.has(code)) return false;
+    seenBangCodes.add(code);
   }
   return true;
 }
@@ -605,8 +605,8 @@ function loadCustomProviders() {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    const seenIds = {};
-    const seenBangCodes = {};
+    const seenIds = new Set();
+    const seenBangCodes = new Set();
     return parsed.filter(function (p) { return isValidCustomProvider(p, seenIds, seenBangCodes); });
   } catch (e) {
     console.warn('Failed to read custom providers:', e);
