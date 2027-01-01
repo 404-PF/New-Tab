@@ -95,7 +95,8 @@ function isStorableAppUrl(url) {
 
 function normalizeAppUrl(url) {
   const trimmed = String(url || '').trim();
-  if (!trimmed || trimmed.startsWith('/')) return trimmed ? trimmed : 'https://' + trimmed;
+  if (!trimmed) return 'https://';
+  if (trimmed.startsWith('/')) return trimmed;
   if (typeof window.__normalizeAppUrlForCheck === 'function') {
     const checked = window.__normalizeAppUrlForCheck(trimmed);
     if (checked && checked !== trimmed) return checked;
@@ -220,23 +221,31 @@ function closeAddAppModal() {
   resetPreviewState();
 }
 
-function extractAppName(url) {
-  try {
-    const urlObj = new URL(normalizeAppUrl(url));
-    const name = urlObj.hostname.replace(/^www\./, '').split('.')[0];
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  } catch {
-    return 'App Name';
-  }
+function resolvePreviewUrl(url) {
+  const validation = validateUrl(url);
+  const fullUrl = validation.url ? validation.url.href : normalizeAppUrl(url);
+  return { validation, fullUrl };
 }
 
-function getFaviconUrl(url) {
+function parseAppUrl(url) {
   try {
-    const urlObj = new URL(normalizeAppUrl(url));
-    return `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64`;
+    return new URL(normalizeAppUrl(url));
   } catch {
     return null;
   }
+}
+
+function extractAppName(url) {
+  const urlObj = parseAppUrl(url);
+  if (!urlObj) return 'App Name';
+  const name = urlObj.hostname.replace(/^www\./, '').split('.')[0];
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function getFaviconUrl(url) {
+  const urlObj = parseAppUrl(url);
+  if (!urlObj) return null;
+  return `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64`;
 }
 
 function isAutoFaviconForUrl(icon, url) {
@@ -484,9 +493,8 @@ function updatePreview(showPreview = true) {
     return;
   }
 
-  const validation = validateUrl(url);
+  const { validation, fullUrl } = resolvePreviewUrl(url);
   const isValid = validation.status === 'valid';
-  const fullUrl = validation.url ? validation.url.href : normalizeAppUrl(url);
   // Validate synchronously; defer the preview and duplicate scan while typing.
   const isCreatable = (isValid || validation.status === 'undetectable') &&
     isStorableAppUrl(normalizeAppUrl(url));
@@ -605,8 +613,7 @@ function settlePendingPreviewBeforeSubmit() {
   const { addAppConfirm, addAppUrlInput } = getAddAppElements();
   if (addAppConfirm?.disabled && addAppUrlInput?.value) {
     const url = addAppUrlInput.value.trim();
-    const validation = validateUrl(url);
-    const fullUrl = validation.url ? validation.url.href : normalizeAppUrl(url);
+    const { fullUrl } = resolvePreviewUrl(url);
     revalidateSettledDuplicateVerdict(fullUrl);
     if (addAppConfirm.disabled) {
       return false;
