@@ -556,13 +556,16 @@
     }
   }
 
-  function advancePhase(opts) {
-    const shouldRecord = shouldRecordPhase(opts);
-    const nextPhase = getNextPhase(shouldRecord);
-    state.phase = nextPhase;
-    state.timeRemaining = getPhaseDuration(nextPhase);
+  function beginPhaseTimer(phase) {
+    state.phase = phase;
+    state.timeRemaining = getPhaseDuration(phase);
     state.appliedPhaseDuration = state.timeRemaining;
     state.deadline = Date.now() + state.timeRemaining * 1000;
+  }
+
+  function advancePhase(opts) {
+    const shouldRecord = shouldRecordPhase(opts);
+    beginPhaseTimer(getNextPhase(shouldRecord));
     state.ownerId = TAB_ID;
     state.ownerLeaseExpiresAt = Date.now() + LEASE_DURATION_MS;
     if (!opts || opts.persist !== false) saveTimerState();
@@ -635,11 +638,8 @@
     resetTimerStateLocally();
 
     state.active = true;
-    state.phase = PHASES.WORK;
+    beginPhaseTimer(PHASES.WORK);
     state.todoId = todoId;
-    state.timeRemaining = getPhaseDuration(PHASES.WORK);
-    state.appliedPhaseDuration = state.timeRemaining;
-    state.deadline = Date.now() + state.timeRemaining * 1000;
     state.paused = false;
     state.pauseReason = null;
     state.ownerId = TAB_ID;
