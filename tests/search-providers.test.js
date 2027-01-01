@@ -100,15 +100,26 @@ describe('Search providers - storage', () => {
     localStorage.setItem('customSearchProviders', JSON.stringify(custom));
     localStorage.setItem('searchProvider', 'custom_1');
 
-    expect(loadCustomProviders()).toEqual(custom);
+    expect(loadCustomProviders()).toEqual([{ ...custom[0], code: 'o' }]);
     expect(loadActiveProvider()).toBe('custom_1');
+  });
+
+  it('loadCustomProviders assigns unique non-built-in codes to legacy providers', () => {
+    const custom = [
+      { id: 'custom_1', name: 'Gmail', url: 'https://gmail.example/search?q={query}' },
+      { id: 'custom_2', name: 'GitLab', url: 'https://gitlab.example/search?q={query}' }
+    ];
+    localStorage.setItem('customSearchProviders', JSON.stringify(custom));
+
+    const codes = loadCustomProviders().map((p) => p.code);
+    expect(codes).toEqual(['m', 'i']);
   });
 
   it('loadCustomProviders keeps providers whose id matches an Object.prototype key', () => {
     const custom = [{ id: 'constructor', name: 'Ctor', url: 'https://test.com/search?q={query}' }];
     localStorage.setItem('customSearchProviders', JSON.stringify(custom));
 
-    expect(loadCustomProviders()).toEqual(custom);
+    expect(loadCustomProviders()).toEqual([{ ...custom[0], code: 'c' }]);
   });
 
   it('loadCustomProviders returns empty array on invalid JSON', () => {
@@ -381,11 +392,25 @@ describe('Search providers - backup integration', () => {
       data: {
         searchProvider: 'bing',
         customSearchProviders: [
-          { id: 'custom_1', name: 'Google', url: 'https://example.com/?q={query}' }
+          { id: 'custom_1', name: 'Example', url: 'https://example.com/?q={query}' }
         ]
       }
     };
     expect(window.DataManager.validateImportData(payload).valid).toBe(true);
+  });
+
+  it('rejects imported providers without a code whose derived bang code is built-in', () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      keyCount: 1,
+      data: {
+        customSearchProviders: [
+          { id: 'custom_1', name: 'Gmail', url: 'https://example.com/?q={query}' }
+        ]
+      }
+    };
+    expect(window.DataManager.validateImportData(payload).valid).toBe(false);
   });
 
   it('rejects duplicate or built-in custom bang codes during import', () => {

@@ -831,12 +831,10 @@
         if (seenIds.has(item.id)) return false;
         seenIds.add(item.id);
         if (typeof item.name !== 'string' || !item.name.trim()) return false;
-        if (Object.prototype.hasOwnProperty.call(item, 'code')) {
-          if (typeof getProviderCode !== 'function') return false;
-          const code = getProviderCode(item);
-          if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes.has(code)) return false;
-          seenBangCodes.add(code);
-        }
+        if (typeof getProviderCode !== 'function') return false;
+        const code = getProviderCode(item);
+        if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes.has(code)) return false;
+        seenBangCodes.add(code);
         if (typeof isValidProviderUrl !== 'function') return false;
         if (!isValidProviderUrl(item.url)) return false;
         // Mirror the runtime loader (main.js isValidCustomSuggestionsUrl) so an
