@@ -301,6 +301,16 @@
     return parsed[r][c];
   }
 
+  function copyDotGrid(gridToCopy) {
+    return gridToCopy.map(function (row) { return row.slice(); });
+  }
+
+  function countDots(gridToCount) {
+    return gridToCount.reduce(function (sum, row) {
+      return sum + row.reduce(function (s, v) { return s + v; }, 0);
+    }, 0);
+  }
+
   function freshDots() {
     const result = grid.map(function (row, r) {
       return row.map(function (ch, c) {
@@ -310,11 +320,7 @@
         return 1;
       });
     });
-    let total = 0;
-    result.forEach(function (row) {
-      row.forEach(function (v) { total += v; });
-    });
-    return { dots: result, total: total };
+    return { dots: result, total: countDots(result) };
   }
 
   // ===================== Entities =====================
@@ -1119,10 +1125,8 @@
   function applyRestoredState(savedState) {
     if (!validateSavedState(savedState)) return false;
 
-    dots = savedState.dots.map(function (row) { return row.slice(); });
-    dotsRemaining = savedState.dots.reduce(function (sum, row) {
-      return sum + row.reduce(function (s, v) { return s + v; }, 0);
-    }, 0);
+    dots = copyDotGrid(savedState.dots);
+    dotsRemaining = countDots(savedState.dots);
     score = savedState.score;
     lives = savedState.lives;
     level = savedState.level;
@@ -1201,7 +1205,7 @@
           releaseAt: ghost.releaseAt
         };
       }),
-      dots: dots.map(function (row) { return row.slice(); }),
+      dots: copyDotGrid(dots),
       frightenedUntil: frightenedUntil,
       frightenedChain: frightenedChain,
       invulnerableUntil: invulnerableUntil,
