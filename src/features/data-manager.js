@@ -822,20 +822,20 @@
       const builtInBangCodes = window.SEARCH_BANGS ? Object.keys(window.SEARCH_BANGS) : ['g', 'b', 'd', 'w', 'yt'];
       const getProviderCode = window.getCustomProviderCode;
       const isValidProviderUrl = window.isValidProviderUrlTemplate;
-      const seenIds = {};
-      const seenBangCodes = {};
+      const seenIds = new Set();
+      const seenBangCodes = new Set();
       return v.every(function (item) {
         if (typeof item !== 'object' || item === null) return false;
         if (typeof item.id !== 'string' || !item.id.trim()) return false;
         if (builtInIds.indexOf(item.id) !== -1) return false;
-        if (seenIds[item.id]) return false;
-        seenIds[item.id] = true;
+        if (seenIds.has(item.id)) return false;
+        seenIds.add(item.id);
         if (typeof item.name !== 'string' || !item.name.trim()) return false;
         if (Object.prototype.hasOwnProperty.call(item, 'code')) {
           if (typeof getProviderCode !== 'function') return false;
           const code = getProviderCode(item);
-          if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes[code]) return false;
-          seenBangCodes[code] = true;
+          if (!code || builtInBangCodes.indexOf(code) !== -1 || seenBangCodes.has(code)) return false;
+          seenBangCodes.add(code);
         }
         if (typeof isValidProviderUrl !== 'function') return false;
         if (!isValidProviderUrl(item.url)) return false;
@@ -1073,17 +1073,17 @@
     }
     // Generic array merge (concatenate unique)
     const existingArr = Array.isArray(current) ? current.slice() : [];
-    const seen = {};
+    const seen = new Set();
     existingArr.forEach(function (item) {
       const id = item && item.id ? item.id : JSON.stringify(item);
-      seen[id] = true;
+      seen.add(id);
     });
     const merged = existingArr.slice();
     incoming.forEach(function (item) {
       const id = item && item.id ? item.id : JSON.stringify(item);
-      if (!seen[id]) {
+      if (!seen.has(id)) {
         merged.push(item);
-        seen[id] = true;
+        seen.add(id);
       }
     });
     return merged;
