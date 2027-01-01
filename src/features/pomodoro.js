@@ -228,8 +228,6 @@
     return locks.request(LEADERSHIP_LOCK_NAME, callback);
   }
 
-  // Runs `mutate(persisted)` under the leadership lock only if the timer is still
-  // the same epoch and active, and no other live tab owns the lease.
   function isLeaseHeldByOtherTab(persisted) {
     return Boolean(persisted.ownerId && persisted.ownerId !== TAB_ID &&
       persisted.ownerLeaseExpiresAt > Date.now());
@@ -241,6 +239,8 @@
     }
   }
 
+  // Runs `mutate(persisted)` under the leadership lock only if the timer is still
+  // the same epoch and active, and no other live tab owns the lease.
   async function runLeaderMutation(mutate) {
     if (!state.active) return false;
     const epoch = _stateEpoch;
@@ -771,9 +771,7 @@
 
     const wasLeader = _isLeader;
     state = nextState;
-    if (!state.deadline && state.timeRemaining > 0 && !state.paused) {
-      state.deadline = Date.now() + state.timeRemaining * 1000;
-    }
+    rehydrateDeadline();
     startCoordinationInterval();
     if (state.ownerId === TAB_ID) {
       _isLeader = true;
