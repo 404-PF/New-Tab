@@ -1706,6 +1706,7 @@ window.loadCustomProviders = loadCustomProviders;
 window.saveCustomProviders = saveCustomProviders;
 window.SEARCH_BANGS = SEARCH_BANGS;
 window.getCustomProviderCode = getCustomProviderCode;
+window.assignLegacyCustomProviderCode = assignLegacyCustomProviderCode;
 window.isValidProviderUrlTemplate = isValidProviderUrl;
 window.addCustomProvider = addCustomProvider;
 window.removeCustomProvider = removeCustomProvider;

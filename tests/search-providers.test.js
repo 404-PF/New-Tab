@@ -401,13 +401,13 @@ describe('Search providers - backup integration', () => {
     expect(window.DataManager.validateImportData(payload).valid).toBe(true);
   });
 
-  it('rejects imported providers without a code whose derived bang code is built-in', () => {
+  it('accepts imported legacy providers whose derived bang code is built-in', () => {
     const payload = buildImportPayload({
       customSearchProviders: [
         { id: 'custom_1', name: 'Gmail', url: 'https://example.com/?q={query}' }
       ]
     });
-    expect(window.DataManager.validateImportData(payload).valid).toBe(false);
+    expect(window.DataManager.validateImportData(payload).valid).toBe(true);
   });
 
   it('rejects duplicate or built-in custom bang codes during import', () => {
