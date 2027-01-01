@@ -1047,4 +1047,8 @@
     refresh: refreshCachedList,
     getCachedList: getCachedList
   };
+
+  window.getCustomBackgroundsApi = function () {
+    return window._customBackgrounds || null;
+  };
 })();

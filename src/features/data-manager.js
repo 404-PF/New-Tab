@@ -421,10 +421,11 @@
   }
 
   function getCustomBackgroundsMetadata() {
-    if (!window._customBackgrounds || typeof window._customBackgrounds.getAll !== 'function') {
+    const api = window.getCustomBackgroundsApi?.();
+    if (typeof api?.getAll !== 'function') {
       return Promise.resolve({ entries: [], mediaSkipped: 0 });
     }
-    return window._customBackgrounds.getAll().then(function (bgs) {
+    return api.getAll().then(function (bgs) {
       if (!Array.isArray(bgs)) return { entries: [], mediaSkipped: 0 };
       let totalBytes = 0;
       let mediaSkipped = 0;
@@ -945,9 +946,8 @@
       return entry && typeof entry.media === 'string';
     });
     if (restorable.length === 0) return Promise.resolve(true);
-    const save = window._customBackgrounds && typeof window._customBackgrounds.save === 'function'
-      ? window._customBackgrounds.save
-      : null;
+    const api = window.getCustomBackgroundsApi?.();
+    const save = typeof api?.save === 'function' ? api.save : null;
     if (!save) {
       console.warn('[data-manager] Custom background media skipped: no IndexedDB write API available');
       return Promise.resolve(false);

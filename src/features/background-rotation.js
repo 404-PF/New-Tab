@@ -643,9 +643,7 @@
     let uploadsDivider = null;
 
     all.forEach(function (bg) {
-      const isCustom = !!(window._customBackgrounds &&
-        typeof window._customBackgrounds.isCustom === 'function' &&
-        window._customBackgrounds.isCustom(bg.id));
+      const isCustom = !!window.getCustomBackgroundsApi?.()?.isCustom?.(bg.id);
 
       if (isCustom && !uploadsDivider) {
         const header = document.createElement('div');
