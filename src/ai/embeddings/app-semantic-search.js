@@ -151,6 +151,15 @@
     });
   }
 
+  // Runs a fire-and-forget cache call: sync throws and async rejections are
+  // swallowed, and nothing is awaited.
+  function settleQuietly(fn) {
+    try {
+      const result = fn();
+      if (result && typeof result.catch === 'function') result.catch(function () { /* ignore */ });
+    } catch { /* ignore */ }
+  }
+
   // Keeps only non-empty vectors in vectorCache; writes them to appCache
   // (fire-and-forget) when one is provided.
   function storeEmbeddedVectors(texts, vectors, docByText, modelId, appCache) {
@@ -161,10 +170,7 @@
       if (!appCache) return;
       const doc = docByText.get(text);
       if (!doc) return;
-      try {
-        const put = appCache.putCachedVector(doc.id, text, modelId, vec);
-        if (put && typeof put.catch === 'function') put.catch(function () { /* ignore */ });
-      } catch { /* ignore */ }
+      settleQuietly(function () { return appCache.putCachedVector(doc.id, text, modelId, vec); });
     });
   }
 
@@ -194,10 +200,7 @@
     if (id === undefined) return;
     const sid = String(id);
     if (!liveTextById.has(sid)) {
-      try {
-        const deleted = appCache.deleteCachedVectorsForItem(id);
-        if (deleted && typeof deleted.catch === 'function') deleted.catch(function () { /* ignore */ });
-      } catch { /* ignore */ }
+      settleQuietly(function () { return appCache.deleteCachedVectorsForItem(id); });
       return;
     }
     // Live app whose embedding text changed (rename, URL or folder
@@ -209,8 +212,7 @@
         || typeof appCache.deleteCachedVectorByKey !== 'function') return;
       const liveHash = appCache.hashNoteText(liveTextById.get(sid));
       if (r.textHash !== liveHash && r.key !== undefined && r.key !== null) {
-        const removed = appCache.deleteCachedVectorByKey(r.key);
-        if (removed && typeof removed.catch === 'function') removed.catch(function () { /* ignore */ });
+        settleQuietly(function () { return appCache.deleteCachedVectorByKey(r.key); });
       }
     } catch { /* ignore */ }
   }
@@ -308,13 +310,10 @@
     // after the clear.
     _lastPruneFingerprint = null;
     _pruneGeneration += 1;
-    try {
+    settleQuietly(function () {
       const appCache = getAppCache();
-      if (appCache && typeof appCache.clearCachedVectors === 'function') {
-        const cleared = appCache.clearCachedVectors();
-        if (cleared && typeof cleared.catch === 'function') cleared.catch(function () { /* ignore */ });
-      }
-    } catch { /* ignore */ }
+      if (appCache && typeof appCache.clearCachedVectors === 'function') return appCache.clearCachedVectors();
+    });
   }
 
   const api = {
