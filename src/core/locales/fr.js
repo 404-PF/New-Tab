@@ -371,7 +371,7 @@ window.i18n.__registerLocale('fr', {
    releaseNotes065GameTouchRestart: '2048 : après une partie perdue, seul un appui volontaire relance la partie',
    releaseNotes065TodoUndoRetry: 'Tâches : annuler peut être retenté si l’enregistrement d’une restauration échoue',
    releaseNotes065IconCacheStale: 'Icônes d’applications : les icônes en cache avec une date future sont actualisées au lieu d’être conservées indéfiniment',
-   releaseNotes065ProviderIds: 'Recherche : les fournisseurs personnalisés dont l’identifiant est « constructor » n’entrent plus en conflit avec les noms intégrés',
+   releaseNotes065ProviderIds: 'Recherche : les fournisseurs personnalisés avec des identifiants comme « constructor » n’entrent plus en conflit avec les noms intégrés',
    releaseNotes064ImportDuplicateIds: 'Données : les importations avec des identifiants de tâches ou de notes en double sont refusées au lieu d’altérer vos listes',
   releaseNotes064TodoFreshState: 'Tâches : marquer une tâche comme faite utilise son état le plus récent, les modifications d’une autre fenêtre sont conservées',
   releaseNotes064NoteEmptySave: 'Notes : une modification en attente n’écrase plus votre note avec un texte vide',
