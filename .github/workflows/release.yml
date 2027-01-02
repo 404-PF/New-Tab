@@ -1,5 +1,26 @@
-name: Package Extension
+name: Release
 
+# One button from a version tag to a published release.
+#
+#  - workflow_dispatch (primary): Actions > Release > Run workflow, with the
+#    version tag in "Version tag to release". The commit is resolved once, at
+#    run start, from the selected branch, so main moving afterwards does not
+#    retarget this run. A tag that does not exist yet is created at that
+#    commit; an existing tag is never moved - its own commit is released,
+#    which is also how a package is re-attached to an older release. A release
+#    titled with the tag, with GitHub-generated notes, is created when none
+#    exists, the built new-tab.zip is attached to it, and the release is then
+#    published - so a published release never appears without its package.
+#  - release:published (fallback): a release published by hand gets the same
+#    ZIP attached, but only while it carries no assets, so this path never
+#    replaces anything.
+#  - push tag v* (build only): a tag pushed by hand builds the package and
+#    uploads it as a workflow artifact; no release is created for it.
+#
+# This workflow never bumps versions. manifest.json, package.json and
+# package-lock.json must already name the tag's version (merge the release
+# version PR first) and the What's New entry for it must exist; otherwise the
+# run fails before anything is created.
 on:
   push:
     tags:
@@ -11,59 +32,40 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: 'Existing release tag to package and attach new-tab.zip to'
-        required: false
+      tag:
+        description: 'Version tag to release'
+        required: true
         type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.event.inputs.release_tag || github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   package:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG_INPUT: ${{ inputs.tag || '' }}
     steps:
-      - name: Validate manual release tag
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
-        env:
-          RELEASE_TAG_INPUT: ${{ github.event.inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          [[ "$RELEASE_TAG_INPUT" == v* ]] || { echo "::error::Tag $RELEASE_TAG_INPUT must start with v"; exit 1; }
-
-      - name: Verify manual repair target release exists
-        if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG_INPUT: ${{ github.event.inputs.release_tag }}
-        run: |
-          set -euo pipefail
-          gh release view "$RELEASE_TAG_INPUT" --repo "$GITHUB_REPOSITORY" >/dev/null
-          echo "✓ Existing release $RELEASE_TAG_INPUT found"
-
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           fetch-depth: 0
-          ref: ${{ github.event.inputs.release_tag && format('refs/tags/{0}', github.event.inputs.release_tag) || github.ref }}
 
-      - name: Validate version tag
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
-        env:
-          RELEASE_TAG_INPUT: ${{ github.event.inputs.release_tag || '' }}
+      - name: Resolve the version tag and its commit
+        id: tag
         run: |
           set -euo pipefail
-          if [ -n "$RELEASE_TAG_INPUT" ]; then
-            [[ "$RELEASE_TAG_INPUT" == v* ]] || { echo "::error::Tag $RELEASE_TAG_INPUT must start with v"; exit 1; }
-            TAG="$RELEASE_TAG_INPUT"
+          if [ -n "$TAG_INPUT" ]; then
+            TAG="$TAG_INPUT"
           else
             TAG="${GITHUB_REF#refs/tags/}"
           fi
+          [[ "$TAG" == v* ]] || { echo "::error::Tag $TAG must start with v"; exit 1; }
           VERSION="${TAG#v}"
-          echo "Validating tag $TAG -> version $VERSION"
           if ! printf '%s' "$VERSION" | grep -Eq '^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){0,3}$'; then
             echo "::error::Tag $TAG does not match required pattern vX[.Y[.Z[.W]]] (1-4 dot-separated integers, no leading zeros, no prerelease)"
             exit 1
@@ -83,6 +85,31 @@ jobs:
             echo "::error::Version $VERSION is not allowed (all zero)"
             exit 1
           fi
+          # An existing tag is released at its own commit and never moved; a
+          # missing one is created at the dispatched commit once validation passes.
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            git fetch --no-tags origin "refs/tags/$TAG:refs/tags/$TAG"
+            SHA="$(git rev-parse "refs/tags/$TAG^{commit}")"
+            echo "Tag $TAG already exists; releasing its commit $SHA."
+            CREATE_TAG=false
+          else
+            SHA="$GITHUB_SHA"
+            echo "Tag $TAG does not exist; it will be created at $SHA once validation passes."
+            CREATE_TAG=true
+          fi
+          git checkout --quiet --detach "$SHA"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "create_tag=$CREATE_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Validate version tag
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          echo "Validating tag $TAG -> version $VERSION"
           MANIFEST_VERSION="$(jq -r .version manifest.json)"
           PACKAGE_VERSION="$(jq -r .version package.json)"
           if [ "$MANIFEST_VERSION" != "$VERSION" ]; then
@@ -103,25 +130,18 @@ jobs:
             echo "::error::package-lock.json packages.\"\".version $LOCK_PACKAGES_VERSION does not match tag $TAG"
             exit 1
           fi
-          git fetch origin main --no-tags || true
-          if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null && [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main 2>/dev/null || echo HEAD)" ]; then
+          git fetch origin main --no-tags
+          if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "::error::Tag $TAG does not point to a commit on main"
             exit 1
           fi
           echo "✓ Tag $TAG validated"
 
       - name: Validate What's New entry
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
-        shell: bash
         env:
-          RELEASE_TAG_INPUT: ${{ github.event.inputs.release_tag || '' }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
           set -euo pipefail
-          if [ -n "$RELEASE_TAG_INPUT" ]; then
-            VERSION="${RELEASE_TAG_INPUT#v}"
-          else
-            VERSION="${GITHUB_REF#refs/tags/v}"
-          fi
           VERSION="$VERSION" node <<'NODE'
           const fs = require('node:fs');
           const vm = require('node:vm');
@@ -155,6 +175,28 @@ jobs:
           console.log(`✓ Found What's New entry for v${version}`);
           NODE
 
+      - name: Create the tag if it does not exist
+        if: steps.tag.outputs.create_tag == 'true'
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          SHA="${{ steps.tag.outputs.sha }}"
+          git tag "$TAG" "$SHA"
+          git push origin "refs/tags/$TAG"
+          echo "Created tag $TAG at $SHA."
+
+      - name: Create the draft release
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; the package is attached to it instead of creating a second release."
+            exit 0
+          fi
+          gh release create "$TAG" --title "$TAG" --draft --generate-notes --verify-tag
+          echo "Created draft release $TAG with GitHub-generated notes; the run attaches the package and then publishes it."
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: '.nvmrc'
@@ -164,11 +206,9 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Lint
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.release_tag == ''
         run: npm run lint
 
       - name: Run tests
-        if: github.event_name != 'workflow_dispatch' || github.event.inputs.release_tag == ''
         run: npm test
 
       # The on-device embedding runtime (issue #1186) is self-hosted under
@@ -337,9 +377,35 @@ jobs:
           name: extension-package
           path: new-tab.zip
 
-      - name: Upload Release Assets
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
-        with:
-          tag_name: ${{ github.event.inputs.release_tag || github.event.release.tag_name || github.ref_name }}
-          files: new-tab.zip
+      - name: Attach the package to the release
+        if: github.event_name != 'push'
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          ASSETS="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          if [ "$DRAFT" = "false" ] && [ "$ASSETS" -gt 0 ]; then
+            echo "Release $TAG is published and already carries $ASSETS asset(s); leaving them untouched."
+            exit 0
+          fi
+          gh release upload "$TAG" new-tab.zip --clobber
+          ASSETS="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          echo "Attached new-tab.zip to $TAG ($ASSETS asset(s))."
+
+      - name: Publish the release
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          DRAFT="$(gh release view "$TAG" --json isDraft --jq .isDraft)"
+          if [ "$DRAFT" = "false" ]; then
+            echo "Release $TAG is already published; nothing to do."
+            exit 0
+          fi
+          ASSETS="$(gh release view "$TAG" --json assets --jq '.assets | length')"
+          if [ "$ASSETS" -eq 0 ]; then
+            echo "::error::Release $TAG has no attached package; refusing to publish it empty."
+            exit 1
+          fi
+          gh release edit "$TAG" --draft=false
+          echo "Published $TAG with $ASSETS asset(s)."
