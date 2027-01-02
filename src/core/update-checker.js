@@ -24,13 +24,7 @@ class UpdateChecker {
   }
 
   formatMessage(key, replacements = {}) {
-    let message = this.t(key);
-
-    Object.entries(replacements).forEach(([placeholder, value]) => {
-      message = message.replaceAll(`{${placeholder}}`, () => value);
-    });
-
-    return message;
+    return window.fillPlaceholders(this.t(key), replacements);
   }
 
   // Check if update checking is enabled

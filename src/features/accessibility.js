@@ -45,21 +45,6 @@
   let initialized = false;
   const MODAL_MENU_ACTIONS = new Set(['rename-app', 'edit-app', 'move-to-folder', 'change-thumbnail', 'delete-app']);
 
-  function translate(key, fallback, replacements) {
-    if (window.i18n && typeof window.i18n.t === 'function') {
-      const translated = window.i18n.t(key, replacements);
-      if (translated && translated !== key) return translated;
-    }
-
-    let message = fallback;
-    if (replacements && typeof replacements === 'object') {
-      Object.entries(replacements).forEach(([placeholder, value]) => {
-        message = message.replaceAll('{' + placeholder + '}', value);
-      });
-    }
-    return message;
-  }
-
   function isVisible(element) {
     if (!element || !element.isConnected) return false;
 
@@ -111,7 +96,7 @@
 
   function getModalLabelElement(modal, def) {
     if (def?.labelKey) {
-      return ensureSrOnlyModalLabel(modal, translate(def.labelKey, def.labelKey));
+      return ensureSrOnlyModalLabel(modal, window.translateOrFallback(def.labelKey, def.labelKey));
     }
 
     const heading = modal.querySelector('h1, h2, h3, h4, h5, h6');
@@ -437,13 +422,13 @@
 
   function getCellLabel(cell) {
     const label = cell.querySelector('.app-name')?.textContent?.trim();
-    return label || cell.getAttribute('title') || cell.id || translate('accessibilityApp', 'App');
+    return label || cell.getAttribute('title') || cell.id || window.translateOrFallback('accessibilityApp', 'App');
   }
 
   function setGridSemantics(container) {
     if (!container) return;
     container.setAttribute('role', 'grid');
-    container.setAttribute('aria-label', translate('apps', 'Apps'));
+    container.setAttribute('aria-label', window.translateOrFallback('apps', 'Apps'));
 
     const cells = getGridCells(container);
     if (cells.length === 0) return;
@@ -541,7 +526,7 @@
       'not moved': ['accessibilityNotMoved', '{name} was not moved.']
     };
     const entry = messages[action] || messages['not moved'];
-    announce(translate(entry[0], entry[1], { name: name }));
+    announce(window.translateOrFallback(entry[0], window.fillPlaceholders(entry[1], { name: name }), { name: name }));
   }
 
   // Hideable built-ins can be organized into folders alongside custom apps;
@@ -687,7 +672,7 @@
     if (event.key === 'Escape' && picked) {
       event.preventDefault();
       clearKeyboardPick(container);
-      announce(translate('accessibilityMoveCancelled', 'Move cancelled.'));
+      announce(window.translateOrFallback('accessibilityMoveCancelled', 'Move cancelled.'));
     }
   }
 
@@ -721,7 +706,7 @@
     if (!pill) return;
     const label = pill.querySelector('.filter-label')?.textContent?.trim() || pill.textContent.trim();
     lastFilterAnnouncementAt = Date.now();
-    announce(translate('accessibilityFilter', 'Filter: {label}.', { label: label }));
+    announce(window.translateOrFallback('accessibilityFilter', window.fillPlaceholders('Filter: {label}.', { label: label }), { label: label }));
   }
 
   function buildCalendarDayLabel(day, isSelected) {
@@ -738,13 +723,13 @@
         });
       }
     }
-    if (day.classList.contains('today')) label += ', ' + translate('today', 'today');
-    if (isSelected) label += ', ' + translate('accessibilitySelected', 'selected');
+    if (day.classList.contains('today')) label += ', ' + window.translateOrFallback('today', 'today');
+    if (isSelected) label += ', ' + window.translateOrFallback('accessibilitySelected', 'selected');
     const dueCount = Number.parseInt(day.dataset.dueCount, 10);
     if (dueCount > 0) {
       const dueCountKey = dueCount === 1 ? 'todoDueCount' : 'todoDueCountPlural';
       const dueCountFallback = dueCount === 1 ? '{count} task due' : '{count} tasks due';
-      label += ', ' + translate(dueCountKey, dueCountFallback, { count: dueCount });
+      label += ', ' + window.translateOrFallback(dueCountKey, window.fillPlaceholders(dueCountFallback, { count: dueCount }), { count: dueCount });
     }
     return label;
   }
@@ -752,7 +737,7 @@
   function refreshCalendarContainer(container) {
     if (!container) return;
     container.setAttribute('role', 'grid');
-    container.setAttribute('aria-label', translate('accessibilityCalendar', 'Calendar'));
+    container.setAttribute('aria-label', window.translateOrFallback('accessibilityCalendar', 'Calendar'));
 
     const days = Array.from(container.querySelectorAll('.calendar-day'));
     const enabledDays = days.filter(day => !day.classList.contains('other-month'));
@@ -823,7 +808,7 @@
     if (!menu) return;
 
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', translate('accessibilityAppActions', 'App actions'));
+    menu.setAttribute('aria-label', window.translateOrFallback('accessibilityAppActions', 'App actions'));
 
     const items = Array.from(menu.querySelectorAll('.context-menu-item'));
     items.forEach(item => {
@@ -941,7 +926,7 @@
     const fallback = count === 1
       ? 'Todo list updated. {count} item shown.'
       : 'Todo list updated. {count} items shown.';
-    announce(translate(key, fallback, { count: count }));
+    announce(window.translateOrFallback(key, window.fillPlaceholders(fallback, { count: count }), { count: count }));
   }
 
   function nodeMatchesOrContains(node, selector) {

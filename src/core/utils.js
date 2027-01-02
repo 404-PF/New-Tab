@@ -1311,6 +1311,17 @@
     return fallback || key;
   }
 
+  // Replaces each {name} token in text with the matching replacements value.
+  function fillPlaceholders(text, replacements) {
+    let message = text;
+    if (replacements && typeof replacements === 'object') {
+      Object.entries(replacements).forEach(([placeholder, value]) => {
+        message = message.replaceAll('{' + placeholder + '}', () => value);
+      });
+    }
+    return message;
+  }
+
   // toast.js may fail to load, so the reporter is resolved through window.
   // Returns false when it is unavailable so callers can fall back to a log.
   function reportFeatureToggleSaveError() {
@@ -1374,6 +1385,7 @@
   window.translateValidationMessage = translateValidationMessage;
   window.translate = translate;
   window.translateOrFallback = translateOrFallback;
+  window.fillPlaceholders = fillPlaceholders;
   window.persistSetting = persistSetting;
   window.panelTextDesynced = panelTextDesynced;
   window.themeDesynced = themeDesynced;
