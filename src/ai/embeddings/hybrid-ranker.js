@@ -203,17 +203,20 @@
         return keywordOnly();
       }
       const jobs = items.map(function (item) {
-        return getVector.call(deps, item).then(function (vec) {
-          const cosine = Array.isArray(vec) && vec.length === queryVector.length
-            ? cosineSimilarity(queryVector, vec)
-            : 0;
-          const keyword = scoreKeyword(item, q);
-          const score = hybridScore(keyword, cosine, alpha);
-          return { item, note: item, score, cosine, keyword };
-        }).catch(function () {
-          const keyword = scoreKeyword(item, q);
-          return { item, note: item, score: hybridScore(keyword, 0, alpha), cosine: 0, keyword };
-        });
+        return getVector.call(deps, item).then(function (v) { return v; }, function () { return null; })
+          .then(function (vec) {
+            let cosine = 0;
+            if (Array.isArray(vec) && vec.length === queryVector.length) {
+              try {
+                cosine = cosineSimilarity(queryVector, vec);
+              } catch (_error) {
+                cosine = 0;
+              }
+            }
+            const keyword = scoreKeyword(item, q);
+            const score = hybridScore(keyword, cosine, alpha);
+            return { item, note: item, score, cosine, keyword };
+          });
       });
       return Promise.all(jobs).then(function (scored) {
         // Cosine-only signal: keyword matches alone must not count, or a
