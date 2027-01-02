@@ -348,7 +348,7 @@ if (!globalThis.window.fillPlaceholders) {
     let message = text;
     if (replacements && typeof replacements === 'object') {
       Object.entries(replacements).forEach(([placeholder, value]) => {
-        message = message.replaceAll('{' + placeholder + '}', value);
+        message = message.replaceAll('{' + placeholder + '}', () => value);
       });
     }
     return message;
