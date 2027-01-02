@@ -1018,21 +1018,11 @@
   }
 
   function destroy() {
-    if (readyScreen) {
-      try {
-        readyScreen.remove();
-      } catch (e) {
-        console.warn('snake.destroy: error removing ready screen', e);
-      }
-      readyScreen = null;
-    }
+    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'snake');
     started = false;
     stopTick();
     stopAnimation();
-    if (fpsMeter) {
-      fpsMeter.destroy();
-      fpsMeter = null;
-    }
+    fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
     document.removeEventListener('keydown', handleKeydown);
     if (steering) {
       steering.destroy();

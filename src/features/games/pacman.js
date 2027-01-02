@@ -1376,18 +1376,12 @@
   }
 
   function destroy() {
-    if (readyScreen) {
-      try { readyScreen.remove(); } catch (_e) { /* ignore */ }
-      readyScreen = null;
-    }
+    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'pacman');
 
     started = false;
     stopAnimation();
     stateOverlay.clear();
-    if (fpsMeter) {
-      fpsMeter.destroy();
-      fpsMeter = null;
-    }
+    fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
 
     toggleInputListeners(false);
 

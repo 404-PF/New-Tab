@@ -431,14 +431,7 @@
   }
 
   function destroy() {
-    if (readyScreen) {
-      try {
-        readyScreen.remove();
-      } catch (e) {
-        console.warn('memory.destroy: error removing ready screen', e);
-      }
-      readyScreen = null;
-    }
+    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'memory');
     started = false;
     clearPendingTimeouts();
     pendingResolve = null;

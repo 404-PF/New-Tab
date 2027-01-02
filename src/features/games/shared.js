@@ -470,6 +470,25 @@
     return screen;
   };
 
+  // Removes a ready screen during destroy(); returns null so callers can
+  // reassign their handle in one step. Removal errors are logged, not thrown.
+  window.gamesHelpers.teardownReadyScreen = function (handle, label) {
+    if (handle) {
+      try {
+        handle.remove();
+      } catch (e) {
+        console.warn(label + '.destroy: error removing ready screen', e);
+      }
+    }
+    return null;
+  };
+
+  // Destroys an FPS meter during destroy(); returns null for reassignment.
+  window.gamesHelpers.destroyFpsMeter = function (meter) {
+    if (meter) meter.destroy();
+    return null;
+  };
+
   // Builds the board stage + focusable canvas shared by the canvas games and
   // appends them to container. Callers keep their own bgCache setup.
   window.gamesHelpers.mountGameStage = function (container, opts) {

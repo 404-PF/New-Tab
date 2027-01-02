@@ -502,14 +502,7 @@
   }
 
   function destroy() {
-    if (readyScreen) {
-      try {
-        readyScreen.remove();
-      } catch (e) {
-        console.warn('2048.destroy: error removing ready screen', e);
-      }
-      readyScreen = null;
-    }
+    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, '2048');
     started = false;
     clearQueuedMoves();
     document.removeEventListener('keydown', handleKeydown);
