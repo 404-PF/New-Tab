@@ -694,18 +694,12 @@
   }
 
   function destroy() {
-    if (readyScreen) {
-      try { readyScreen.remove(); } catch (_e) { /* ignore */ }
-      readyScreen = null;
-    }
+    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'flappy-bird');
 
     started = false;
     stopAnimation();
     clearStateOverlay();
-    if (fpsMeter) {
-      fpsMeter.destroy();
-      fpsMeter = null;
-    }
+    fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
 
     document.removeEventListener('keydown', handleKeydown);
     if (canvas) {

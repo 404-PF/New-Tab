@@ -431,7 +431,9 @@
   }
 
   function destroy() {
-    if (readyScreen) {
+    if (typeof window.gamesHelpers?.teardownReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'memory');
+    } else if (readyScreen) {
       try {
         readyScreen.remove();
       } catch (e) {

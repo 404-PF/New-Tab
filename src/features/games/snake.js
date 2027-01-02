@@ -1018,7 +1018,9 @@
   }
 
   function destroy() {
-    if (readyScreen) {
+    if (typeof window.gamesHelpers?.teardownReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'snake');
+    } else if (readyScreen) {
       try {
         readyScreen.remove();
       } catch (e) {
@@ -1029,8 +1031,10 @@
     started = false;
     stopTick();
     stopAnimation();
-    if (fpsMeter) {
-      fpsMeter.destroy();
+    if (typeof window.gamesHelpers?.destroyFpsMeter === 'function') {
+      fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
+    } else {
+      if (fpsMeter) fpsMeter.destroy();
       fpsMeter = null;
     }
     document.removeEventListener('keydown', handleKeydown);
