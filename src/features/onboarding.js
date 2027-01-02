@@ -458,6 +458,38 @@ class OnboardingTour {
     this._actionTimeouts.push(tid);
   }
 
+  // Attach a guarded change listener to every radio in a named group.
+  // Returns the { fn, targets } record used by end() for teardown.
+  bindRadioGroup(name, onChange) {
+    const radios = this.overlay.querySelectorAll(`input[name="${name}"]`);
+    const fn = (e) => {
+      if (!this.isActive) return;
+      onChange(e);
+    };
+    radios.forEach(radio => {
+      radio.addEventListener('change', fn);
+    });
+    return { fn, targets: Array.from(radios) };
+  }
+
+  // Reposition the tooltip/spotlight once the settings modal has rendered
+  _positionAfterSettingsOpen(step) {
+    requestAnimationFrame(() => {
+      // Check if element is now visible and re-render if needed
+      const tooltip = this.overlay.querySelector('.onboarding-tooltip');
+      const spotlight = this.overlay.querySelector('.onboarding-spotlight');
+      const targetElement = document.querySelector(step.target);
+
+      if (targetElement && this.isElementVisible(targetElement)) {
+        // Re-position the tooltip now that modal is visible
+        this.positionTooltip(tooltip, targetElement, step.position);
+        this.createSpotlight(spotlight, targetElement);
+        tooltip.style.opacity = '1';
+        spotlight.style.opacity = '1';
+      }
+    });
+  }
+
   // Handle special actions for certain steps
   handleAction(action, step) {
     switch (action) {
@@ -466,22 +498,7 @@ class OnboardingTour {
         const settingsModal = document.getElementById('settings-modal');
         if (settingsModal) {
           settingsModal.classList.add('modal-open');
-
-          // Wait for next animation frame to ensure the modal is rendered
-          requestAnimationFrame(() => {
-            // Check if element is now visible and re-render if needed
-            const tooltip = this.overlay.querySelector('.onboarding-tooltip');
-            const spotlight = this.overlay.querySelector('.onboarding-spotlight');
-            const targetElement = document.querySelector(step.target);
-
-            if (targetElement && this.isElementVisible(targetElement)) {
-              // Re-position the tooltip now that modal is visible
-              this.positionTooltip(tooltip, targetElement, step.position);
-              this.createSpotlight(spotlight, targetElement);
-              tooltip.style.opacity = '1';
-              spotlight.style.opacity = '1';
-            }
-          });
+          this._positionAfterSettingsOpen(step);
         }
         break;
       }
@@ -490,29 +507,19 @@ class OnboardingTour {
         break;
       case 'select-language': {
         this._clearActionTimeouts();
-        // Add event listeners to language radio buttons
-        const languageRadios = this.overlay.querySelectorAll('input[name="onboarding-language"]');
-        const langHandler = (e) => {
-          if (!this.isActive) return;
+        this._languageChangeHandler = this.bindRadioGroup('onboarding-language', (e) => {
           const selectedLanguage = e.target.value;
           localStorage.setItem('language', selectedLanguage);
           if (window.i18n && window.i18n.applyLanguage) {
             window.i18n.applyLanguage(selectedLanguage);
           }
           this.scheduleAutoAdvance();
-        };
-        languageRadios.forEach(radio => {
-          radio.addEventListener('change', langHandler);
         });
-        this._languageChangeHandler = { fn: langHandler, targets: Array.from(languageRadios) };
         break;
       }
       case 'select-theme': {
         this._clearActionTimeouts();
-        // Add event listeners to theme radio buttons
-        const themeRadios = this.overlay.querySelectorAll('input[name="onboarding-theme"]');
-        const themeHandler = (e) => {
-          if (!this.isActive) return;
+        this._themeChangeHandler = this.bindRadioGroup('onboarding-theme', (e) => {
           const selectedTheme = e.target.value;
           localStorage.setItem('theme', selectedTheme);
           // Resolve 'system' so the fallback applies the concrete OS theme too
@@ -530,11 +537,7 @@ class OnboardingTour {
           // Notify other components of theme change
           window.dispatchEvent(new CustomEvent('themeChanged', { detail: { theme: resolvedTheme } }));
           this.scheduleAutoAdvance();
-        };
-        themeRadios.forEach(radio => {
-          radio.addEventListener('change', themeHandler);
         });
-        this._themeChangeHandler = { fn: themeHandler, targets: Array.from(themeRadios) };
         break;
       }
     }
