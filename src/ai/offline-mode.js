@@ -382,84 +382,58 @@ const OfflineMode = (function() {
     return { error: errorMsg };
   }
 
+  const DEFAULT_MESSAGES = {
+    en: {
+      noUnderstand: 'I didn\'t understand that. Try asking for help!',
+      cantProcess: 'I\'m in offline mode and couldn\'t process that specific request. Try:\n\n• "help" for available commands\n• "fact" for a random fact\n• "5 + 3" for math\n• "10 km to miles" for conversion',
+      offline: 'I\'m in offline mode right now. The AI assistant will be available when the network connection is restored.'
+    },
+    zh: {
+      noUnderstand: '我没有理解你的意思。试着请求帮助！',
+      cantProcess: '我在离线模式，无法处理这个特定请求。试试：\n\n• "帮助" 查看可用命令\n• "事实" 获取随机事实\n• "5 + 3" 进行数学计算\n• "10 公里 to 英里" 进行换算',
+      offline: '我目前处于离线模式。网络连接恢复后，AI助手将可用。'
+    }
+  };
+
+  function offlineReply(success, content, error) {
+    const reply = { success, content, mode: 'offline' };
+    if (error !== undefined) reply.error = error;
+    return reply;
+  }
+
   /**
    * Get a response for user input
    * @param {string} input - User input
    * @returns {Object} Response object
    */
   function getResponse(input) {
-    const lang = getCurrentLanguage();
-    
-    // Default messages based on language
-    const defaultMessages = {
-      en: {
-        noUnderstand: 'I didn\'t understand that. Try asking for help!',
-        cantProcess: 'I\'m in offline mode and couldn\'t process that specific request. Try:\n\n• "help" for available commands\n• "fact" for a random fact\n• "5 + 3" for math\n• "10 km to miles" for conversion',
-        offline: 'I\'m in offline mode right now. The AI assistant will be available when the network connection is restored.'
-      },
-      zh: {
-        noUnderstand: '我没有理解你的意思。试着请求帮助！',
-        cantProcess: '我在离线模式，无法处理这个特定请求。试试：\n\n• "帮助" 查看可用命令\n• "事实" 获取随机事实\n• "5 + 3" 进行数学计算\n• "10 公里 to 英里" 进行换算',
-        offline: '我目前处于离线模式。网络连接恢复后，AI助手将可用。'
-      }
-    };
-    
-    const messages = defaultMessages[lang] || defaultMessages.en;
-    
+    const messages = DEFAULT_MESSAGES[getCurrentLanguage()] || DEFAULT_MESSAGES.en;
+
     if (!input || typeof input !== 'string') {
-      return { 
-        success: false, 
-        content: messages.noUnderstand,
-        mode: 'offline'
-      };
+      return offlineReply(false, messages.noUnderstand);
     }
-    
+
     const trimmed = input.trim();
-    
-    // Try math calculation
+
     const mathResult = parseMath(trimmed);
     if (mathResult) {
-      return {
-        success: true,
-        content: mathResult,
-        mode: 'offline'
-      };
+      return offlineReply(true, mathResult);
     }
-    
-    // Try unit conversion
+
     const conversionResult = parseConversion(trimmed);
     if (conversionResult) {
       if (typeof conversionResult === 'object') {
-        return {
-          success: false,
-          content: conversionResult.error,
-          error: conversionResult.error,
-          mode: 'offline'
-        };
+        return offlineReply(false, conversionResult.error, conversionResult.error);
       }
-      return {
-        success: true,
-        content: conversionResult,
-        mode: 'offline'
-      };
+      return offlineReply(true, conversionResult);
     }
-    
-    // Try knowledge base
+
     const patternResult = matchPattern(trimmed);
     if (patternResult && patternResult.matched) {
-      return {
-        success: true,
-        content: patternResult.response,
-        mode: 'offline'
-      };
+      return offlineReply(true, patternResult.response);
     }
-    
-    // Default response for unrecognized input
-    return {
-      success: true,
-      content: messages.cantProcess,
-      mode: 'offline'
-    };
+
+    return offlineReply(true, messages.cantProcess);
   }
 
   /**
@@ -467,17 +441,8 @@ const OfflineMode = (function() {
    * @returns {Object} Response object
    */
   function getAcknowledgment() {
-    const lang = getCurrentLanguage();
-    const messages = {
-      en: 'I\'m in offline mode right now. The AI assistant will be available when the network connection is restored.',
-      zh: '我目前处于离线模式。网络连接恢复后，AI助手将可用。'
-    };
-    
-    return {
-      success: true,
-      content: messages[lang] || messages.en,
-      mode: 'offline'
-    };
+    const messages = DEFAULT_MESSAGES[getCurrentLanguage()] || DEFAULT_MESSAGES.en;
+    return offlineReply(true, messages.offline);
   }
 
   // Public API
