@@ -343,6 +343,17 @@ if (!globalThis.window.translateOrFallback) {
     return fallback || key;
   };
 }
+if (!globalThis.window.fillPlaceholders) {
+  globalThis.window.fillPlaceholders = (text, replacements) => {
+    let message = text;
+    if (replacements && typeof replacements === 'object') {
+      Object.entries(replacements).forEach(([placeholder, value]) => {
+        message = message.replaceAll('{' + placeholder + '}', value);
+      });
+    }
+    return message;
+  };
+}
 
 const mockLanguages = [
   { code: 'en', flag: '\uD83C\uDDFA\uD83C\uDDF8', nativeName: 'English', nameKey: 'english' },
