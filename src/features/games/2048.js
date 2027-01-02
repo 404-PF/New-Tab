@@ -502,7 +502,16 @@
   }
 
   function destroy() {
-    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, '2048');
+    if (typeof window.gamesHelpers?.teardownReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, '2048');
+    } else if (readyScreen) {
+      try {
+        readyScreen.remove();
+      } catch (e) {
+        console.warn('2048.destroy: error removing ready screen', e);
+      }
+      readyScreen = null;
+    }
     started = false;
     clearQueuedMoves();
     document.removeEventListener('keydown', handleKeydown);

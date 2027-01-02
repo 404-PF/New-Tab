@@ -1018,11 +1018,25 @@
   }
 
   function destroy() {
-    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'snake');
+    if (typeof window.gamesHelpers?.teardownReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'snake');
+    } else if (readyScreen) {
+      try {
+        readyScreen.remove();
+      } catch (e) {
+        console.warn('snake.destroy: error removing ready screen', e);
+      }
+      readyScreen = null;
+    }
     started = false;
     stopTick();
     stopAnimation();
-    fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
+    if (typeof window.gamesHelpers?.destroyFpsMeter === 'function') {
+      fpsMeter = window.gamesHelpers.destroyFpsMeter(fpsMeter);
+    } else {
+      if (fpsMeter) fpsMeter.destroy();
+      fpsMeter = null;
+    }
     document.removeEventListener('keydown', handleKeydown);
     if (steering) {
       steering.destroy();

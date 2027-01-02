@@ -431,7 +431,16 @@
   }
 
   function destroy() {
-    readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'memory');
+    if (typeof window.gamesHelpers?.teardownReadyScreen === 'function') {
+      readyScreen = window.gamesHelpers.teardownReadyScreen(readyScreen, 'memory');
+    } else if (readyScreen) {
+      try {
+        readyScreen.remove();
+      } catch (e) {
+        console.warn('memory.destroy: error removing ready screen', e);
+      }
+      readyScreen = null;
+    }
     started = false;
     clearPendingTimeouts();
     pendingResolve = null;
